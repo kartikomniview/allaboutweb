@@ -19,6 +19,7 @@ import {
   Check,
   ChevronDown,
   CircleCheck,
+  ClipboardPaste,
   GripVertical,
   ImagePlus,
   Images,
@@ -682,6 +683,32 @@ function ImageManager({
   }
   const [fileOver, setDragging] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  // Phones have no Ctrl+V: a Paste button reads a copied photo from the clipboard. Where
+  // the browser won't allow that, a box appears to long-press and choose Paste instead
+  // (the paste listener below picks the photo up from there).
+  const [pasteNote, setPasteNote] = useState<string | null>(null);
+  const [pasteBox, setPasteBox] = useState(false);
+  async function pasteFromClipboard() {
+    setPasteNote(null);
+    if (!navigator.clipboard?.read) {
+      setPasteBox(true);
+      return;
+    }
+    try {
+      const files: File[] = [];
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((t) => t.startsWith("image/"));
+        if (!type) continue;
+        const blob = await item.getType(type);
+        files.push(new File([blob], `pasted-photo-${files.length + 1}.${type.split("/")[1] || "png"}`, { type }));
+      }
+      if (files.length) addFiles(files);
+      else setPasteNote("No photo copied. Copy a photo first, then tap Paste.");
+    } catch {
+      // Blocked or not allowed: paste by hand.
+      setPasteBox(true);
+    }
+  }
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const previewsRef = useRef(new Set<string>());
@@ -751,6 +778,8 @@ function ImageManager({
   // `asked`: the owner already said these photos are of one product.
   function addFiles(list: FileList | File[] | null, asked = false) {
     if (!list?.length) return;
+    setPasteBox(false);
+    setPasteNote(null);
     const errors: string[] = [];
     const accepted = Array.from(list).filter((file) => {
       const problem = checkImageFile(file);
@@ -923,16 +952,17 @@ function ImageManager({
             <p className="text-sm font-semibold text-ink sm:text-[15px]">Add product photos</p>
             <p className="mt-0.5 text-xs leading-relaxed text-slate sm:mt-1 sm:text-[13px]">The first photo is used to fill in the details.</p>
           </div>
-          {/* Touch devices: the gallery and the camera side by side, as two equal tiles. */}
-          <div className="grid w-full max-w-xs grid-cols-2 gap-2.5 sm:gap-3 [@media(pointer:fine)]:hidden">
+          {/* Touch devices: the gallery, the camera and a copied photo, as three equal tiles. */}
+          <div className="grid w-full max-w-sm grid-cols-3 gap-2 sm:gap-3 [@media(pointer:fine)]:hidden">
             {[
               { label: "From gallery", icon: Images, input: inputRef },
               { label: "Take a photo", icon: Camera, input: cameraRef },
+              { label: "Paste", icon: ClipboardPaste, input: null },
             ].map(({ label, icon: Icon, input }) => (
               <button
                 key={label}
                 type="button"
-                onClick={() => input.current?.click()}
+                onClick={() => (input ? input.current?.click() : pasteFromClipboard())}
                 onPointerDown={ripple}
                 className="relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-slate/40 bg-white px-3 py-3.5 text-[13px] font-semibold sm:gap-2.5 sm:py-5 sm:text-sm text-ink shadow-[0_1px_2px_rgba(1,18,60,0.06),0_6px_16px_-6px_rgba(1,18,60,0.18)] transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-slate/60 hover:bg-paper active:scale-[0.97] active:shadow-[0_1px_2px_rgba(1,18,60,0.06)] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/15"
               >
@@ -1187,6 +1217,40 @@ function ImageManager({
               <span className="text-[11px] font-medium">Add more</span>
             </button>
           )}
+          {slotsLeft > 0 && (
+            <button
+              type="button"
+              onClick={pasteFromClipboard}
+              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line bg-white text-center text-slate/80 transition-colors hover:border-slate/40 hover:text-ink [@media(pointer:fine)]:hidden"
+            >
+              <ClipboardPaste className="h-5 w-5" aria-hidden />
+              <span className="text-[11px] font-medium">Paste</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {pasteNote && (
+        <p role="status" className="admin-fade-in flex items-start gap-1.5 rounded-[7px] bg-paper px-2.5 py-2 text-[12px] leading-snug text-slate ring-1 ring-inset ring-line">
+          <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+          {pasteNote}
+        </p>
+      )}
+      {pasteBox && (
+        <div className="admin-fade-in">
+          <p className="mb-1.5 text-[12px] font-semibold text-ink">Long-press the box below, then tap Paste</p>
+          <div
+            contentEditable
+            suppressContentEditableWarning
+            inputMode="none"
+            role="textbox"
+            aria-label="Paste a copied photo here"
+            onInput={(e) => (e.currentTarget.textContent = "")}
+            className="grid h-20 place-items-center rounded-md border-2 border-dashed border-primary/45 bg-tint/40 text-[12px] text-primary caret-transparent focus:outline-none"
+          />
+          <button type="button" onClick={() => setPasteBox(false)} className="mt-1 h-9 text-[12px] font-semibold text-slate hover:text-ink">
+            Cancel
+          </button>
         </div>
       )}
 

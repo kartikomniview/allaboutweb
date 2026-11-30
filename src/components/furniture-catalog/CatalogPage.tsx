@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import Image from "next/image";
+import { ArrowLeft, Check, SlidersHorizontal } from "lucide-react";
 import { WHATSAPP_MESSAGES } from "./data";
-import { categoryLabel, sortCategoryNames, subcategoryLabel } from "@/lib/taxonomy";
+import { categoryLabel, findCategory, sortCategoryNames, subcategoryLabel } from "@/lib/taxonomy";
 import CatalogFilterSheet from "./CatalogFilterSheet";
 import { EMPTY_REFINE, activeRefineCount, applyRefine, filterOptions, type RefineFilters } from "./filters";
 import ProductGrid from "./ProductGrid";
-import { SECTION_PANEL, WhatsAppIcon, useCatalog } from "./shared";
+import { CategoryBox, ProductPlaceholder, SECTION_PANEL, WhatsAppIcon, useCatalog } from "./shared";
 
 export type CatalogFilters = {
   /** A category name, or "" for every product. */
@@ -24,17 +25,117 @@ const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 const FEW = 4;
 const MAX_RELATED = 6;
 
+// Subcategory chip colours. Light fills (never solid black) so the white-backed
+// thumbnails can blend in; the selected chip is a shade darker, with a check badge.
+const chipActive = "bg-neutral-200 font-semibold text-neutral-900";
+const chipIdle = "bg-neutral-100 font-medium text-neutral-700 hover:bg-neutral-200";
+
+function SubcategoryChip({
+  category,
+  name,
+  image,
+  photo,
+  active,
+  onClick,
+}: {
+  category: string;
+  name: string;
+  /** A cut-out on white that pops out over the chip (furniture subcategories). */
+  image?: string;
+  /** Otherwise a product photo, shown as a small square thumbnail. */
+  photo?: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  // The cut-out file can be missing: show the placeholder instead.
+  const [missing, setMissing] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      title={subcategoryLabel(name)}
+      className={`relative flex h-11 w-[140px] shrink-0 items-center pl-[62px] pr-2 text-left text-[11px] leading-tight transition-colors active:scale-95 ${
+        active ? chipActive : chipIdle
+      }`}
+    >
+      {/* The cut-out is taller than the chip and pops out over its top edge.
+          multiply turns the photo's white background into the chip/page colour;
+          the brightness lift first pushes off-white backgrounds to pure white. */}
+      {image && !missing ? (
+        <span className="pointer-events-none absolute bottom-0.5 left-0.5 h-[58px] w-[58px]">
+          <Image
+            src={image}
+            alt=""
+            fill
+            sizes="58px"
+            className="object-contain object-bottom brightness-[1.08] contrast-[1.05] mix-blend-multiply"
+            onError={() => setMissing(true)}
+          />
+        </span>
+      ) : photo ? (
+        <span className="pointer-events-none absolute bottom-1 left-1.5 h-9 w-12 overflow-hidden bg-white">
+          <Image src={photo} alt="" fill sizes="48px" className="object-cover" />
+        </span>
+      ) : (
+        <span className="absolute bottom-1 left-1.5 h-9 w-12 overflow-hidden">
+          <ProductPlaceholder category={category} subCategory={name} />
+        </span>
+      )}
+      <span className="line-clamp-2 min-w-0 flex-1">{subcategoryLabel(name)}</span>
+      {active && (
+        <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-neutral-900 text-white shadow-sm ring-2 ring-white">
+          <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden />
+        </span>
+      )}
+    </button>
+  );
+}
+
 // The Products tab: a back button, a title saying what's shown, "Filter & sort", then the
 // products. Opened from a collection on the Catalog tab (its category and product type are
-// in the URL, /category/sofa/l-shape), or from the tab bar for every product. Choosing
-// another collection happens on the Catalog tab, so there are no category rows here.
+// in the URL, /category/sofa/l-shape): just its products. Opened from the tab bar (every
+// product): the category boxes and product-type chips too, as toggles that narrow the list
+// in place (tapping the selected one clears it).
 export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
   const { products, store, backToCatalog, whatsAppUrl, onWhatsAppLinkClick } = useCatalog();
-  const { subCategory } = filters;
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const categories = useMemo(() => sortCategoryNames(products.map((p) => p.categoryName).filter(Boolean)), [products]);
-  const category = categories.includes(filters.category) ? filters.category : "";
+  const urlCategory = categories.includes(filters.category) ? filters.category : "";
+  // Every product: the boxes and chips pick a category and type here (kept while a product
+  // is open, as this page stays mounted underneath).
+  const browsing = !urlCategory;
+  const [pick, setPick] = useState({ category: "", subCategory: "" });
+  const pickedCategory = categories.includes(pick.category) ? pick.category : "";
+  const category = browsing ? pickedCategory : urlCategory;
+  const subCategory = browsing ? (pickedCategory ? pick.subCategory : "") : filters.subCategory;
+
+  const toggleCategory = (next: string) =>
+    setPick((p) => ({ category: p.category === next ? "" : next, subCategory: "" }));
+  const toggleSubCategory = (next: string) =>
+    setPick((p) => ({ ...p, subCategory: p.subCategory === next ? "" : next }));
+
+  // A product photo for each category box without its own picture.
+  const categoryPhotos = useMemo(() => {
+    const photos = new Map<string, string>();
+    for (const p of products) if (p.mainImageUrl && !photos.has(p.categoryName)) photos.set(p.categoryName, p.mainImageUrl);
+    return photos;
+  }, [products]);
+  // The picked category's product types, in order of first appearance, each with a photo.
+  const subCategories = useMemo(() => {
+    if (!browsing || !pickedCategory) return [];
+    const byName = new Map<string, string>();
+    for (const p of products) {
+      if (p.categoryName !== pickedCategory || !p.subcategoryName) continue;
+      if (!byName.has(p.subcategoryName) || (!byName.get(p.subcategoryName) && p.mainImageUrl)) {
+        byName.set(p.subcategoryName, p.mainImageUrl);
+      }
+    }
+    return [...byName.entries()].map(([name, photo]) => ({ name, photo }));
+  }, [browsing, pickedCategory, products]);
+  const known = findCategory(pickedCategory);
+  const cutoutFor = (sub: string) => known?.subcategories.find((s) => s.name === sub)?.image;
 
   // Filter & sort choices belong to one collection: another one starts without them. Kept
   // while a product is open (this page stays mounted underneath).
@@ -56,7 +157,7 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
 
   // Only a few products: more to look at under them. A product type shows the rest of its
   // category first; then (or for a whole category) products from the other categories.
-  const few = shown.length > 0 && shown.length <= FEW && !!category;
+  const few = shown.length > 0 && shown.length <= FEW && !!category && !browsing;
   const related = useMemo(() => {
     if (!few) return [];
     const inView = new Set(shown.map((p) => p.id));
@@ -112,6 +213,39 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
           </button>
         )}
       </div>
+
+      {/* Every product: category boxes, then the picked category's product types */}
+      {browsing && categories.length > 1 && (
+        <div className="md:px-5 md:pt-4">
+          <div className="-mx-3 flex gap-4 overflow-x-auto px-3 pb-1 no-scrollbar md:mx-0 md:gap-6 md:px-0">
+            {categories.map((cat) => (
+              <div key={cat} className="w-[21%] min-w-[76px] shrink-0 md:w-[120px]">
+                <CategoryBox
+                  category={cat}
+                  photo={categoryPhotos.get(cat)}
+                  active={pickedCategory === cat}
+                  onClick={() => toggleCategory(cat)}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {subCategories.length > 0 && (
+        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 pt-4 no-scrollbar md:mx-0 md:flex-wrap md:gap-x-2.5 md:gap-y-5 md:overflow-visible md:px-5 md:pt-5">
+          {subCategories.map((sub) => (
+            <SubcategoryChip
+              key={sub.name}
+              category={pickedCategory}
+              name={sub.name}
+              image={cutoutFor(sub.name)}
+              photo={sub.photo || undefined}
+              active={subCategory === sub.name}
+              onClick={() => toggleSubCategory(sub.name)}
+            />
+          ))}
+        </div>
+      )}
 
       {shown.length === 0 ? (
         <div className="space-y-2 border border-neutral-200 bg-white p-6 text-center md:border-0 md:py-14">
