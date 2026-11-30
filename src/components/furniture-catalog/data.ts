@@ -20,7 +20,7 @@ export const STORE = {
   tagline: 'Solid Wood',
   deliveryArea: 'Local Region Delivery',
   deliveryPerk: 'Free Doorstep Assembly',
-  // Store info tab (/help)
+  // Contact tab (/help)
   category: 'Solid Wood Furniture Store',
   since: 2012,
   rating: 4.8,
@@ -41,9 +41,14 @@ export const formatINR = (amount: number): string => {
 export const hasPrice = (p: { price: number }) => p.price > 0;
 /** The price, or "" when there is none (no "Price on request" label is shown). */
 export const formatPrice = (amount: number): string => (amount > 0 ? formatINR(amount) : '');
-// A product line in a WhatsApp message: "• Sofa — ₹12,000", or just "• Sofa" without a price.
+// WhatsApp formatting: *bold* and _italic_. The marker characters are taken out of the
+// text itself so a name like "Sofa *New*" can't break the formatting.
+const plain = (text: string) => text.replace(/[*_~`]/g, '').trim();
+const bold = (text: string) => `*${plain(text)}*`;
+const italic = (text: string) => `_${plain(text)}_`;
+// A product line in a WhatsApp message: "• *Sofa* — ₹12,000", or just "• *Sofa*" without a price.
 const itemLine = (p: { productName: string; price: number }) =>
-  `• ${p.productName}${hasPrice(p) ? ` — ${formatINR(p.price)}` : ''}`;
+  `• ${bold(p.productName)}${hasPrice(p) ? ` — ${formatINR(p.price)}` : ''}`;
 
 // Dummy products in the same shape as the admin panel's Firestore products
 // (ProductInput + id). Also used by the admin "import starter products" action.
@@ -3401,9 +3406,6 @@ export const PRODUCTS: CatalogProduct[] = [
   }
 ];
 
-// Products already in the cart when the demo first loads.
-export const INITIAL_CART_IDS = ['sofa-1', 'dining-1'];
-
 // Trust badges on the product page and help tab (demo store only: they're furniture claims).
 export const TRUST_POINTS: { icon: LucideIcon; title: string; subtitle: string }[] = [
   { icon: Truck, title: 'Free Delivery', subtitle: 'Local Region' },
@@ -3435,32 +3437,31 @@ export const FAQS: { q: string; a: string }[] = [
 // WhatsApp message templates (pre-filled text when a customer taps a button)
 // ---------------------------------------------------------------------------
 
-// Each template takes the store's name (the store being browsed).
-const hello = (store: string) => `Hello ${store}!`;
+// Each template takes the store's name (the store being browsed). Formatted for
+// WhatsApp: the store and product names in bold, the closing question in italics.
+const hello = (store: string) => `Hello ${bold(store)}! 👋`;
 
 export const WHATSAPP_MESSAGES = {
   general: (store: string) =>
-    `${hello(store)} I saw your catalog. Please share your latest products and prices.`,
+    `${hello(store)}\nI saw your catalog. Please share your latest products and prices.`,
 
-  // "Get best price" on a product: short, just the name and its photo's link
-  // (WhatsApp shows the photo as a preview).
-  product: (store: string, p: CatalogProduct) =>
-    [`${hello(store)} Please share your best price for this:`, p.productName, p.mainImageUrl || p.images[0]]
-      .filter(Boolean)
-      .join('\n'),
+  // "Get best price" on a product: short, just the name and the link to its page
+  // (WhatsApp previews it with the product's photo, from the page's share tags).
+  product: (store: string, p: CatalogProduct, url: string) =>
+    `${hello(store)}\nInterested in this item:\n\n${bold(p.productName)}\n${url}`,
 
   searchNotFound: (store: string, query: string) =>
-    `${hello(store)} I was searching for "${query}" in your catalog but couldn't find it. Do you have something like this?`,
+    `${hello(store)}\nI was searching for ${bold(query)} in your catalog but couldn't find it.\n\n` +
+    italic('Do you have something like this?'),
 
-  cartEnquiry: (store: string, items: CatalogProduct[], total: number) =>
-    `${hello(store)} I'm interested in these items:\n` +
-    items.map(itemLine).join('\n') +
-    '\n\n' +
-    (total > 0 ? `Listed total: ${formatINR(total)}\n` : '') +
-    `Could you share your best price, a few more real photos of each, and the delivery time to my area?`,
+  // A collection with only a few products: asking for more options in it.
+  moreOptions: (store: string, collection: string) =>
+    `${hello(store)}\nI'm looking for ${bold(collection)}.\n\n` +
+    italic('Do you have more designs or options? Please share photos and prices.'),
 
+  // The Saved tab's list, sent to the store for prices.
   savedList: (store: string, items: CatalogProduct[]) =>
-    `My saved products from ${store}:\n` +
+    `${hello(store)}\nI'm interested in these items:\n\n` +
     items.map(itemLine).join('\n') +
-    `\n\nWhich one do you like?`,
+    `\n\n${italic('Please share your best price and the delivery time to my area.')}`,
 };

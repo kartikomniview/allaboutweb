@@ -9,30 +9,27 @@ import { getOwnerHint } from '@/lib/ownerHint';
 import './furniture-catalog.css';
 import {
   Search,
-  ShoppingCart,
   X,
   Check,
   MessageCircle,
   Heart,
+  Layers,
   LayoutDashboard,
   LayoutGrid,
   Info,
   Package,
   Store as StoreIcon,
 } from 'lucide-react';
-import {
-  INITIAL_CART_IDS,
-  WHATSAPP_MESSAGES,
-} from './data';
+import { WHATSAPP_MESSAGES } from './data';
 import type { CatalogProduct } from '@/lib/adminProducts';
 import type { CatalogStore } from '@/lib/catalogStore';
 import { matchesWords, queryWords, textWords } from '@/lib/search';
 import { categoryLabel, searchTerms, sortCategoryNames } from '@/lib/taxonomy';
-import CartPage from './CartPage';
 import CatalogPage, { type CatalogFilters } from './CatalogPage';
+import CollectionsPage from './CollectionsPage';
 import { categorySubPath, findBySlug, parseCategoryPath, type CategoryRoute } from './categoryPath';
 import DemoWhatsAppDialog from './DemoWhatsAppDialog';
-import { EMPTY_REFINE, type RefineFilters } from './filters';
+import { EMPTY_REFINE } from './filters';
 import PicksPage from './PicksPage';
 import ProductGrid from './ProductGrid';
 import SearchSuggestions, { SearchGroupChips, useSearchGroups, type SearchGroup } from './SearchSuggestions';
@@ -52,22 +49,23 @@ import {
   type CatalogContextValue,
 } from './shared';
 
-type AppTab = 'catalog' | 'saved' | 'cart' | 'help';
+type AppTab = 'catalog' | 'products' | 'saved' | 'contact';
 
-// Each bottom-nav tab has its own route (pages under app/store/[store]/(app)),
-// given relative to the catalog's base path. The catalog is the start page; its
-// categories and product types have their own pages too (/category/sofa/l-shape), and so
-// do hand-picked products from a shared link (/picks/<id>,<id>).
+// Each tab has its own route (pages under app/store/[store]/(app)), given relative to the
+// catalog's base path. The Catalog tab (the collections gallery) is the start page. The
+// Products tab lists every product; its categories and product types have their own pages
+// too (/category/sofa/l-shape), and so do hand-picked products from a shared link
+// (/picks/<id>,<id>). Contact keeps the older /help address, so links to it still work.
 const TAB_PATHS: Record<AppTab, string> = {
   catalog: '',
+  products: '/products',
   saved: '/saved',
-  cart: '/cart',
-  help: '/help',
+  contact: '/help',
 };
 
 const tabFromPath = (pathname: string): AppTab | null => {
   const relative = catalogRelativePath(pathname);
-  if (parseCategoryPath(relative) || parsePicksPath(relative)) return 'catalog';
+  if (parseCategoryPath(relative) || parsePicksPath(relative)) return 'products';
   return (Object.keys(TAB_PATHS) as AppTab[]).find(tab => TAB_PATHS[tab] === relative) ?? null;
 };
 
@@ -143,22 +141,22 @@ export default function FurnitureCatalogApp({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeTab]);
 
-  // The Catalog tab's category and product type come from the URL (/category/sofa/l-shape),
+  // The Products tab's category and product type come from the URL (/category/sofa/l-shape),
   // as slugs. They're kept while other pages are open, so going back to the tab (or closing
   // a product) shows the same ones. A tap sets them straight away, before the navigation
   // finishes, so the chips respond instantly; the URL takes over again when it changes.
   const [browse, setBrowse] = useState<CategoryRoute>(
-    () => (routeTab === 'catalog' && parseCategoryPath(catalogRelativePath(pathname))) || NO_CATEGORY
+    () => (routeTab === 'products' && parseCategoryPath(catalogRelativePath(pathname))) || NO_CATEGORY
   );
-  // Hand-picked products (a shared /picks/ link) show on the Catalog tab instead of the
+  // Hand-picked products (a shared /picks/ link) show on the Products tab instead of the
   // categories, and stay underneath while one of them is open.
   const [picks, setPicks] = useState<string[] | null>(
-    () => (routeTab === 'catalog' ? parsePicksPath(catalogRelativePath(pathname)) : null)
+    () => (routeTab === 'products' ? parsePicksPath(catalogRelativePath(pathname)) : null)
   );
   const [browsePath, setBrowsePath] = useState(pathname);
   if (pathname !== browsePath) {
     setBrowsePath(pathname);
-    if (routeTab === 'catalog') {
+    if (routeTab === 'products') {
       const relative = catalogRelativePath(pathname);
       setBrowse(parseCategoryPath(relative) ?? NO_CATEGORY);
       setPicks(parsePicksPath(relative));
@@ -179,30 +177,16 @@ export default function FurnitureCatalogApp({
       ) ?? '')
     : '';
 
-  // The Filters sheet's choices belong to one category; another category starts without them.
-  const [refine, setRefine] = useState<{ category: string; filters: RefineFilters }>({
-    category: '',
-    filters: EMPTY_REFINE,
-  });
+  // What the Products tab shows: the collection in the URL, or every product.
   const catalogFilters: CatalogFilters = {
     category: browseCategory,
     subCategory: browseSubCategory,
-    refine: refine.category === browseCategory ? refine.filters : EMPTY_REFINE,
+    refine: EMPTY_REFINE,
   };
 
-  // A new category or product type is a navigation (without scrolling); the Filters sheet isn't.
-  const changeCatalogFilters = (next: CatalogFilters) => {
-    setRefine({ category: next.category, filters: next.refine });
-    if (next.category === browseCategory && next.subCategory === browseSubCategory) return;
-    // No category: the catalog's own page, with every product.
-    const path = next.category ? categorySubPath(next.category, next.subCategory) : TAB_PATHS.catalog;
-    setBrowse(parseCategoryPath(path) ?? NO_CATEGORY);
-    navigate(href(path), { scroll: false });
-  };
-
-  // The Catalog tab's links go back to the category last shown.
-  const tabPath = (tab: AppTab) =>
-    tab === 'catalog' && browse.category ? categorySubPath(browseCategory, browseSubCategory) : TAB_PATHS[tab];
+  // Each tab's own page. The Products tab always opens on every product (a collection
+  // is picked on the Catalog tab).
+  const tabPath = (tab: AppTab) => TAB_PATHS[tab];
 
   // Unified Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -211,16 +195,13 @@ export default function FurnitureCatalogApp({
   // outside or a pick; the full results grid stays underneath.
   const [suggestOpen, setSuggestOpen] = useState(false);
 
-  // Cart & toast
+  // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   // The page a product was opened from (set by its card), so its back button can return there
   const inAppNavigationRef = useRef<string | null>(null);
-  // Only ids that exist, so the cart badge never counts missing products.
-  const [cart, setCart] = useState<string[]>(() =>
-    // The demo store opens with a couple of items in the cart to show it off.
-    store.isDemo ? INITIAL_CART_IDS.filter(id => products.some(p => p.id === id)) : []
-  );
-  const cartCount = cart.length;
+  // The Products tab was opened from a collection card (not a shared link): its back button
+  // goes back in history, to the same scroll position on the Catalog tab.
+  const fromCatalogRef = useRef(false);
 
   // Switching tabs is a navigation; it also leaves search mode.
   const goToTab = (tab: AppTab) => {
@@ -247,25 +228,8 @@ export default function FurnitureCatalogApp({
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const isInCart = (id: string) => cart.includes(id);
 
-  const addToCart = (id: string) => {
-    if (isInCart(id)) return;
-    setCart(prev => [...prev, id]);
-    showToast('Added to cart');
-  };
-
-  const removeFromCart = (id: string) => {
-    setCart(prev => prev.filter(i => i !== id));
-    showToast('Removed from cart');
-  };
-
-  const clearCart = () => {
-    setCart([]);
-    showToast('Cart cleared');
-  };
-
-  // Saved (wishlist): starts empty and lasts for the visit, like the cart.
+  // Saved (wishlist): starts empty and lasts for the visit.
   const [saved, setSaved] = useState<string[]>([]);
   const savedCount = saved.length;
   const isSaved = (id: string) => saved.includes(id);
@@ -330,7 +294,6 @@ export default function FurnitureCatalogApp({
     setSearchQuery('');
     setIsSearchOpen(false);
     const path = categorySubPath(g.category, g.subCategory);
-    setRefine({ category: g.category, filters: EMPTY_REFINE });
     setBrowse(parseCategoryPath(path) ?? NO_CATEGORY);
     navigate(href(path), { scroll: false });
     window.scrollTo({ top: 0 });
@@ -361,11 +324,6 @@ export default function FurnitureCatalogApp({
     href,
     embedded,
     navigate,
-    cart,
-    isInCart,
-    addToCart,
-    removeFromCart,
-    clearCart,
     saved,
     isSaved,
     toggleSaved,
@@ -381,6 +339,15 @@ export default function FurnitureCatalogApp({
       else if (embedded) navigate(openedFrom, { scroll: false });
       else router.back();
     },
+    markFromCatalog: () => {
+      fromCatalogRef.current = true;
+    },
+    backToCatalog: () => {
+      const fromCatalog = fromCatalogRef.current && !embedded;
+      fromCatalogRef.current = false;
+      if (fromCatalog) router.back();
+      else navigate(href(TAB_PATHS.catalog));
+    },
     openWhatsApp,
     onWhatsAppLinkClick,
   };
@@ -389,11 +356,12 @@ export default function FurnitureCatalogApp({
   const isCurrent = (tab: AppTab) => activeTab === tab && !searchQuery;
 
   // Desktop top navigation (phones use the bottom tab bar instead).
-  const desktopNav: { tab: AppTab; label: string; icon: typeof LayoutGrid; count?: number }[] = [
-    { tab: 'catalog', label: 'Catalog', icon: LayoutGrid },
+  // The same four tabs as the phones' bottom bar.
+  const tabs: { tab: AppTab; label: string; icon: typeof LayoutGrid; count?: number }[] = [
+    { tab: 'catalog', label: 'Catalog', icon: Layers },
+    { tab: 'products', label: 'Products', icon: LayoutGrid },
     { tab: 'saved', label: 'Saved', icon: Heart, count: savedCount },
-    { tab: 'cart', label: 'Cart', icon: ShoppingCart, count: cartCount },
-    { tab: 'help', label: 'Store info', icon: StoreIcon },
+    { tab: 'contact', label: 'Contact', icon: MessageCircle },
   ];
 
   const searchField = (autoFocus: boolean, size: 'sm' | 'md') => (
@@ -526,7 +494,7 @@ export default function FurnitureCatalogApp({
 
             {/* Desktop: navigation and WhatsApp */}
             <nav aria-label="Main" className="hidden md:flex shrink-0 items-center gap-1">
-              {desktopNav.map(({ tab, label, icon: Icon, count }) => (
+              {tabs.map(({ tab, label, icon: Icon, count }) => (
                 <Link
                   key={tab}
                   href={href(tabPath(tab))}
@@ -568,18 +536,6 @@ export default function FurnitureCatalogApp({
                 <Search className="w-4 h-4" />
               </button>
 
-              <button
-                onClick={() => goToTab('cart')}
-                className={`relative p-2 rounded-full bg-neutral-100 hover:text-neutral-900 transition-colors ${cartCount > 0 ? 'text-neutral-900' : 'text-neutral-700'}`}
-                aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : 'Cart'}
-              >
-                <ShoppingCart className="w-4 h-4" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[9px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center">
-                    {cartCount}
-                  </span>
-                )}
-              </button>
             </div>
           </div>
 
@@ -644,22 +600,22 @@ export default function FurnitureCatalogApp({
             </div>
           ) : (
             <>
-              {/* CATALOG (the start page) — its own component (CatalogPage.tsx) */}
-              {activeTab === 'catalog' &&
+              {/* CATALOG (the start page): the collections gallery (CollectionsPage.tsx) */}
+              {activeTab === 'catalog' && <CollectionsPage />}
+
+              {/* PRODUCTS: every product, by category and type (CatalogPage.tsx), or a shared pick */}
+              {activeTab === 'products' &&
                 (picks ? (
-                  <PicksPage ids={picks} onBrowse={() => goToTab('catalog')} />
+                  <PicksPage ids={picks} onBrowse={() => goToTab('products')} />
                 ) : (
-                  <CatalogPage filters={catalogFilters} onFiltersChange={changeCatalogFilters} />
+                  <CatalogPage filters={catalogFilters} />
                 ))}
 
               {/* SAVED (wishlist) — its own component (SavedPage.tsx) */}
-              {activeTab === 'saved' && <SavedPage onBrowse={() => goToTab('catalog')} />}
+              {activeTab === 'saved' && <SavedPage onBrowse={() => goToTab('products')} />}
 
-              {/* CART — its own component (CartPage.tsx) */}
-              {activeTab === 'cart' && <CartPage onBrowse={() => goToTab('catalog')} />}
-
-              {/* STORE INFO & WHATSAPP — its own component (StoreInfoPage.tsx) */}
-              {activeTab === 'help' && <StoreInfoPage />}
+              {/* CONTACT: the store's details and WhatsApp (StoreInfoPage.tsx) */}
+              {activeTab === 'contact' && <StoreInfoPage />}
             </>
           )}
 
@@ -700,89 +656,40 @@ export default function FurnitureCatalogApp({
           className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg border-t border-neutral-200/80 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pb-[env(safe-area-inset-bottom)] select-none md:hidden"
         >
           <div className="max-w-md mx-auto h-16 flex items-center justify-around">
-            
-            {/* Tab 1: Catalog */}
-            <Link
-              href={href(tabPath('catalog'))}
-              replace={embedded}
-              onClick={() => setSearchQuery('')}
-              aria-current={activeTab === 'catalog' && !searchQuery ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center flex-1 h-full min-h-[44px] transition-all active:scale-95 ${
-                activeTab === 'catalog' && !searchQuery ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
-              }`}
-            >
-              <LayoutGrid className={`w-5 h-5 ${activeTab === 'catalog' && !searchQuery ? 'stroke-[2.5]' : 'stroke-[1.75]'}`} />
-              <span className={`text-[10px] mt-1 ${activeTab === 'catalog' && !searchQuery ? 'font-bold' : 'font-medium'}`}>
-                Catalog
-              </span>
-            </Link>
-
-            {/* Tab 2: Saved (wishlist) */}
-            <Link
-              href={href(TAB_PATHS.saved)}
-              replace={embedded}
-              onClick={() => setSearchQuery('')}
-              aria-current={activeTab === 'saved' && !searchQuery ? 'page' : undefined}
-              aria-label={savedCount > 0 ? `Saved, ${savedCount} items` : undefined}
-              className={`flex flex-col items-center justify-center flex-1 h-full min-h-[44px] relative transition-all active:scale-95 ${
-                activeTab === 'saved' && !searchQuery ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
-              }`}
-            >
-              <div className="relative">
-                <Heart className={`w-5 h-5 ${activeTab === 'saved' && !searchQuery ? 'stroke-[2.5]' : 'stroke-[1.75]'}`} />
-                {savedCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 bg-red-600 text-white text-[9px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center shadow-xs">
-                    {savedCount}
+            {tabs.map(({ tab, label, icon: Icon, count }) => {
+              const current = isCurrent(tab);
+              return (
+                <Link
+                  key={tab}
+                  href={href(tabPath(tab))}
+                  replace={embedded}
+                  onClick={() => {
+                    setSearchQuery('');
+                    fromCatalogRef.current = false;
+                  }}
+                  aria-current={current ? 'page' : undefined}
+                  aria-label={count ? `${label}, ${count} items` : undefined}
+                  className={`flex flex-col items-center justify-center flex-1 h-full min-h-[44px] transition-all active:scale-95 ${
+                    current ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
+                  }`}
+                >
+                  <span className="relative">
+                    <Icon
+                      className={`w-5 h-5 ${current ? 'stroke-[2.5]' : 'stroke-[1.75]'} ${tab === 'contact' && current ? 'text-[#25D366]' : ''}`}
+                    />
+                    {!!count && (
+                      <span className="absolute -top-1.5 -right-2.5 bg-red-600 text-white text-[9px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center shadow-xs">
+                        {count}
+                      </span>
+                    )}
+                    {tab === 'contact' && (
+                      <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[#25D366] ring-2 ring-white" />
+                    )}
                   </span>
-                )}
-              </div>
-              <span className={`text-[10px] mt-1 ${activeTab === 'saved' && !searchQuery ? 'font-bold' : 'font-medium'}`}>
-                Saved
-              </span>
-            </Link>
-
-            {/* Tab 3: Cart */}
-            <Link
-              href={href(TAB_PATHS.cart)}
-              replace={embedded}
-              onClick={() => setSearchQuery('')}
-              aria-current={activeTab === 'cart' && !searchQuery ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center flex-1 h-full min-h-[44px] relative transition-all active:scale-95 ${
-                activeTab === 'cart' && !searchQuery ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
-              }`}
-            >
-              <div className="relative">
-                <ShoppingCart className={`w-5 h-5 ${activeTab === 'cart' && !searchQuery ? 'stroke-[2.5]' : 'stroke-[1.75]'}`} />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 bg-red-600 text-white text-[9px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center shadow-xs">
-                    {cartCount}
-                  </span>
-                )}
-              </div>
-              <span className={`text-[10px] mt-1 ${activeTab === 'cart' && !searchQuery ? 'font-bold' : 'font-medium'}`}>
-                Cart
-              </span>
-            </Link>
-
-            {/* Tab 4: WhatsApp Support */}
-            <Link
-              href={href(TAB_PATHS.help)}
-              replace={embedded}
-              onClick={() => setSearchQuery('')}
-              aria-current={activeTab === 'help' && !searchQuery ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center flex-1 h-full min-h-[44px] transition-all active:scale-95 ${
-                activeTab === 'help' && !searchQuery ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
-              }`}
-            >
-              <div className="relative">
-                <MessageCircle className={`w-5 h-5 ${activeTab === 'help' && !searchQuery ? 'stroke-[2.5] text-[#25D366]' : 'stroke-[1.75]'}`} />
-                <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[#25D366] ring-2 ring-white" />
-              </div>
-              <span className={`text-[10px] mt-1 ${activeTab === 'help' && !searchQuery ? 'font-bold' : 'font-medium'}`}>
-                WhatsApp
-              </span>
-            </Link>
-
+                  <span className={`text-[10px] mt-1 ${current ? 'font-bold' : 'font-medium'}`}>{label}</span>
+                </Link>
+              );
+            })}
           </div>
         </nav>
 

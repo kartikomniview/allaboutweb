@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: LayoutProps<"/store/[store]">
       };
 
   return {
-    // Tab pages set just their own name: "Cart | Demo Store".
+    // Tab pages set just their own name: "Saved | Demo Store".
     title: { default: store.name, template: `%s | ${store.name}` },
     description,
     icons: CATALOG_ICONS,
@@ -66,7 +66,7 @@ export async function generateMetadata({ params }: LayoutProps<"/store/[store]">
 // A store's details and products come from its admin panel (Firestore) through the
 // public API and are refreshed in the background every minute (see getStoreCatalog).
 // The catalog lives in this layout so it stays mounted while product pages
-// (`children`) open on top of it — tab, scroll and cart are kept.
+// (`children`) open on top of it — tab, scroll and saved list are kept.
 export default async function StoreCatalogLayout({ children, params }: LayoutProps<"/store/[store]">) {
   const catalog = await getStoreCatalog((await params).store);
   if (!catalog) notFound();

@@ -15,7 +15,7 @@ import {
 // Serves three kinds of site from this app, picked by hostname:
 //
 // <store>.catalog24.in — a registered store's own catalog (dev: <store>.catalog24.localhost:3000)
-//   /, /cart, /saved, /help, /product/... → the store route (app/store/[store]/...)
+//   /, /products, /saved, /help, /product/... → the store route (app/store/[store]/...)
 //   anything else                         → the same path on catalog24.in
 //   yourstore.catalog24.in (the old demo address) → demo.catalog24.in
 //
@@ -35,7 +35,7 @@ const MAIN_DEMO_PATH = "/app/catalog/furniture";
 // A store catalog's own pages, relative to its base path.
 const isStorePath = (path: string) =>
   path === "/" ||
-  ["/saved", "/cart", "/help"].includes(path) ||
+  ["/products", "/saved", "/help"].includes(path) ||
   path.startsWith("/product/") ||
   path.startsWith("/category/") ||
   path.startsWith("/picks/");
@@ -83,11 +83,12 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   };
 
-  // The demo store at a base path: <base>/cart -> /store/demo/cart. The old Catalog-tab
-  // URL (<base>/catalog) is now the start page.
+  // The demo store at a base path: <base>/saved -> /store/demo/saved. The old Catalog-tab
+  // URL (<base>/catalog) is now the start page, and the old cart (<base>/cart) is Saved.
   const demoAt = (base: string, redirect: (path: string) => NextResponse) => {
     const sub = pathname.slice(base.length);
     if (sub === "/catalog") return redirect(base);
+    if (sub === "/cart") return redirect(`${base}/saved`);
     if (!isStorePath(sub || "/")) return null;
     return rewriteTo(`${STORE_ROUTE}/${DEMO_STORE_SLUG}${sub === "/" ? "" : sub}`);
   };
@@ -104,6 +105,8 @@ export function proxy(request: NextRequest) {
       return redirectTo(new URL(pathname + search, storeOrigin(request, DEMO_STORE_SLUG)));
     }
     if (pathname === "/catalog") return redirectTo(new URL("/" + search, storeOrigin(request, storeSlug)));
+    // The cart was removed: its old links open Saved.
+    if (pathname === "/cart") return redirectTo(new URL("/saved" + search, storeOrigin(request, storeSlug)));
     if (isStorePath(pathname)) {
       return rewriteTo(`${STORE_ROUTE}/${storeSlug}${pathname === "/" ? "" : pathname}`);
     }

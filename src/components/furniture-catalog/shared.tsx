@@ -34,10 +34,10 @@ export const catalogBasePath = (pathname: string) =>
   INTERNAL_BASE_RE.exec(pathname)?.[0] ??
   '';
 
-/** `sub` ('' | '/cart' | '/product/…') under the catalog's base path. */
+/** `sub` ('' | '/products' | '/product/…') under the catalog's base path. */
 export const catalogHref = (basePath: string, sub: string) => `${basePath}${sub}` || '/';
 
-/** The pathname without the catalog's base path: '' for home, '/cart', '/product/…'. */
+/** The pathname without the catalog's base path: '' for home, '/products', '/product/…'. */
 export const catalogRelativePath = (pathname: string) => {
   const relative = pathname.slice(catalogBasePath(pathname).length);
   return relative === '/' ? '' : relative;
@@ -46,21 +46,15 @@ export const catalogRelativePath = (pathname: string) => {
 export const productSubPath = (id: string) => `/product/${encodeURIComponent(id)}`;
 
 // Shared with the product pages, which render on top of the (still mounted) catalog
-// so the cart, the open tab and the scroll position survive opening a product.
+// so the saved list, the open tab and the scroll position survive opening a product.
 export type CatalogContextValue = {
   /** The store being browsed: its name, WhatsApp number and details. */
   store: CatalogStore;
   /** A WhatsApp link to this store with the message filled in (a general enquiry by default). */
   whatsAppUrl: (text?: string) => string;
   products: CatalogProduct[];
-  /** A path inside the catalog for the current domain, e.g. href('/cart'). */
+  /** A path inside the catalog for the current domain, e.g. href('/saved'). */
   href: (sub: string) => string;
-  /** Product ids in the cart, in the order they were added. */
-  cart: string[];
-  isInCart: (id: string) => boolean;
-  addToCart: (id: string) => void;
-  removeFromCart: (id: string) => void;
-  clearCart: () => void;
   /** Saved (wishlist) product ids, in the order they were saved. */
   saved: string[];
   isSaved: (id: string) => boolean;
@@ -79,6 +73,10 @@ export type CatalogContextValue = {
   markInAppNavigation: () => void;
   /** The product page's back button: to where it was opened from, or the catalog home. */
   closeProduct: () => void;
+  /** Records that the Products tab was opened from a collection, so its back button returns there. */
+  markFromCatalog: () => void;
+  /** The Products tab's back button: back to the collection it came from, or the Catalog tab. */
+  backToCatalog: () => void;
   /**
    * Opens a `whatsAppUrl(...)` link. In the demo store, instead of messaging the store,
    * it asks the visitor for their own number and opens the enquiry in their own chat.

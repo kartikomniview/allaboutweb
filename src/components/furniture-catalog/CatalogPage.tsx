@@ -1,316 +1,175 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
-import { Check, SlidersHorizontal } from "lucide-react";
-import { categoryLabel, findCategory, sortCategoryNames, subcategoryLabel } from "@/lib/taxonomy";
+import { useMemo, useState } from "react";
+import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import { WHATSAPP_MESSAGES } from "./data";
+import { categoryLabel, sortCategoryNames, subcategoryLabel } from "@/lib/taxonomy";
 import CatalogFilterSheet from "./CatalogFilterSheet";
 import { EMPTY_REFINE, activeRefineCount, applyRefine, filterOptions, type RefineFilters } from "./filters";
 import ProductGrid from "./ProductGrid";
-import {
-  CategoryBox,
-  ProductPlaceholder,
-  SECTION_LABEL,
-  SECTION_PANEL,
-  useCatalog,
-} from "./shared";
+import { SECTION_PANEL, WhatsAppIcon, useCatalog } from "./shared";
 
 export type CatalogFilters = {
   /** A category name, or "" for every product. */
   category: string;
   /** A subcategory name, or "" for every subcategory */
   subCategory: string;
-  /** Sort, price and spec filters (the Filters sheet). */
+  /** Sort, price and spec filters. */
   refine: RefineFilters;
 };
 
-// Subcategory chip colours. Light fills (never solid black) so the white-backed
-// thumbnails can blend in; the selected chip is a shade darker, with a check badge.
-const chipActive = "bg-neutral-200 font-semibold text-neutral-900";
-const chipIdle = "bg-neutral-100 font-medium text-neutral-700 hover:bg-neutral-200";
+const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
+// Up to this many products, the page has room left under them: related products and a
+// WhatsApp card fill it.
+const FEW = 4;
+const MAX_RELATED = 6;
 
-function SubcategoryChip({
-  category,
-  name,
-  image,
-  photo,
-  active,
-  onClick,
-}: {
-  category: string;
-  name: string;
-  /** A cut-out on white that pops out over the chip (furniture subcategories). */
-  image?: string;
-  /** Otherwise a product photo, shown as a small square thumbnail. */
-  photo?: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  // The cut-out file can be missing: show the placeholder instead.
-  const [missing, setMissing] = useState(false);
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      title={subcategoryLabel(name)}
-      className={`relative flex h-11 w-[140px] shrink-0 items-center rounded-md pl-[62px] pr-2 text-left text-[11px] leading-tight transition-colors active:scale-95 ${
-        active ? chipActive : chipIdle
-      }`}
-    >
-      {/* The cut-out is taller than the chip and pops out over its top edge.
-          multiply turns the photo's white background into the chip/page colour;
-          the brightness lift first pushes off-white backgrounds to pure white. */}
-      {image && !missing ? (
-        <span className="pointer-events-none absolute bottom-0.5 left-0.5 h-[58px] w-[58px]">
-          <Image
-            src={image}
-            alt=""
-            fill
-            sizes="58px"
-            className="object-contain object-bottom brightness-[1.08] contrast-[1.05] mix-blend-multiply"
-            onError={() => setMissing(true)}
-          />
-        </span>
-      ) : photo ? (
-        <span className="pointer-events-none absolute bottom-1 left-1.5 h-9 w-12 overflow-hidden rounded-md bg-white">
-          <Image src={photo} alt="" fill sizes="48px" className="object-cover" />
-        </span>
-      ) : (
-        <span className="absolute bottom-1 left-1.5 h-9 w-12 overflow-hidden rounded-md">
-          <ProductPlaceholder category={category} subCategory={name} />
-        </span>
-      )}
-      <span className="line-clamp-2 min-w-0 flex-1">{subcategoryLabel(name)}</span>
-      {active && (
-        <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-neutral-900 text-white shadow-sm ring-2 ring-white">
-          <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden />
-        </span>
-      )}
-    </button>
-  );
-}
-
-// The Catalog tab, the start page: category boxes, the subcategory chips, the
-// Filters sheet, and the matching products. Categories, subcategories and filter
-// options all come from the store's own products. The filters live in the
-// catalog app: the category and product type in the URL (/category/sofa/l-shape),
-// the Filters sheet's choices in its state, so they survive switching tabs.
-export default function CatalogPage({
-  filters,
-  onFiltersChange,
-}: {
-  filters: CatalogFilters;
-  onFiltersChange: (filters: CatalogFilters) => void;
-}) {
-  const { products } = useCatalog();
-  const { subCategory, refine } = filters;
+// The Products tab: a back button, a title saying what's shown, "Filter & sort", then the
+// products. Opened from a collection on the Catalog tab (its category and product type are
+// in the URL, /category/sofa/l-shape), or from the tab bar for every product. Choosing
+// another collection happens on the Catalog tab, so there are no category rows here.
+export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
+  const { products, store, backToCatalog, whatsAppUrl, onWhatsAppLinkClick } = useCatalog();
+  const { subCategory } = filters;
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  // The store's categories: predefined ones in their usual order, then its own A–Z.
   const categories = useMemo(() => sortCategoryNames(products.map((p) => p.categoryName).filter(Boolean)), [products]);
-  // No category picked: every product. A store with one category has no boxes to pick
-  // from, so its product types show straight away.
   const category = categories.includes(filters.category) ? filters.category : "";
-  const chipCategory = category || (categories.length === 1 ? categories[0] : "");
 
-  // Category boxes and subcategory chips toggle: tapping the selected one clears it.
-  // A new category brings its own subcategories and filter options.
-  const toggleCategory = (next: string) =>
-    onFiltersChange({ category: category === next ? "" : next, subCategory: "", refine: EMPTY_REFINE });
-  const toggleSubCategory = (next: string) =>
-    subCategory === next
-      ? onFiltersChange({ ...filters, category: categories.length === 1 ? "" : category, subCategory: "" })
-      : onFiltersChange({ ...filters, category: chipCategory, subCategory: next });
-  // Within the category ("No products match": show all of it), or everything (Reset).
-  const clearRefine = () => onFiltersChange({ ...filters, category, subCategory: "", refine: EMPTY_REFINE });
-  const resetAll = () => onFiltersChange({ category: "", subCategory: "", refine: EMPTY_REFINE });
-
-  // A product photo for each category without its own picture.
-  const categoryPhotos = useMemo(() => {
-    const photos = new Map<string, string>();
-    for (const p of products) if (p.mainImageUrl && !photos.has(p.categoryName)) photos.set(p.categoryName, p.mainImageUrl);
-    return photos;
-  }, [products]);
-
-  const categoryProducts = useMemo(
-    () => (category ? products.filter((p) => p.categoryName === category) : products),
-    [products, category],
-  );
-
-  // The chip category's subcategories in order of first appearance, each with a product photo.
-  // None while every category is shown (they'd mix all of them).
-  const subCategories = useMemo(() => {
-    if (!chipCategory) return [];
-    const byName = new Map<string, string>();
-    for (const p of categoryProducts) {
-      if (!p.subcategoryName) continue;
-      if (!byName.has(p.subcategoryName) || (!byName.get(p.subcategoryName) && p.mainImageUrl)) {
-        byName.set(p.subcategoryName, p.mainImageUrl);
-      }
-    }
-    return [...byName.entries()].map(([name, photo]) => ({ name, photo }));
-  }, [categoryProducts, chipCategory]);
-  const known = findCategory(chipCategory);
-  const cutoutFor = (sub: string) => known?.subcategories.find((s) => s.name === sub)?.image;
-
-  const subProducts = useMemo(
-    () => categoryProducts.filter((item) => !subCategory || item.subcategoryName === subCategory),
-    [categoryProducts, subCategory],
-  );
-  // Options from the whole category (or everything), so picking a subcategory doesn't drop them.
-  const options = useMemo(() => filterOptions(categoryProducts), [categoryProducts]);
-  const shown = useMemo(() => applyRefine(subProducts, refine), [subProducts, refine]);
+  // Filter & sort choices belong to one collection: another one starts without them. Kept
+  // while a product is open (this page stays mounted underneath).
+  const view = `${category}|${subCategory}`;
+  const [refineState, setRefineState] = useState<{ view: string; refine: RefineFilters }>({ view: "", refine: EMPTY_REFINE });
+  const refine = refineState.view === view ? refineState.refine : EMPTY_REFINE;
   const refineCount = activeRefineCount(refine);
-  const hasFilterOptions = !!options.price || options.specs.length > 0;
-  // Anything to browse above the products: categories (when there are several) or product types.
-  const hasBrowse = categories.length > 1 || subCategories.length > 0;
 
-  // Keep the selected category box in view (it can sit off-screen in the row).
-  // Scrolls the row only, never the page.
-  const categoryRowRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const row = categoryRowRef.current;
-    const selected = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!row || !selected) return;
-    const rowRect = row.getBoundingClientRect();
-    const boxRect = selected.getBoundingClientRect();
-    const offset = boxRect.left + boxRect.width / 2 - (rowRect.left + rowRect.width / 2);
-    row.scrollBy({ left: offset, behavior: "smooth" });
-  }, [category]);
+  const collection = useMemo(
+    () =>
+      products.filter(
+        (p) => (!category || p.categoryName === category) && (!subCategory || p.subcategoryName === subCategory),
+      ),
+    [products, category, subCategory],
+  );
+  const options = useMemo(() => filterOptions(collection), [collection]);
+  const hasOptions = !!options.price || options.specs.length > 0;
+  const shown = useMemo(() => applyRefine(collection, refine), [collection, refine]);
 
-  // A new category brings its own subcategory chips: show them from the first one.
-  const subCategoryRowRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    subCategoryRowRef.current?.scrollTo({ left: 0 });
-  }, [chipCategory]);
+  // Only a few products: more to look at under them. A product type shows the rest of its
+  // category first; then (or for a whole category) products from the other categories.
+  const few = shown.length > 0 && shown.length <= FEW && !!category;
+  const related = useMemo(() => {
+    if (!few) return [];
+    const inView = new Set(shown.map((p) => p.id));
+    const rest = products.filter((p) => !inView.has(p.id));
+    const sameCategory = subCategory ? rest.filter((p) => p.categoryName === category) : [];
+    const others = rest.filter((p) => p.categoryName !== category);
+    return [...sameCategory, ...others].slice(0, MAX_RELATED);
+  }, [few, shown, products, category, subCategory]);
+  const relatedTitle = subCategory && related[0]?.categoryName === category ? `More in ${categoryLabel(category)}` : "You may also like";
 
-  if (!categories.length) {
+  if (!products.length) {
     return (
-      <div className="rounded-lg border border-neutral-200 bg-white p-6 text-center md:mx-auto md:my-10 md:max-w-md">
+      <div className="border border-neutral-200 bg-white p-6 text-center md:mx-auto md:my-10 md:max-w-md">
         <p className="text-xs font-semibold text-neutral-800">No products yet.</p>
         <p className="mt-1 text-[11px] text-neutral-500">Check back soon, or message us on WhatsApp.</p>
       </div>
     );
   }
 
+  // "L-Shape Sofa" in Sofas, "Sofas", or "All products".
+  const title = subCategory ? subcategoryLabel(subCategory) : category ? categoryLabel(category) : "All products";
+
   return (
-    // Phones: one edge-to-edge column. Desktop: white panels on the grey page, one for
-    // browsing (categories, then product types below a divider) and one for the products.
-    // The browse wrappers are `contents` on phones, so the chips stay sticky for the whole page.
-    <div className="flex flex-col gap-3 pt-1 md:gap-5">
-      {hasBrowse && (
-      <section aria-label="Browse" className={`contents md:block ${SECTION_PANEL}`}>
-      {/* Category boxes — swipeable row (hidden for a store with a single category).
-          Fixed-size boxes on desktop, so they don't grow with the window. */}
-      {categories.length > 1 && (
-        <div className="contents md:block md:px-5 md:pt-4 md:pb-3">
-        <h2 className={`hidden md:block ${SECTION_LABEL}`}>Shop by category</h2>
-        <div ref={categoryRowRef} className="-mx-2 flex gap-4 overflow-x-auto no-scrollbar px-2 pb-1 md:mt-1 md:gap-6">
-          {categories.map((cat) => (
-            <div key={cat} className="w-[21%] min-w-[76px] shrink-0 md:w-[120px]">
-              <CategoryBox
-                category={cat}
-                photo={categoryPhotos.get(cat)}
-                active={category === cat}
-                onClick={() => toggleCategory(cat)}
-              />
-            </div>
-          ))}
-        </div>
-        </div>
-      )}
-
-      {/* Subcategory chips — swipeable row, sticky under the app header, with a hairline
-          under it so the products scroll away beneath a clear edge. The top padding
-          (photos rise 16px above the chips, plus a 2px gap below the header when stuck)
-          leaves room for the photos that rise above the chips (the scroll container
-          would clip them otherwise). On desktop the chips wrap onto more rows instead,
-          below a divider in the browse panel, and scroll away with the page. */}
-      {subCategories.length > 0 && (
-        <div
-          className={`contents md:block md:px-5 md:pb-5 md:pt-4 ${
-            categories.length > 1 ? "md:border-t md:border-neutral-100" : ""
-          }`}
+    <section aria-label={title} className={`flex flex-col gap-2.5 pt-1 md:gap-0 md:pt-0 ${SECTION_PANEL}`}>
+      <div className="flex items-center gap-1.5 md:gap-2 md:border-b md:border-neutral-100 md:px-3 md:py-3">
+        <button
+          type="button"
+          onClick={backToCatalog}
+          aria-label="Back"
+          className="-ml-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-neutral-900 transition-colors hover:bg-neutral-100 active:bg-neutral-200"
         >
-        <h2 className={`hidden md:block ${SECTION_LABEL}`}>{categoryLabel(chipCategory)} by type</h2>
-        <div
-          ref={subCategoryRowRef}
-          className="sticky top-[var(--catalog-header-h,0px)] z-20 -mx-4 flex gap-2 overflow-x-auto no-scrollbar border-b border-neutral-100 bg-white px-4 pb-2.5 pt-[18px] md:static md:mx-0 md:flex-wrap md:gap-x-2.5 md:gap-y-5 md:overflow-visible md:border-0 md:bg-transparent md:px-0 md:pb-0"
-        >
-          {subCategories.map((sub) => (
-            <SubcategoryChip
-              key={sub.name}
-              category={chipCategory}
-              name={sub.name}
-              image={cutoutFor(sub.name)}
-              photo={sub.photo || undefined}
-              active={subCategory === sub.name}
-              onClick={() => toggleSubCategory(sub.name)}
-            />
-          ))}
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[17px] font-bold leading-tight text-[#111111] md:text-xl">{title}</h1>
+          <p className="mt-0.5 truncate text-[11px] text-neutral-500 md:text-[13px]">
+            {subCategory && category ? `${categoryLabel(category)} · ` : ""}
+            {items(shown.length)}
+          </p>
         </div>
-        </div>
-      )}
-      </section>
-      )}
-
-      {/* Results count, filters & product grid — on desktop a panel with a toolbar header */}
-      <section aria-label="Products" className={`space-y-2 md:space-y-0 ${SECTION_PANEL}`}>
-        <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-neutral-500 md:border-b md:border-neutral-100 md:px-5 md:py-3 md:text-[13px]">
-          <span className="md:font-medium md:text-neutral-700">
-            {chipCategory && <span className="font-semibold text-neutral-700">{categoryLabel(chipCategory)} · </span>}
-            Showing {shown.length} item{shown.length === 1 ? "" : "s"}
-          </span>
-          <span className="flex items-center gap-3">
-            {(category || subCategory || refineCount > 0) && (
-              <button onClick={resetAll} className="font-semibold text-neutral-900 hover:underline">
-                Reset
-              </button>
-            )}
-            {hasFilterOptions && (
-              <button
-                onClick={() => setSheetOpen(true)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-semibold ring-1 ring-inset transition-colors md:h-10 md:px-3.5 ${
-                  refineCount > 0
-                    ? "bg-neutral-900 text-white ring-neutral-900"
-                    : "bg-white text-neutral-700 ring-neutral-200 hover:ring-neutral-400"
-                }`}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-                Filters{refineCount > 0 ? ` (${refineCount})` : ""}
-              </button>
-            )}
-          </span>
-        </div>
-
-        {shown.length === 0 ? (
-          <div className="space-y-2 rounded-lg border border-neutral-200 bg-white p-6 text-center md:border-0 md:py-14">
-            <p className="text-xs font-semibold text-neutral-800 md:text-sm">No products match this combination.</p>
-            <button onClick={clearRefine} className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white md:px-4 md:py-2">
-              {chipCategory ? `Show all ${categoryLabel(chipCategory)}` : "Show all items"}
-            </button>
-          </div>
-        ) : (
-          <ProductGrid
-            products={shown}
-            listKey={`catalog|${category}|${subCategory}|${JSON.stringify(refine)}`}
-            className="md:p-5"
-          />
+        {hasOptions && (
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 px-3 text-[12px] font-semibold ring-1 ring-inset transition-colors md:text-[13px] ${
+              refineCount > 0
+                ? "bg-neutral-900 text-white ring-neutral-900"
+                : "bg-white text-neutral-800 ring-neutral-200 hover:ring-neutral-400"
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden />
+            Filter &amp; sort{refineCount > 0 ? ` (${refineCount})` : ""}
+          </button>
         )}
-      </section>
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="space-y-2 border border-neutral-200 bg-white p-6 text-center md:border-0 md:py-14">
+          <p className="text-xs font-semibold text-neutral-800 md:text-sm">No products match these filters.</p>
+          <button
+            type="button"
+            onClick={() => setRefineState({ view, refine: EMPTY_REFINE })}
+            className="bg-neutral-900 px-4 py-2 text-xs font-semibold text-white"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <ProductGrid products={shown} listKey={`catalog|${view}|${JSON.stringify(refine)}`} className="md:p-5" />
+      )}
+
+      {few && (
+        <>
+          {/* Ask the store for more options in this collection */}
+          <a
+            href={whatsAppUrl(WHATSAPP_MESSAGES.moreOptions(store.name, title))}
+            onClick={onWhatsAppLinkClick}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 flex items-center gap-3 border border-neutral-200 bg-neutral-50 p-3.5 transition-colors hover:bg-neutral-100 md:mx-5 md:mt-0 md:mb-5"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center bg-[#25D366] text-white">
+              <WhatsAppIcon className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold text-neutral-900">Looking for more {title.toLowerCase()}?</span>
+              <span className="block text-[11px] leading-snug text-neutral-500">
+                Ask us on WhatsApp: we can share more designs and sizes.
+              </span>
+            </span>
+          </a>
+
+          {related.length > 0 && (
+            <div className="mt-3 md:mt-0 md:border-t md:border-neutral-100 md:pt-4">
+              <h2 className="px-0.5 text-[15px] font-bold text-[#111111] md:px-5 md:text-base">{relatedTitle}</h2>
+              <ProductGrid products={related} listKey={`related|${view}`} className="mt-2.5 md:mt-3 md:p-5 md:pt-0" />
+            </div>
+          )}
+        </>
+      )}
 
       {sheetOpen && (
         <CatalogFilterSheet
-          products={subProducts}
+          products={collection}
           options={options}
           value={refine}
           onApply={(next) => {
-            onFiltersChange({ ...filters, category, refine: next });
+            setRefineState({ view, refine: next });
             setSheetOpen(false);
           }}
           onClose={() => setSheetOpen(false)}
         />
       )}
-    </div>
+    </section>
   );
 }

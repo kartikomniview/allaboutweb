@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   ArrowLeft,
   Check,
@@ -9,7 +10,6 @@ import {
   ChevronRight,
   Ruler,
   Share2,
-  ShoppingCart,
   SlidersHorizontal,
   Star,
   Trees,
@@ -20,21 +20,75 @@ import { specsOf, type CatalogProduct } from '@/lib/adminProducts';
 import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
 import { TRUST_POINTS, WHATSAPP_MESSAGES, formatINR, hasPrice } from './data';
 import ImageViewer, { rememberImageSize } from './ImageViewer';
+import { storeUrlFor } from '@/lib/catalogDomain';
 import {
   ProductVisual,
   SaveButton,
   WhatsAppIcon,
+  productSubPath,
   useCatalog,
 } from './shared';
 
 const MAX_HIGHLIGHTS = 3;
+const MAX_SIMILAR = 8;
+
+// "Similar products" at the end of the page: a swipeable row of small cards. The same
+// product type first, then the rest of its category, then anything else.
+function SimilarProducts({ product }: { product: CatalogProduct }) {
+  const { products, href, embedded } = useCatalog();
+  const similar = useMemo(() => {
+    const others = products.filter((p) => p.id !== product.id);
+    const rank = (p: CatalogProduct) =>
+      p.categoryName === product.categoryName
+        ? product.subcategoryName && p.subcategoryName === product.subcategoryName
+          ? 0
+          : 1
+        : 2;
+    return others
+      .map((p, i) => ({ p, i, r: rank(p) }))
+      .sort((a, b) => a.r - b.r || a.i - b.i)
+      .slice(0, MAX_SIMILAR)
+      .map(({ p }) => p);
+  }, [products, product]);
+
+  if (!similar.length) return null;
+  const sameKind = similar[0].categoryName === product.categoryName;
+
+  return (
+    <section aria-label="Similar products" className="-mx-4 border-t border-neutral-100 pt-4 md:-mx-8 md:pt-5">
+      <h2 className="px-4 text-[14px] font-bold text-[#111111] md:px-8 md:text-base">
+        {sameKind ? 'Similar products' : 'You may also like'}
+      </h2>
+      <ul className="mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-1 no-scrollbar md:scroll-px-8 md:px-8">
+        {similar.map((p) => {
+          const photo = p.mainImageUrl || p.images[0];
+          return (
+            <li key={p.id} className="w-[38%] shrink-0 snap-start md:w-[30%]">
+              <Link href={href(productSubPath(p.id))} scroll={false} replace={embedded} className="group block">
+                <span className="relative block aspect-square overflow-hidden bg-neutral-100">
+                  {photo ? (
+                    <Image src={photo} alt="" fill sizes="(min-width: 768px) 160px, 38vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                  ) : (
+                    <ProductVisual product={p} sizes="160px" />
+                  )}
+                </span>
+                <span className="mt-1.5 line-clamp-1 text-[11px] font-medium text-neutral-600 md:text-[12px]">{p.productName}</span>
+                {hasPrice(p) && (
+                  <span className="block text-[13px] font-bold tabular-nums text-[#111111]">{formatINR(p.price)}</span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 // Full-screen product page. It renders on top of the catalog (which stays mounted
 // underneath), so "back" returns to the same tab and scroll position.
 export default function ProductDetail({ product }: { product: CatalogProduct }) {
-  const { store, whatsAppUrl, href, navigate, isInCart, addToCart, closeProduct: goBack, onWhatsAppLinkClick } =
-    useCatalog();
-  const inCart = isInCart(product.id);
+  const { store, whatsAppUrl, closeProduct: goBack, onWhatsAppLinkClick } = useCatalog();
 
   const images = [...new Set([product.mainImageUrl, ...product.images].filter(Boolean))];
   const [activeImage, setActiveImage] = useState(0);
@@ -277,10 +331,12 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
                 ))}
               </div>
             )}
+
+            <SimilarProducts product={product} />
           </div>
         </div>
 
-        {/* Sticky footer: name & price on the left, WhatsApp + cart on the right.
+        {/* Sticky footer: name & price on the left, WhatsApp on the right.
             Flat buttons of one height with barely-rounded (4px) corners. On desktop it
             sits under the details, and the WhatsApp button takes the width. */}
         <div className="flex items-center gap-2 border-t border-neutral-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:gap-3 md:px-8 md:py-4">
@@ -298,35 +354,21 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
               )}
             </p>
           </div>
-          {/* WhatsApp first (the main action, with its label), then the cart as an icon.
-              Kept 44px tall: the main tap targets on the page. */}
+          {/* The main action. Kept 44px tall: the main tap target on the page. (Saving is the
+              heart at the top of the photos.) */}
           <a
-            href={whatsAppUrl(WHATSAPP_MESSAGES.product(store.name, product))}
+            href={whatsAppUrl(
+              // The store's public address (the same on the server and in the browser).
+              WHATSAPP_MESSAGES.product(store.name, product, `${storeUrlFor(store.slug)}${productSubPath(product.id)}`),
+            )}
             onClick={onWhatsAppLinkClick}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[4px] bg-[#25D366] px-3.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855] md:h-12 md:flex-1 md:gap-2 md:text-[12px]"
+            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[4px] bg-[#25D366] px-5 text-[11px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855] md:h-12 md:flex-1 md:gap-2 md:text-[12px]"
           >
             <WhatsAppIcon className="h-4 w-4" />
             Get best price
           </a>
-          <button
-            onClick={() => (inCart ? navigate(href('/cart')) : addToCart(product.id))}
-            aria-label={inCart ? 'In cart: go to cart' : 'Add to cart'}
-            title={inCart ? 'Go to cart' : 'Add to cart'}
-            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition-colors md:h-12 md:w-12 ${
-              inCart
-                ? 'border border-[#111111] bg-white text-[#111111] hover:bg-neutral-50'
-                : 'bg-[#111111] text-white hover:bg-[#2b2b2b]'
-            }`}
-          >
-            <ShoppingCart className="h-5 w-5" />
-            {inCart && (
-              <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-[#25D366] text-white ring-2 ring-white">
-                <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
-              </span>
-            )}
-          </button>
         </div>
       </section>
 
