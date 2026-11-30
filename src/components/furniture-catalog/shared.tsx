@@ -641,13 +641,15 @@ export const PRODUCT_GRID =
   'grid grid-cols-2 gap-x-1 -mx-3 md:mx-0 md:grid-cols-3 md:gap-x-5 md:gap-y-7 lg:grid-cols-4 xl:grid-cols-5';
 
 const CARD_SIZES = '(min-width: 1280px) 240px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw';
+/** A card that is the full width of a phone screen (a grid with a single product). */
+export const WIDE_CARD_SIZES = '(min-width: 1280px) 240px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw';
 // Photos on a card (and dots under them); the product page shows them all.
 const MAX_CARD_PHOTOS = 5;
 
 // A card with several photos. Phones (touch, no hover): swipe through them; there's no
 // hover effect. Desktop: the second photo fades in while the pointer is on the card.
 // Small dots at the bottom middle show which photo is in view.
-const CardPhotos: React.FC<{ product: CatalogProduct; images: string[] }> = ({ product, images }) => {
+const CardPhotos: React.FC<{ product: CatalogProduct; images: string[]; sizes: string }> = ({ product, images, sizes }) => {
   const [active, setActive] = useState(0);
   const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const track = e.currentTarget;
@@ -673,7 +675,7 @@ const CardPhotos: React.FC<{ product: CatalogProduct; images: string[] }> = ({ p
               src={src}
               alt={i === 0 ? product.productName : ''}
               fill
-              sizes={CARD_SIZES}
+              sizes={sizes}
               draggable={false}
               className="object-cover"
             />
@@ -688,7 +690,7 @@ const CardPhotos: React.FC<{ product: CatalogProduct; images: string[] }> = ({ p
         aria-hidden
         className="pointer-events-none absolute inset-0 hidden bg-neutral-100 opacity-0 transition-opacity duration-300 group-hover:opacity-100 [@media(hover:hover)]:block"
       >
-        <Image src={images[1]} alt="" fill sizes={CARD_SIZES} draggable={false} className="object-cover" />
+        <Image src={images[1]} alt="" fill sizes={sizes} draggable={false} className="object-cover" />
       </div>
 
       {/* Same-size dots, no backing; the in-view one is dark. A thin white edge keeps
@@ -704,7 +706,7 @@ const CardPhotos: React.FC<{ product: CatalogProduct; images: string[] }> = ({ p
 
 // Image-first product card: a square photo, then just name + price.
 // The card links to the product's own page (where it can be added to the cart or saved).
-export const ProductCard: React.FC<{ product: CatalogProduct }> = ({ product }) => {
+export const ProductCard: React.FC<{ product: CatalogProduct; sizes?: string }> = ({ product, sizes = CARD_SIZES }) => {
   const { href, embedded, markInAppNavigation } = useCatalog();
   const hasDiscount = hasPrice(product) && product.originalPrice > product.price;
   // The cover first, then the others (the cover may also be in `images`).
@@ -722,9 +724,9 @@ export const ProductCard: React.FC<{ product: CatalogProduct }> = ({ product }) 
         {/* Square corners. Phones: no shadow either, so the photos meet edge to edge. */}
         <div className="relative aspect-square overflow-hidden bg-neutral-100 md:shadow-[0_2px_12px_rgba(0,0,0,0.05)] md:group-hover:shadow-[0_10px_24px_rgba(0,0,0,0.10)] transition-shadow duration-300">
           {photos.length > 1 ? (
-            <CardPhotos product={product} images={photos} />
+            <CardPhotos product={product} images={photos} sizes={sizes} />
           ) : (
-            <ProductVisual product={product} sizes={CARD_SIZES} />
+            <ProductVisual product={product} sizes={sizes} />
           )}
         </div>
 
