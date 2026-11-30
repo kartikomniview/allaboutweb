@@ -637,9 +637,10 @@ export const SECTION_PANEL =
 // A section's small heading (desktop panels, Store info).
 export const SECTION_LABEL = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500';
 
-// The product grid: two columns on phones, up to five on wide screens.
+// The product grid: two columns on phones, up to five on wide screens. Phones: edge to
+// edge, two photos per row with a thin gap between them (-mx-3 undoes <main>'s px-3).
 export const PRODUCT_GRID =
-  'grid grid-cols-2 gap-x-2.5 gap-y-4 md:grid-cols-3 md:gap-x-5 md:gap-y-7 lg:grid-cols-4 xl:grid-cols-5';
+  'grid grid-cols-2 gap-x-1 -mx-3 md:mx-0 md:grid-cols-3 md:gap-x-5 md:gap-y-7 lg:grid-cols-4 xl:grid-cols-5';
 
 const CARD_SIZES = '(min-width: 1280px) 240px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw';
 // Photos on a card (and dots under them); the product page shows them all.
@@ -676,7 +677,7 @@ const CardPhotos: React.FC<{ product: CatalogProduct; images: string[] }> = ({ p
               fill
               sizes={CARD_SIZES}
               draggable={false}
-              className="object-contain"
+              className="object-cover"
             />
           </div>
         ))}
@@ -689,7 +690,7 @@ const CardPhotos: React.FC<{ product: CatalogProduct; images: string[] }> = ({ p
         aria-hidden
         className="pointer-events-none absolute inset-0 hidden bg-neutral-100 opacity-0 transition-opacity duration-300 group-hover:opacity-100 [@media(hover:hover)]:block"
       >
-        <Image src={images[1]} alt="" fill sizes={CARD_SIZES} draggable={false} className="object-contain" />
+        <Image src={images[1]} alt="" fill sizes={CARD_SIZES} draggable={false} className="object-cover" />
       </div>
 
       {/* Same-size dots, no backing; the in-view one is dark. A thin white edge keeps
@@ -720,15 +721,17 @@ export const ProductCard: React.FC<{ product: CatalogProduct }> = ({ product }) 
         onClick={markInAppNavigation}
         className="flex flex-col active:scale-[0.99] transition-transform duration-300"
       >
-        <div className="relative aspect-square overflow-hidden rounded-md bg-neutral-100 shadow-[0_2px_12px_rgba(0,0,0,0.05)] group-hover:shadow-[0_10px_24px_rgba(0,0,0,0.10)] transition-shadow duration-300">
+        {/* Square corners. Phones: no shadow either, so the photos meet edge to edge. */}
+        <div className="relative aspect-square overflow-hidden bg-neutral-100 md:shadow-[0_2px_12px_rgba(0,0,0,0.05)] md:group-hover:shadow-[0_10px_24px_rgba(0,0,0,0.10)] transition-shadow duration-300">
           {photos.length > 1 ? (
             <CardPhotos product={product} images={photos} />
           ) : (
-            <ProductVisual product={product} sizes={CARD_SIZES} fit="contain" />
+            <ProductVisual product={product} sizes={CARD_SIZES} />
           )}
         </div>
 
-        <div className="px-1 pt-2">
+        {/* Phones: padded in from the screen edge, with room before the next row. */}
+        <div className="px-2.5 pb-3.5 pt-2 md:px-1 md:pb-0">
           <h2 className="text-[11px] md:text-[13px] font-medium text-neutral-600 line-clamp-1 group-hover:text-neutral-900 transition-colors">
             {product.productName}
           </h2>
@@ -764,7 +767,7 @@ export const CategoryBox: React.FC<{ category: string; photo?: string; active?: 
       <span className="relative block w-full pt-3">
         {/* Selected: a warmer fill and stronger shadow — no outline, which would cross the photo */}
         <span
-          className={`block w-full aspect-square rounded-lg transition-[background,box-shadow] duration-200 ${
+          className={`block w-full aspect-square transition-[background,box-shadow] duration-200 ${
             active
               ? 'bg-neutral-200'
               : 'bg-neutral-100'
@@ -776,22 +779,22 @@ export const CategoryBox: React.FC<{ category: string; photo?: string; active?: 
             alt=""
             width={240}
             height={240}
-            sizes="(min-width: 640px) 120px, 30vw"
+            sizes="(min-width: 640px) 144px, 30vw"
             className="absolute bottom-0 left-1/2 w-[120%] max-w-none h-auto -translate-x-1/2 mix-blend-multiply transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105 group-active:scale-95"
           />
         ) : photo ? (
-          <span className="absolute inset-x-0 bottom-0 top-3 overflow-hidden rounded-lg">
+          <span className="absolute inset-x-0 bottom-0 top-3 overflow-hidden">
             <Image
               src={photo}
               alt=""
               fill
-              sizes="(min-width: 640px) 100px, 20vw"
+              sizes="(min-width: 640px) 120px, 24vw"
               className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
           </span>
         ) : (
-          <span className="absolute inset-x-0 bottom-0 top-3 overflow-hidden rounded-lg p-2">
-            <ProductPlaceholder category={category} className="w-full h-full rounded-md" />
+          <span className="absolute inset-x-0 bottom-0 top-3 overflow-hidden p-2">
+            <ProductPlaceholder category={category} className="w-full h-full" />
           </span>
         )}
       </span>

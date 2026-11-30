@@ -319,17 +319,18 @@ export function ProductGrid({ products, onEdit, onDelete, onToggleActive, toggli
         return (
           <li
             key={p.id}
-            className="group relative flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-shadow [@media(hover:hover)]:hover:shadow-[0_8px_24px_-12px_rgba(1,18,60,0.25)]"
+            className="group relative flex flex-col overflow-hidden border border-line bg-white transition-shadow [@media(hover:hover)]:hover:shadow-[0_8px_24px_-12px_rgba(1,18,60,0.25)]"
           >
             <button type="button" onClick={() => onEdit(p)} onPointerDown={ripple} className="relative flex flex-1 flex-col overflow-hidden text-left">
               <div className="relative w-full">
                 <ProductThumb product={p} className="aspect-square w-full" rounded="rounded-none" fit="contain" />
                 {/* Only flag the exception: published is the normal state. */}
                 {!p.isActive && (
-                  <span className="absolute bottom-2 left-2">
+                  <span className="absolute left-2 top-2">
                     <StatusBadge active={false} />
                   </span>
                 )}
+                <PhotoDots product={p} />
               </div>
               <div className="flex flex-1 flex-col p-2 sm:px-2.5">
                 <p className="truncate text-xs font-semibold leading-snug text-ink group-hover:text-primary sm:text-[13px]" title={p.productName}>
@@ -377,6 +378,33 @@ export function ProductGrid({ products, onEdit, onDelete, onToggleActive, toggli
   );
 }
 
+const MAX_DOTS = 5;
+
+// Dots under a card's photo when the product has more than one (like the live catalog's
+// cards): the cover's dot is dark. Past 5 photos the count shows as "+N".
+function PhotoDots({ product }: { product: Product }) {
+  const count = new Set([product.mainImageUrl, ...product.images].filter(Boolean)).size;
+  if (count < 2) return null;
+  const extra = count - MAX_DOTS;
+  return (
+    <span className="pointer-events-none absolute inset-x-0 bottom-2 flex items-center justify-center gap-1.5">
+      <span className="sr-only">{count} photos</span>
+      {Array.from({ length: Math.min(count, MAX_DOTS) }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className={`h-1.5 w-1.5 rounded-full ring-1 ring-white/70 ${i === 0 ? "bg-ink/80" : "bg-ink/25"}`}
+        />
+      ))}
+      {extra > 0 && (
+        <span aria-hidden className="rounded-full bg-white/85 px-1 text-[9px] font-semibold leading-3 text-ink/70">
+          +{extra}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function ProductGridSkeleton({ cards = 10 }: { cards?: number }) {
   return (
     <ul
@@ -385,7 +413,7 @@ export function ProductGridSkeleton({ cards = 10 }: { cards?: number }) {
       className="grid grid-cols-2 gap-1.5 p-0 sm:grid-cols-3 sm:gap-2.5 sm:p-3 lg:grid-cols-4 xl:grid-cols-5"
     >
       {Array.from({ length: cards }, (_, i) => (
-        <li key={i} className="overflow-hidden rounded-lg border border-line bg-white">
+        <li key={i} className="overflow-hidden border border-line bg-white">
           <Skeleton className="aspect-square w-full rounded-none" />
           <div className="flex flex-col gap-2 p-2 sm:px-2.5">
             <Skeleton className="h-3.5 w-4/5" />

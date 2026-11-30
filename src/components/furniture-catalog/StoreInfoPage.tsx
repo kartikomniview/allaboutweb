@@ -13,9 +13,9 @@ const directionsUrl = (address: string) =>
 const formatCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
 // Same panel and section-label styles as the cart page, so the tabs read as one app.
-// On desktop they also get the soft shadow of the catalog's section panels.
+// On desktop they also get the soft shadow of the catalog's section panels. Square corners.
 const panel =
-  "rounded-md border border-neutral-200 bg-white md:rounded-lg md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)]";
+  "border border-neutral-200 bg-white md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)]";
 const sectionLabel = "text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500";
 
 // The "WhatsApp" tab (/app/catalog/furniture/help): a compact store profile —
@@ -71,8 +71,8 @@ export default function StoreInfoPage() {
 
         <div className="px-4 pb-4">
           <div className="flex items-end justify-between gap-3">
-            <span className="relative -mt-8 shrink-0 rounded-md bg-white ring-4 ring-white">
-              <StoreMark store={store} sizes="64px" className="h-16 w-16 rounded-md text-2xl" />
+            <span className="relative -mt-12 shrink-0 rounded-md bg-white ring-4 ring-white md:-mt-14">
+              <StoreMark store={store} sizes="(min-width: 768px) 112px, 96px" className="h-24 w-24 rounded-md text-4xl md:h-28 md:w-28" />
             </span>
             {store.rating !== null && (
               <span className="mb-0.5 flex items-center gap-1 rounded-[4px] border border-neutral-200 px-2 py-1 text-xs tabular-nums">

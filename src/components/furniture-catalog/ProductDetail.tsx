@@ -280,9 +280,9 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
           </div>
         </div>
 
-        {/* Sticky footer: name & price on the left, cart + WhatsApp on the right.
+        {/* Sticky footer: name & price on the left, WhatsApp + cart on the right.
             Flat buttons of one height with barely-rounded (4px) corners. On desktop it
-            sits under the details, and the two buttons share the width. */}
+            sits under the details, and the WhatsApp button takes the width. */}
         <div className="flex items-center gap-2 border-t border-neutral-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:gap-3 md:px-8 md:py-4">
           <div className="min-w-0 flex-1 pr-1 md:hidden">
             <p className="truncate text-[10px] text-neutral-500">{product.productName}</p>
@@ -298,30 +298,35 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
               )}
             </p>
           </div>
-          {/* Kept 44px tall: the main tap targets on the page. */}
-          <button
-            onClick={() => (inCart ? navigate(href('/cart')) : addToCart(product.id))}
-            className={`flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[4px] px-3.5 text-[11px] font-semibold uppercase tracking-[0.06em] transition-colors md:h-12 md:flex-1 md:gap-2 md:text-[12px] ${
-              inCart
-                ? 'border border-[#111111] bg-white text-[#111111] hover:bg-neutral-50'
-                : 'bg-[#111111] text-white hover:bg-[#2b2b2b]'
-            }`}
-          >
-            {inCart ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : <ShoppingCart className="h-3.5 w-3.5" />}
-            {inCart ? 'Go to cart' : 'Add to cart'}
-          </button>
+          {/* WhatsApp first (the main action, with its label), then the cart as an icon.
+              Kept 44px tall: the main tap targets on the page. */}
           <a
             href={whatsAppUrl(WHATSAPP_MESSAGES.product(store.name, product))}
             onClick={onWhatsAppLinkClick}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Enquire on WhatsApp"
-            title="Enquire on WhatsApp"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] bg-[#25D366] text-white transition-colors hover:bg-[#1fb855] md:h-12 md:w-auto md:flex-1 md:gap-2 md:px-4"
+            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[4px] bg-[#25D366] px-3.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855] md:h-12 md:flex-1 md:gap-2 md:text-[12px]"
           >
-            <WhatsAppIcon className="h-5 w-5 md:h-4 md:w-4" />
-            <span className="hidden text-[12px] font-semibold uppercase tracking-[0.06em] md:inline">Enquire</span>
+            <WhatsAppIcon className="h-4 w-4" />
+            Get best price
           </a>
+          <button
+            onClick={() => (inCart ? navigate(href('/cart')) : addToCart(product.id))}
+            aria-label={inCart ? 'In cart: go to cart' : 'Add to cart'}
+            title={inCart ? 'Go to cart' : 'Add to cart'}
+            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] transition-colors md:h-12 md:w-12 ${
+              inCart
+                ? 'border border-[#111111] bg-white text-[#111111] hover:bg-neutral-50'
+                : 'bg-[#111111] text-white hover:bg-[#2b2b2b]'
+            }`}
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {inCart && (
+              <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-[#25D366] text-white ring-2 ring-white">
+                <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+              </span>
+            )}
+          </button>
         </div>
       </section>
 

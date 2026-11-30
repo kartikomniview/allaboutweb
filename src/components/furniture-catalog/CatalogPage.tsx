@@ -207,7 +207,7 @@ export default function CatalogPage({
         <h2 className={`hidden md:block ${SECTION_LABEL}`}>Shop by category</h2>
         <div ref={categoryRowRef} className="-mx-2 flex gap-4 overflow-x-auto no-scrollbar px-2 pb-1 md:mt-1 md:gap-6">
           {categories.map((cat) => (
-            <div key={cat} className="w-[17%] min-w-[64px] shrink-0 md:w-[104px]">
+            <div key={cat} className="w-[21%] min-w-[76px] shrink-0 md:w-[120px]">
               <CategoryBox
                 category={cat}
                 photo={categoryPhotos.get(cat)}
