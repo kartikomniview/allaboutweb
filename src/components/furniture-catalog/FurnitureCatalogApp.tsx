@@ -35,6 +35,7 @@ import DemoWhatsAppDialog from './DemoWhatsAppDialog';
 import { EMPTY_REFINE, type RefineFilters } from './filters';
 import PicksPage from './PicksPage';
 import ProductGrid from './ProductGrid';
+import SearchSuggestions, { SearchGroupChips, useSearchGroups, type SearchGroup } from './SearchSuggestions';
 import SavedPage from './SavedPage';
 import { parsePicksPath } from './shareLinks';
 import StoreInfoPage from './StoreInfoPage';
@@ -206,6 +207,9 @@ export default function FurnitureCatalogApp({
   // Unified Search
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  // The dropdown under the search box (suggestions while typing). Closed by Enter, a tap
+  // outside or a pick; the full results grid stays underneath.
+  const [suggestOpen, setSuggestOpen] = useState(false);
 
   // Cart & toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -312,6 +316,36 @@ export default function FurnitureCatalogApp({
     return searchIndex.filter(entry => matchesWords(entry.words, words)).map(entry => entry.item);
   }, [searchIndex, searchQuery]);
 
+  // Categories and product types the search points at ("almari" -> Wardrobes).
+  const searchGroups = useSearchGroups(products, searchQuery);
+
+  const closeSuggestions = () => {
+    setSuggestOpen(false);
+    // Phones: put the keyboard away so the results show.
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+  // A matching category or product type: open it on the Catalog tab, search cleared.
+  const pickSearchGroup = (g: SearchGroup) => {
+    closeSuggestions();
+    setSearchQuery('');
+    setIsSearchOpen(false);
+    const path = categorySubPath(g.category, g.subCategory);
+    setRefine({ category: g.category, filters: EMPTY_REFINE });
+    setBrowse(parseCategoryPath(path) ?? NO_CATEGORY);
+    navigate(href(path), { scroll: false });
+    window.scrollTo({ top: 0 });
+  };
+
+  // A tap outside the search box (and its dropdown) closes the dropdown.
+  useEffect(() => {
+    if (!suggestOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement | null)?.closest('[data-search-area]')) setSuggestOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [suggestOpen]);
+
   // "Search sofas, beds, chairs…": the store's first three categories.
   const searchPlaceholder = useMemo(() => {
     const labels = sortCategoryNames(products.map(p => p.categoryName).filter(Boolean))
@@ -363,13 +397,20 @@ export default function FurnitureCatalogApp({
   ];
 
   const searchField = (autoFocus: boolean, size: 'sm' | 'md') => (
-    <div className="relative">
+    <div className="relative" data-search-area>
       <Search className={`text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 ${size === 'md' ? 'w-[18px] h-[18px]' : 'w-4 h-4'}`} />
       <input
         type="search"
         autoFocus={autoFocus}
         value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
+        onChange={(e) => {
+          setSearchQuery(e.target.value);
+          setSuggestOpen(true);
+        }}
+        onFocus={() => setSuggestOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === 'Escape') closeSuggestions();
+        }}
         placeholder={searchPlaceholder}
         aria-label="Search products"
         enterKeyHint="search"
@@ -385,6 +426,19 @@ export default function FurnitureCatalogApp({
         >
           <X className="w-3.5 h-3.5" />
         </button>
+      )}
+      {suggestOpen && searchResults !== null && (
+        // Phones: as wide as the screen, under the search bar. Desktop: under the box.
+        <div className={`absolute top-full z-40 ${size === 'md' ? 'inset-x-0 mt-1.5' : '-inset-x-4 mt-2.5'}`}>
+          <SearchSuggestions
+            query={searchQuery}
+            results={searchResults}
+            groups={searchGroups}
+            onPickGroup={pickSearchGroup}
+            onPickProduct={() => setSuggestOpen(false)}
+            onSeeAll={closeSuggestions}
+          />
+        </div>
       )}
     </div>
   );
@@ -560,6 +614,9 @@ export default function FurnitureCatalogApp({
                   Clear
                 </button>
               </div>
+
+              {/* The categories and product types the search points at: a tap opens one. */}
+              <SearchGroupChips groups={searchGroups} onPick={pickSearchGroup} className="-mx-3 px-3 md:mx-0 md:px-0" />
 
               {searchResults.length === 0 ? (
                 <div className="bg-white rounded-lg border border-neutral-200 p-8 text-center space-y-3 my-4 md:mx-auto md:max-w-md md:my-10">

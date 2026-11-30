@@ -6,7 +6,6 @@
 
 import { RotateCcw, ShieldCheck, Truck, type LucideIcon } from 'lucide-react';
 import type { CatalogProduct } from '@/lib/adminProducts';
-import { categoryLabel } from '@/lib/taxonomy';
 
 // ---------------------------------------------------------------------------
 // Store details
@@ -3443,21 +3442,12 @@ export const WHATSAPP_MESSAGES = {
   general: (store: string) =>
     `${hello(store)} I saw your catalog. Please share your latest products and prices.`,
 
+  // "Get best price" on a product: short, just the name and its photo's link
+  // (WhatsApp shows the photo as a preview).
   product: (store: string, p: CatalogProduct) =>
-    `${hello(store)} I am interested in this item:\n` +
-    `• Item: ${p.productName}\n` +
-    [
-      hasPrice(p) && `• Offer Price: ${formatINR(p.price)}`,
-      `• Type: ${categoryLabel(p.categoryName)} - ${p.subcategoryName}`,
-      ...(p.specs ?? []).slice(0, 4).map((spec) => `• ${spec.label}: ${spec.value}`),
-      p.dimensions && `• Size: ${p.dimensions}`,
-    ]
+    [`${hello(store)} Please share your best price for this:`, p.productName, p.mainImageUrl || p.images[0]]
       .filter(Boolean)
-      .join('\n') +
-    '\n\n' +
-    (hasPrice(p)
-      ? `Please share real photos, color options, and delivery time to my address.`
-      : `Please share the price, real photos, color options, and delivery time to my address.`),
+      .join('\n'),
 
   searchNotFound: (store: string, query: string) =>
     `${hello(store)} I was searching for "${query}" in your catalog but couldn't find it. Do you have something like this?`,
