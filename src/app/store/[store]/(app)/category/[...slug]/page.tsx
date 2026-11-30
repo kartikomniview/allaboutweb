@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { findBySlug } from "@/components/furniture-catalog/categoryPath";
 import { getStoreCatalog, isInactive } from "@/lib/catalogProducts";
 import { firstPhoto, nameList, productCount, shareTags } from "@/lib/shareMeta";
-import { categoryLabel } from "@/lib/taxonomy";
+import { categoryLabel, subcategoryLabel } from "@/lib/taxonomy";
 
 // "Sofas" or "L-Shape · Sofas" in the tab title (the layout adds the store name),
 // so a shared category link says what it opens.
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/store/[store]/cat
     : undefined;
 
   const label = categoryLabel(category);
-  const name = subCategory ? `${subCategory} · ${label}` : label;
+  const name = subCategory ? `${subcategoryLabel(subCategory)} · ${label}` : label;
   // A shared category link previews that category: its name, a few of its products
   // and the first one's photo (not the store's cover from the layout).
   const items = catalog.products.filter(

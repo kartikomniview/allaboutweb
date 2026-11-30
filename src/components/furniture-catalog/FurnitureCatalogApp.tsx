@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef, useSyncExternalStore } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { catalogSiteOriginFor } from '@/lib/catalogDomain';
@@ -25,20 +26,20 @@ import {
 } from './data';
 import type { CatalogProduct } from '@/lib/adminProducts';
 import type { CatalogStore } from '@/lib/catalogStore';
-import { categoryLabel, sortCategoryNames } from '@/lib/taxonomy';
+import { matchesWords, queryWords, textWords } from '@/lib/search';
+import { categoryLabel, searchTerms, sortCategoryNames } from '@/lib/taxonomy';
 import CartPage from './CartPage';
 import CatalogPage, { type CatalogFilters } from './CatalogPage';
 import { categorySubPath, findBySlug, parseCategoryPath, type CategoryRoute } from './categoryPath';
 import DemoWhatsAppDialog from './DemoWhatsAppDialog';
 import { EMPTY_REFINE, type RefineFilters } from './filters';
 import PicksPage from './PicksPage';
+import ProductGrid from './ProductGrid';
 import SavedPage from './SavedPage';
 import { parsePicksPath } from './shareLinks';
 import StoreInfoPage from './StoreInfoPage';
 import {
   CatalogContext,
-  PRODUCT_GRID,
-  ProductCard,
   SECTION_PANEL,
   StoreMark,
   WhatsAppIcon,
@@ -163,12 +164,13 @@ export default function FurnitureCatalogApp({
     }
   }
 
-  // The slugs as names. An unknown category (say, its products were unpublished) shows the first one.
+  // The slugs as names. No category (or an unknown one, say its products were unpublished)
+  // shows every product.
   const categoryNames = useMemo(
     () => sortCategoryNames([...new Set(products.map(p => p.categoryName).filter(Boolean))]),
     [products]
   );
-  const browseCategory = findBySlug(categoryNames, browse.category) ?? categoryNames[0] ?? '';
+  const browseCategory = findBySlug(categoryNames, browse.category) ?? '';
   const browseSubCategory = browse.subCategory
     ? (findBySlug(
         new Set(products.filter(p => p.categoryName === browseCategory).map(p => p.subcategoryName).filter(Boolean)),
@@ -191,7 +193,8 @@ export default function FurnitureCatalogApp({
   const changeCatalogFilters = (next: CatalogFilters) => {
     setRefine({ category: next.category, filters: next.refine });
     if (next.category === browseCategory && next.subCategory === browseSubCategory) return;
-    const path = categorySubPath(next.category, next.subCategory);
+    // No category: the catalog's own page, with every product.
+    const path = next.category ? categorySubPath(next.category, next.subCategory) : TAB_PATHS.catalog;
     setBrowse(parseCategoryPath(path) ?? NO_CATEGORY);
     navigate(href(path), { scroll: false });
   };
@@ -278,32 +281,36 @@ export default function FurnitureCatalogApp({
     showToast('Saved list cleared');
   };
 
-  // Global search across category (and its label), subcategory, name, tags, search
-  // keywords, colours, specs, material and description. Every word typed must match somewhere, in any
-  // order, so "grey 3 seater sofa" finds a sofa whose words are spread over fields.
-  const searchResults = useMemo(() => {
-    const words = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return null;
+  // Global search across category and subcategory (with their plain labels and Hindi/local
+  // names, e.g. "almari" for a wardrobe), name, tags, search keywords, colours, specs, material
+  // and description. Every word typed must start a word somewhere, in any order, so
+  // "grey 3 seater sofa" finds a sofa whose words are spread over fields.
+  const searchIndex = useMemo(
+    () =>
+      products.map(item => ({
+        item,
+        words: textWords(
+          item.categoryName,
+          item.subcategoryName,
+          ...searchTerms(item.categoryName, item.subcategoryName),
+          item.productName,
+          ...item.tags,
+          ...(item.keywords ?? []),
+          ...item.colors.map(c => c.name),
+          ...(item.specs ?? []).flatMap(s => [s.label, s.value]),
+          item.woodType,
+          item.material,
+          item.description,
+        ),
+      })),
+    [products],
+  );
 
-    return products.filter(item => {
-      const text = [
-        item.categoryName,
-        categoryLabel(item.categoryName),
-        item.subcategoryName,
-        item.productName,
-        ...item.tags,
-        ...(item.keywords ?? []),
-        ...item.colors.map(c => c.name),
-        ...(item.specs ?? []).flatMap(s => [s.label, s.value]),
-        item.woodType,
-        item.material,
-        item.description,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return words.every(word => text.includes(word));
-    });
-  }, [products, searchQuery]);
+  const searchResults = useMemo(() => {
+    const words = queryWords(searchQuery);
+    if (!words.length) return null;
+    return searchIndex.filter(entry => matchesWords(entry.words, words)).map(entry => entry.item);
+  }, [searchIndex, searchQuery]);
 
   // "Search sofas, beds, chairs…": the store's first three categories.
   const searchPlaceholder = useMemo(() => {
@@ -432,11 +439,26 @@ export default function FurnitureCatalogApp({
               onClick={() => goToTab('catalog')}
               className="flex min-w-0 shrink-0 items-center gap-1.5 md:gap-2.5 text-left"
             >
-              <StoreMark store={store} sizes="36px" className="w-7 h-7 md:w-9 md:h-9 rounded-lg text-xs md:text-sm shadow-xs" />
+              {store.logo ? (
+                // The logo stands in for the name, at its own shape (square or wide).
+                <Image
+                  src={store.logo}
+                  alt={store.name}
+                  width={512}
+                  height={512}
+                  sizes="240px"
+                  loading="eager"
+                  className="h-11 md:h-14 w-auto max-w-[180px] md:max-w-[240px] shrink-0 rounded-md object-contain"
+                />
+              ) : (
+                <StoreMark store={store} sizes="36px" className="w-7 h-7 md:w-9 md:h-9 rounded-lg text-xs md:text-sm shadow-xs" />
+              )}
               <span className="min-w-0">
-                <span className="font-bold text-base md:text-lg text-[#111111] tracking-tight leading-none block truncate">
-                  {store.name}
-                </span>
+                {!store.logo && (
+                  <span className="font-bold text-base md:text-lg text-[#111111] tracking-tight leading-none block truncate">
+                    {store.name}
+                  </span>
+                )}
                 {store.tagline && (
                   <span className="text-[9px] md:text-[10px] text-primary font-semibold tracking-wider uppercase block md:mt-0.5 truncate">
                     {store.tagline}
@@ -556,14 +578,11 @@ export default function FurnitureCatalogApp({
                   </a>
                 </div>
               ) : (
-                <div className={`${PRODUCT_GRID} ${SECTION_PANEL} md:p-5`}>
-                  {searchResults.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                    />
-                  ))}
-                </div>
+                <ProductGrid
+                  products={searchResults}
+                  listKey={`search|${searchQuery.trim().toLowerCase()}`}
+                  className={`${SECTION_PANEL} md:p-5`}
+                />
               )}
             </div>
           ) : (

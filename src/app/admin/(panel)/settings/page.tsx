@@ -23,7 +23,7 @@ import WhatsappNumberPanel, { WhatsappStatusBadge } from "@/components/admin/Wha
 import { flagField } from "@/components/admin/ripple";
 import { discardUploads } from "@/lib/adminProducts";
 import { AuthError } from "@/lib/adminAuth";
-import { getOwnStore, updateOwnStore, type StoreDetails, type StoreDetailsInput } from "@/lib/adminStore";
+import { getOwnStore, toStoreInput, updateOwnStore, type StoreDetails, type StoreDetailsInput } from "@/lib/adminStore";
 import { storeTypeLabel } from "@/lib/taxonomy";
 
 type Form = Omit<StoreDetailsInput, "since"> & { since: string };
@@ -187,10 +187,22 @@ export default function StoreSettingsPage() {
   };
   const dirty = !!store && !!form && JSON.stringify(form) !== JSON.stringify(toForm(store));
 
-  // A logo uploaded but not saved is deleted again.
+  // A new logo (or none) is saved straight away, on its own: the other fields' unsaved
+  // edits stay in the form, unsaved. If saving fails, the uploaded file is deleted again.
+  async function saveLogo(url: string) {
+    if (!store) return;
+    try {
+      const saved = await updateOwnStore({ ...toStoreInput(store), logo: url });
+      setStore(saved);
+      setForm((f) => (f ? { ...f, logo: saved.logo } : f));
+    } catch (err) {
+      if (url) discardUploads([url]).catch(() => {});
+      throw err instanceof AuthError ? err : new Error("Couldn't save the logo. Please try again.");
+    }
+  }
+
   function discardChanges() {
     if (!store || !form) return;
-    if (form.logo && form.logo !== store.logo) discardUploads([form.logo]).catch(() => {});
     setForm(toForm(store));
     setErrors({});
     setMessage(null);
@@ -276,11 +288,7 @@ export default function StoreSettingsPage() {
               layout="dashboard"
               logo={form.logo}
               storeName={form.name || store.name}
-              onChange={(url) => {
-                // An earlier upload that was never saved isn't needed any more.
-                if (form.logo && form.logo !== store.logo) discardUploads([form.logo]).catch(() => {});
-                set("logo", url);
-              }}
+              onChange={saveLogo}
             />
             <Field
               id="store-name"

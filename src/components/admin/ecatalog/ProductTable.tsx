@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ChevronRight, Eye, EyeOff, EllipsisVertical, Pencil, Table2, Trash2 } from "lucide-react";
 import { formatINR, formatPrice } from "@/components/furniture-catalog/data";
 import { discountPercent, type Product } from "@/lib/adminProducts";
-import { categoryLabel } from "@/lib/taxonomy";
+import { categoryLabel, subcategoryLabel } from "@/lib/taxonomy";
 import CategoryIcon from "@/components/CategoryIcon";
 import { Badge, Skeleton, Spinner, formatRelative } from "../ui";
 import { ripple } from "../ripple";
@@ -140,7 +140,7 @@ export default function ProductTable({ products, onEdit, onDelete, onToggleActiv
                   </td>
                   <td className="px-3 py-2">
                     <p className="font-medium text-ink">{p.categoryName ? categoryLabel(p.categoryName) : "—"}</p>
-                    <p className="text-[11px] text-slate">{p.subcategoryName}</p>
+                    <p className="text-[11px] text-slate">{subcategoryLabel(p.subcategoryName)}</p>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <Price product={p} />
@@ -205,7 +205,7 @@ export default function ProductTable({ products, onEdit, onDelete, onToggleActiv
                 <p className="truncate text-[13px] font-semibold text-ink">{p.productName || "Untitled product"}</p>
                 <p className="truncate text-[11px] text-slate">
                   {categoryLabel(p.categoryName)}
-                  {p.subcategoryName && ` · ${p.subcategoryName}`}
+                  {p.subcategoryName && ` · ${subcategoryLabel(p.subcategoryName)}`}
                 </p>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="text-xs font-semibold tabular-nums text-ink">{formatPrice(p.price)}</span>
@@ -341,7 +341,7 @@ export function ProductGrid({ products, onEdit, onDelete, onToggleActive, toggli
                   title={[p.categoryName, p.subcategoryName].filter(Boolean).join(" · ")}
                 >
                   {categoryLabel(p.categoryName)}
-                  {p.subcategoryName && ` · ${p.subcategoryName}`}
+                  {p.subcategoryName && ` · ${subcategoryLabel(p.subcategoryName)}`}
                 </p>
                 <p className="mt-auto pt-1 text-[13px] font-semibold tabular-nums text-ink">{formatPrice(p.price)}</p>
               </div>

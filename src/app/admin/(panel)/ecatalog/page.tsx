@@ -30,7 +30,8 @@ import ProductTable, {
 } from "@/components/admin/ecatalog/ProductTable";
 import { ripple } from "@/components/admin/ripple";
 import { Button, Card, buttonClass } from "@/components/admin/ui";
-import { categoryLabel, sortCategoryNames } from "@/lib/taxonomy";
+import { matchesWords, queryWords, textWords } from "@/lib/search";
+import { categoryLabel, searchTerms, sortCategoryNames } from "@/lib/taxonomy";
 import { AuthError } from "@/lib/adminAuth";
 import {
   deleteProduct,
@@ -313,16 +314,22 @@ export default function ManageEcatalogPage() {
   // Products matching the status tab and search, before the category filter.
   // The category chips count from this list.
   const matching = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // Every typed word must start a word of the name, subcategory, tags, keywords, or the
+    // category's plain and Hindi/local names ("almari" finds wardrobes).
+    const q = queryWords(query);
     return (products ?? []).filter((p) => {
       if (status === "published" && !p.isActive) return false;
       if (status === "hidden" && p.isActive) return false;
-      if (!q) return true;
-      return (
-        p.productName.toLowerCase().includes(q) ||
-        p.subcategoryName.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q)) ||
-        (p.keywords ?? []).some((k) => k.toLowerCase().includes(q))
+      if (!q.length) return true;
+      return matchesWords(
+        textWords(
+          p.productName,
+          p.subcategoryName,
+          ...p.tags,
+          ...(p.keywords ?? []),
+          ...searchTerms(p.categoryName, p.subcategoryName),
+        ),
+        q,
       );
     });
   }, [products, query, status]);

@@ -4,7 +4,7 @@ import ProductDetail from "@/components/furniture-catalog/ProductDetail";
 import { formatPrice } from "@/components/furniture-catalog/data";
 import { getStoreCatalog, isInactive } from "@/lib/catalogProducts";
 import { shareTags } from "@/lib/shareMeta";
-import { categoryLabel } from "@/lib/taxonomy";
+import { categoryLabel, subcategoryLabel } from "@/lib/taxonomy";
 
 // Same cached request as the layout, so this doesn't fetch the store twice.
 async function getProduct(params: Promise<{ store: string; id: string }>) {
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/store/[store]/pro
 
   // The layout's title template adds the store name to the tab title.
   const title = `${product.productName} — ${formatPrice(product.price)}`;
-  const kind = [product.subcategoryName, categoryLabel(product.categoryName)].filter(Boolean).join(" · ");
+  const kind = [subcategoryLabel(product.subcategoryName), categoryLabel(product.categoryName)].filter(Boolean).join(" · ");
   const description = product.description || `${kind} at ${storeName}. Enquire on WhatsApp.`;
 
   return {

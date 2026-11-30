@@ -15,7 +15,7 @@ import {
 } from "@/components/furniture-catalog/shareLinks";
 import { WhatsAppIcon } from "@/components/furniture-catalog/shared";
 import type { Product } from "@/lib/adminProducts";
-import { categoryLabel, sortCategoryNames } from "@/lib/taxonomy";
+import { categoryLabel, sortCategoryNames, subcategoryLabel } from "@/lib/taxonomy";
 import { authInputClass, authInputIconClass, authLabelClass, authSecondaryButtonClass } from "../AuthLayout";
 import { hapticTick, ripple } from "../ripple";
 import { ProductThumb } from "./ProductTable";
@@ -107,7 +107,7 @@ export default function ShareCatalogDialog({
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const listed = words.length
     ? published.filter((p) => {
-        const text = [p.productName, p.categoryName, categoryLabel(p.categoryName), p.subcategoryName].join(" ").toLowerCase();
+        const text = [p.productName, p.categoryName, categoryLabel(p.categoryName), p.subcategoryName, subcategoryLabel(p.subcategoryName)].join(" ").toLowerCase();
         return words.every((w) => text.includes(w));
       })
     : published;
@@ -220,7 +220,7 @@ export default function ShareCatalogDialog({
                       >
                         {subCategories.map((name) => (
                           <option key={name} value={name}>
-                            {name}
+                            {subcategoryLabel(name)}
                           </option>
                         ))}
                       </select>
@@ -272,7 +272,7 @@ export default function ShareCatalogDialog({
                           {p.productName || "Untitled product"}
                         </span>
                         <span className="block truncate text-xs text-slate">
-                          {[categoryLabel(p.categoryName), p.subcategoryName].filter(Boolean).join(" · ")}
+                          {[categoryLabel(p.categoryName), subcategoryLabel(p.subcategoryName)].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                       <span

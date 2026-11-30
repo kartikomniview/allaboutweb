@@ -3,13 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Check, SlidersHorizontal } from "lucide-react";
-import { categoryLabel, findCategory, sortCategoryNames } from "@/lib/taxonomy";
+import { categoryLabel, findCategory, sortCategoryNames, subcategoryLabel } from "@/lib/taxonomy";
 import CatalogFilterSheet from "./CatalogFilterSheet";
 import { EMPTY_REFINE, activeRefineCount, applyRefine, filterOptions, type RefineFilters } from "./filters";
+import ProductGrid from "./ProductGrid";
 import {
   CategoryBox,
-  PRODUCT_GRID,
-  ProductCard,
   ProductPlaceholder,
   SECTION_LABEL,
   SECTION_PANEL,
@@ -17,7 +16,7 @@ import {
 } from "./shared";
 
 export type CatalogFilters = {
-  /** A category name, or "" for the store's first category. */
+  /** A category name, or "" for every product. */
   category: string;
   /** A subcategory name, or "" for every subcategory */
   subCategory: string;
@@ -53,7 +52,7 @@ function SubcategoryChip({
     <button
       onClick={onClick}
       aria-pressed={active}
-      title={name}
+      title={subcategoryLabel(name)}
       className={`relative flex h-11 w-[140px] shrink-0 items-center rounded-md pl-[62px] pr-2 text-left text-[11px] leading-tight transition-colors active:scale-95 ${
         active ? chipActive : chipIdle
       }`}
@@ -81,7 +80,7 @@ function SubcategoryChip({
           <ProductPlaceholder category={category} subCategory={name} />
         </span>
       )}
-      <span className="line-clamp-2 min-w-0 flex-1">{name}</span>
+      <span className="line-clamp-2 min-w-0 flex-1">{subcategoryLabel(name)}</span>
       {active && (
         <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-neutral-900 text-white shadow-sm ring-2 ring-white">
           <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden />
@@ -109,14 +108,22 @@ export default function CatalogPage({
 
   // The store's categories: predefined ones in their usual order, then its own A–Z.
   const categories = useMemo(() => sortCategoryNames(products.map((p) => p.categoryName).filter(Boolean)), [products]);
-  const category = categories.includes(filters.category) ? filters.category : (categories[0] ?? "");
+  // No category picked: every product. A store with one category has no boxes to pick
+  // from, so its product types show straight away.
+  const category = categories.includes(filters.category) ? filters.category : "";
+  const chipCategory = category || (categories.length === 1 ? categories[0] : "");
 
+  // Category boxes and subcategory chips toggle: tapping the selected one clears it.
   // A new category brings its own subcategories and filter options.
-  const setCategory = (next: string) => onFiltersChange({ category: next, subCategory: "", refine: EMPTY_REFINE });
-  // Chips toggle: tapping the selected one clears the filter and shows everything.
+  const toggleCategory = (next: string) =>
+    onFiltersChange({ category: category === next ? "" : next, subCategory: "", refine: EMPTY_REFINE });
   const toggleSubCategory = (next: string) =>
-    onFiltersChange({ ...filters, category, subCategory: subCategory === next ? "" : next });
-  const resetFilters = () => onFiltersChange({ ...filters, category, subCategory: "", refine: EMPTY_REFINE });
+    subCategory === next
+      ? onFiltersChange({ ...filters, category: categories.length === 1 ? "" : category, subCategory: "" })
+      : onFiltersChange({ ...filters, category: chipCategory, subCategory: next });
+  // Within the category ("No products match": show all of it), or everything (Reset).
+  const clearRefine = () => onFiltersChange({ ...filters, category, subCategory: "", refine: EMPTY_REFINE });
+  const resetAll = () => onFiltersChange({ category: "", subCategory: "", refine: EMPTY_REFINE });
 
   // A product photo for each category without its own picture.
   const categoryPhotos = useMemo(() => {
@@ -125,10 +132,15 @@ export default function CatalogPage({
     return photos;
   }, [products]);
 
-  const categoryProducts = useMemo(() => products.filter((p) => p.categoryName === category), [products, category]);
+  const categoryProducts = useMemo(
+    () => (category ? products.filter((p) => p.categoryName === category) : products),
+    [products, category],
+  );
 
-  // Subcategories in order of first appearance, each with a product photo.
+  // The chip category's subcategories in order of first appearance, each with a product photo.
+  // None while every category is shown (they'd mix all of them).
   const subCategories = useMemo(() => {
+    if (!chipCategory) return [];
     const byName = new Map<string, string>();
     for (const p of categoryProducts) {
       if (!p.subcategoryName) continue;
@@ -137,15 +149,15 @@ export default function CatalogPage({
       }
     }
     return [...byName.entries()].map(([name, photo]) => ({ name, photo }));
-  }, [categoryProducts]);
-  const known = findCategory(category);
+  }, [categoryProducts, chipCategory]);
+  const known = findCategory(chipCategory);
   const cutoutFor = (sub: string) => known?.subcategories.find((s) => s.name === sub)?.image;
 
   const subProducts = useMemo(
     () => categoryProducts.filter((item) => !subCategory || item.subcategoryName === subCategory),
     [categoryProducts, subCategory],
   );
-  // Options from the whole category, so picking a subcategory doesn't drop them.
+  // Options from the whole category (or everything), so picking a subcategory doesn't drop them.
   const options = useMemo(() => filterOptions(categoryProducts), [categoryProducts]);
   const shown = useMemo(() => applyRefine(subProducts, refine), [subProducts, refine]);
   const refineCount = activeRefineCount(refine);
@@ -170,7 +182,7 @@ export default function CatalogPage({
   const subCategoryRowRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     subCategoryRowRef.current?.scrollTo({ left: 0 });
-  }, [category]);
+  }, [chipCategory]);
 
   if (!categories.length) {
     return (
@@ -200,7 +212,7 @@ export default function CatalogPage({
                 category={cat}
                 photo={categoryPhotos.get(cat)}
                 active={category === cat}
-                onClick={() => setCategory(cat)}
+                onClick={() => toggleCategory(cat)}
               />
             </div>
           ))}
@@ -220,7 +232,7 @@ export default function CatalogPage({
             categories.length > 1 ? "md:border-t md:border-neutral-100" : ""
           }`}
         >
-        <h2 className={`hidden md:block ${SECTION_LABEL}`}>{categoryLabel(category)} by type</h2>
+        <h2 className={`hidden md:block ${SECTION_LABEL}`}>{categoryLabel(chipCategory)} by type</h2>
         <div
           ref={subCategoryRowRef}
           className="sticky top-[var(--catalog-header-h,0px)] z-20 -mx-4 flex gap-2 overflow-x-auto no-scrollbar border-b border-neutral-100 bg-white px-4 pb-2.5 pt-[18px] md:static md:mx-0 md:flex-wrap md:gap-x-2.5 md:gap-y-5 md:overflow-visible md:border-0 md:bg-transparent md:px-0 md:pb-0"
@@ -228,7 +240,7 @@ export default function CatalogPage({
           {subCategories.map((sub) => (
             <SubcategoryChip
               key={sub.name}
-              category={category}
+              category={chipCategory}
               name={sub.name}
               image={cutoutFor(sub.name)}
               photo={sub.photo || undefined}
@@ -246,12 +258,12 @@ export default function CatalogPage({
       <section aria-label="Products" className={`space-y-2 md:space-y-0 ${SECTION_PANEL}`}>
         <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-neutral-500 md:border-b md:border-neutral-100 md:px-5 md:py-3 md:text-[13px]">
           <span className="md:font-medium md:text-neutral-700">
-            {categories.length === 1 && <span className="font-semibold text-neutral-700">{categoryLabel(category)} · </span>}
+            {chipCategory && <span className="font-semibold text-neutral-700">{categoryLabel(chipCategory)} · </span>}
             Showing {shown.length} item{shown.length === 1 ? "" : "s"}
           </span>
           <span className="flex items-center gap-3">
-            {(subCategory || refineCount > 0) && (
-              <button onClick={resetFilters} className="font-semibold text-neutral-900 hover:underline">
+            {(category || subCategory || refineCount > 0) && (
+              <button onClick={resetAll} className="font-semibold text-neutral-900 hover:underline">
                 Reset
               </button>
             )}
@@ -274,16 +286,16 @@ export default function CatalogPage({
         {shown.length === 0 ? (
           <div className="space-y-2 rounded-lg border border-neutral-200 bg-white p-6 text-center md:border-0 md:py-14">
             <p className="text-xs font-semibold text-neutral-800 md:text-sm">No products match this combination.</p>
-            <button onClick={resetFilters} className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white md:px-4 md:py-2">
-              Show all {categoryLabel(category)}
+            <button onClick={clearRefine} className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white md:px-4 md:py-2">
+              {chipCategory ? `Show all ${categoryLabel(chipCategory)}` : "Show all items"}
             </button>
           </div>
         ) : (
-          <div className={`${PRODUCT_GRID} md:p-5`}>
-            {shown.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <ProductGrid
+            products={shown}
+            listKey={`catalog|${category}|${subCategory}|${JSON.stringify(refine)}`}
+            className="md:p-5"
+          />
         )}
       </section>
 

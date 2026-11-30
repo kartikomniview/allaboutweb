@@ -56,6 +56,8 @@ import {
   categoryLabel,
   otherCategories,
   storeCategories,
+  subcategoryLabel,
+  subcategorySearchText,
   type PickerCategory,
 } from "@/lib/taxonomy";
 import { toWebP } from "@/lib/imageToWebp";
@@ -2030,7 +2032,7 @@ export default function ProductFormDrawer({
     icon: c.icon,
     group,
     keywords: c.keywords,
-    subs: c.subcategories.map((s) => s.name),
+    subs: c.subcategories.map((s) => ({ value: s.name, label: s.label, search: subcategorySearchText(s.name) })),
   });
   const categoryOptions: ComboOption[] = pickerCategories.map((c) => toOption(c));
   // While searching, the other business types' categories are suggested too
@@ -2046,9 +2048,10 @@ export default function ProductFormDrawer({
     const category = findPickerCategory(name);
     return (category?.subcategories ?? []).map((sub) => ({
       value: sub.name,
-      label: sub.name,
+      label: sub.label,
       image: sub.image,
       icon: category?.icon,
+      keywords: subcategorySearchText(sub.name).split(" "),
     }));
   };
   const subcategoryOptions = subcategoryOptionsOf(form.categoryName);
@@ -2785,7 +2788,7 @@ export default function ProductFormDrawer({
         {form.categoryName && (
           <p className="mt-0.5 truncate text-xs text-slate">
             {categoryLabel(form.categoryName)}
-            {form.subcategoryName && ` › ${form.subcategoryName}`}
+            {form.subcategoryName && ` › ${subcategoryLabel(form.subcategoryName)}`}
           </p>
         )}
         <p className="mt-1.5 text-xs text-slate">You can check and change everything in the next steps.</p>

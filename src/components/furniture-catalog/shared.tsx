@@ -12,7 +12,7 @@ import type { CatalogProduct } from "@/lib/adminProducts";
 import type { CatalogStore } from "@/lib/catalogStore";
 import CategoryIcon from "@/components/CategoryIcon";
 import { categoryLabel, findCategory, isFurnitureCategory } from "@/lib/taxonomy";
-import { PRICE_ON_REQUEST, formatINR, hasPrice } from "./data";
+import { formatINR, hasPrice } from "./data";
 
 /** A wa.me link to the store's WhatsApp with the message filled in. */
 export const whatsAppLink = (number: string, text: string) =>
@@ -703,12 +703,10 @@ const CardPhotos: React.FC<{ product: CatalogProduct; images: string[] }> = ({ p
   );
 };
 
-// Image-first product card: a square photo with a small badge, then just name + price.
+// Image-first product card: a square photo, then just name + price.
 // The card links to the product's own page (where it can be added to the cart or saved).
 export const ProductCard: React.FC<{ product: CatalogProduct }> = ({ product }) => {
   const { href, embedded, markInAppNavigation } = useCatalog();
-  // The first tag is the card badge.
-  const badge = product.tags[0];
   const hasDiscount = hasPrice(product) && product.originalPrice > product.price;
   // The cover first, then the others (the cover may also be in `images`).
   const photos = [...new Set([product.mainImageUrl, ...product.images].filter(Boolean))].slice(0, MAX_CARD_PHOTOS);
@@ -728,28 +726,20 @@ export const ProductCard: React.FC<{ product: CatalogProduct }> = ({ product }) 
           ) : (
             <ProductVisual product={product} sizes={CARD_SIZES} fit="contain" />
           )}
-
-          {badge && (
-            <span className="absolute top-2 left-2 max-w-[70%] truncate rounded-full bg-black/45 backdrop-blur-sm px-2 py-0.5 text-[9px] md:text-[10px] font-semibold text-white">
-              {badge}
-            </span>
-          )}
         </div>
 
         <div className="px-1 pt-2">
           <h2 className="text-[11px] md:text-[13px] font-medium text-neutral-600 line-clamp-1 group-hover:text-neutral-900 transition-colors">
             {product.productName}
           </h2>
-          <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
-            {hasPrice(product) ? (
+          {hasPrice(product) && (
+            <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
               <span className="text-sm md:text-[15px] font-bold text-[#111111]">{formatINR(product.price)}</span>
-            ) : (
-              <span className="text-xs md:text-[13px] font-semibold text-neutral-700">{PRICE_ON_REQUEST}</span>
-            )}
-            {hasDiscount && (
-              <span className="text-[10px] md:text-xs text-neutral-400 line-through">{formatINR(product.originalPrice)}</span>
-            )}
-          </p>
+              {hasDiscount && (
+                <span className="text-[10px] md:text-xs text-neutral-400 line-through">{formatINR(product.originalPrice)}</span>
+              )}
+            </p>
+          )}
         </div>
       </Link>
     </article>

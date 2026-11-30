@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Package, Plus, Search, type LucideIcon } from "lucide-react";
+import { matchesWords, queryWords, textWords } from "@/lib/search";
 
 export type ComboOption = {
   value: string;
@@ -14,9 +15,15 @@ export type ComboOption = {
   note?: string;
   /** Searched but not shown: other words for the option ("jug" for Vases & Planters). */
   keywords?: string[];
-  /** A category's subcategories: typing one finds the category and picks both. */
-  subs?: string[];
+  /**
+   * A category's subcategories: typing one (its stored name, its shown label or one of
+   * its other words) finds the category and picks both.
+   */
+  subs?: ComboSub[];
 };
+
+/** `value` is stored; `label` is shown; `search` holds other words for it ("murti"). */
+export type ComboSub = { value: string; label: string; search?: string };
 
 // Small square photo for an option; falls back to its icon when there's no image
 // (or the file is missing from public/).
@@ -40,16 +47,17 @@ const GAP = 4;
 const norm = (s: string) => s.trim().toLowerCase();
 
 // `sub`: the option was found through one of its subcategories.
-type Entry = { kind: "option"; option: ComboOption; sub?: string } | { kind: "create"; text: string };
+type Entry = { kind: "option"; option: ComboOption; sub?: ComboSub } | { kind: "create"; text: string };
 
-// Whether every typed word is in the option (label, value, group or keywords), and
-// if not, the first subcategory that completes the match ("vase" -> Flower Vases).
-function matchOption(o: ComboOption, words: string[]): { sub?: string } | null {
-  const text = `${o.label} ${o.value} ${o.group ?? ""} ${(o.keywords ?? []).join(" ")}`.toLowerCase();
-  if (words.every((w) => text.includes(w))) return {};
+// Whether every typed word starts a word of the option (label, value, group or keywords),
+// and if not, the first subcategory that completes the match ("vase" -> Flower Vases,
+// "murti" -> Figurines & Idols).
+function matchOption(o: ComboOption, words: string[]): { sub?: ComboSub } | null {
+  const text = textWords(o.label, o.value, o.group, ...(o.keywords ?? []));
+  if (matchesWords(text, words)) return {};
   for (const sub of o.subs ?? []) {
-    const name = sub.toLowerCase();
-    if (words.some((w) => name.includes(w)) && words.every((w) => name.includes(w) || text.includes(w))) return { sub };
+    const own = textWords(sub.value, sub.label, sub.search);
+    if (words.some((w) => matchesWords(own, [w])) && matchesWords([...own, ...text], words)) return { sub };
   }
   return null;
 }
@@ -101,7 +109,7 @@ export default function CategoryCombobox({
 
   // Matching options, then (while searching) matching suggestions, then the "+ Add" entry.
   const entries = useMemo<Entry[]>(() => {
-    const words = norm(query).split(/\s+/).filter(Boolean);
+    const words = queryWords(query);
     const find = (list: ComboOption[]): Entry[] =>
       list.flatMap((option) => {
         const match = matchOption(option, words);
@@ -154,7 +162,7 @@ export default function CategoryCombobox({
   };
 
   const pick = (entry: Entry) => {
-    if (entry.kind === "option") onChange(entry.option.value, entry.sub);
+    if (entry.kind === "option") onChange(entry.option.value, entry.sub?.value);
     else onChange(entry.text);
     close();
   };
@@ -302,7 +310,7 @@ export default function CategoryCombobox({
                 const { option, sub } = entry;
                 const isSelected = option.value === value;
                 // Found through a subcategory: say which one (picking it sets both).
-                const note = sub ? `› ${sub}` : option.note;
+                const note = sub ? `› ${sub.label}` : option.note;
                 return (
                   <Fragment key={`${option.group ?? ""}|${option.value}`}>
                   {header}

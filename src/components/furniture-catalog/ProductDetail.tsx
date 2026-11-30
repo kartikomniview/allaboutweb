@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { specsOf, type CatalogProduct } from '@/lib/adminProducts';
+import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
 import { PRICE_ON_REQUEST, TRUST_POINTS, WHATSAPP_MESSAGES, formatINR, hasPrice } from './data';
 import ImageViewer, { rememberImageSize } from './ImageViewer';
 import {
@@ -201,7 +202,7 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
             <div>
               <p className="flex min-w-0 items-center gap-1.5 text-[10px] font-medium text-neutral-500 md:text-[11px]">
                 <span className="truncate font-semibold uppercase tracking-[0.06em] text-primary">
-                  {product.subcategoryName || product.categoryName}
+                  {product.subcategoryName ? subcategoryLabel(product.subcategoryName) : categoryLabel(product.categoryName)}
                 </span>
                 {product.rating > 0 && (
                   <>

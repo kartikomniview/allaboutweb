@@ -1,7 +1,8 @@
 "use client";
 
 import { LayoutGrid } from 'lucide-react';
-import { PRODUCT_GRID, ProductCard, SECTION_PANEL, useCatalog } from './shared';
+import ProductGrid from './ProductGrid';
+import { SECTION_PANEL, useCatalog } from './shared';
 
 // Hand-picked products from a shared link (/picks/<id>,<id>,…), on the Catalog tab.
 // Products unpublished since the link was sent are left out.
@@ -46,11 +47,7 @@ export default function PicksPage({ ids, onBrowse }: { ids: string[]; onBrowse: 
           </button>
         </div>
 
-        <div className={`${PRODUCT_GRID} md:p-5`}>
-          {picked.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <ProductGrid products={picked} listKey={`picks|${ids.join(',')}`} className="md:p-5" />
 
         {missing > 0 && (
           <p className="px-1 pb-1 text-[11px] text-neutral-500 md:px-5 md:pb-4">

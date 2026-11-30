@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Check, Heart, ShoppingCart } from 'lucide-react';
 import { discountPercent } from '@/lib/adminProducts';
+import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
 import { WHATSAPP_MESSAGES, formatINR, formatPrice } from './data';
 import { ProductVisual, WhatsAppIcon, productSubPath, useCatalog } from './shared';
 
@@ -85,7 +86,7 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
 
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[10px] font-medium uppercase tracking-[0.06em] text-neutral-500">
-                  {product.subcategoryName || product.categoryName}
+                  {product.subcategoryName ? subcategoryLabel(product.subcategoryName) : categoryLabel(product.categoryName)}
                 </p>
                 <h3 className="mt-0.5 line-clamp-2 text-[13px] font-medium leading-snug text-[#111111]">
                   {product.productName}
