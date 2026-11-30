@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, ShoppingCart, Trash2 } from 'lucide-react';
 import { discountPercent } from '@/lib/adminProducts';
 import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
-import { PRICE_ON_REQUEST, WHATSAPP_MESSAGES, formatINR, formatPrice, hasPrice } from './data';
+import { WHATSAPP_MESSAGES, formatINR, formatPrice, hasPrice } from './data';
 import { ProductVisual, WhatsAppIcon, productSubPath, useCatalog } from './shared';
 
 // Flat, bordered panels with barely-rounded corners (matches the product page footer).
@@ -134,24 +134,18 @@ export default function CartPage({ onBrowse }: { onBrowse: () => void }) {
               <dd>{formatINR(mrpTotal)}</dd>
             </div>
           )}
-          {onRequest > 0 && (
-            <div className="flex justify-between text-neutral-600">
-              <dt>{PRICE_ON_REQUEST}</dt>
-              <dd>
-                {onRequest} {onRequest === 1 ? 'item' : 'items'}
-              </dd>
-            </div>
-          )}
           {savings > 0 && (
             <div className="flex justify-between text-neutral-600">
               <dt>Discount</dt>
               <dd className="text-emerald-700">− {formatINR(savings)}</dd>
             </div>
           )}
-          <div className="flex justify-between border-t border-neutral-200 pt-2.5 text-[15px] font-semibold text-[#111111]">
-            <dt>{onRequest > 0 && total > 0 ? 'Listed total' : 'Total amount'}</dt>
-            <dd>{formatPrice(total)}</dd>
-          </div>
+          {total > 0 && (
+            <div className="flex justify-between border-t border-neutral-200 pt-2.5 text-[15px] font-semibold text-[#111111]">
+              <dt>{onRequest > 0 ? 'Listed total' : 'Total amount'}</dt>
+              <dd>{formatPrice(total)}</dd>
+            </div>
+          )}
         </dl>
         {savings > 0 && (
           <p className="mt-3 rounded-[4px] bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
@@ -170,7 +164,7 @@ export default function CartPage({ onBrowse }: { onBrowse: () => void }) {
           className="flex h-12 items-center justify-between gap-3 rounded-[4px] bg-[#25D366] px-4 text-white shadow-[0_4px_12px_-4px_rgba(0,0,0,0.25)] transition-colors hover:bg-[#1fb855]"
         >
           <span className="leading-tight tabular-nums">
-            <span className={`block font-bold ${total > 0 ? 'text-[15px]' : 'text-[13px]'}`}>{formatPrice(total)}</span>
+            {total > 0 && <span className="block text-[15px] font-bold">{formatPrice(total)}</span>}
             <span className="block text-[10px] text-white/85">{itemsLabel}</span>
           </span>
           <span className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.06em]">

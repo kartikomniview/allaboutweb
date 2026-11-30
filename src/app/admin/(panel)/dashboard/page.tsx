@@ -196,7 +196,7 @@ export default function AdminDashboardPage() {
   const recent = products
     ? [...products].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")).slice(0, 6)
     : null;
-  // Larger screens list 5; phones show 6, so their 3-column grid has two full rows.
+  // Larger screens list 5; phones show 6, so their 2-column grid has three full rows.
   const recentListed = recent?.slice(0, 5) ?? null;
 
   // Getting the store ready. Shown until everything is done.
@@ -475,7 +475,7 @@ export default function AdminDashboardPage() {
             {recent === null && !productsError ? (
               <>
               {/* Phones: thumbnail grid */}
-              <ul className="grid grid-cols-3 gap-2 border-t border-line p-2.5 sm:hidden" aria-busy="true">
+              <ul className="grid grid-cols-2 gap-2.5 border-t border-line p-2.5 sm:hidden" aria-busy="true">
                 {[0, 1, 2, 3, 4, 5].map((i) => (
                   <li key={i} className="flex flex-col gap-1.5">
                     <Skeleton className="aspect-square w-full rounded-md" />
@@ -497,8 +497,8 @@ export default function AdminDashboardPage() {
               </>
             ) : recent && recent.length > 0 ? (
               <>
-              {/* Phones: thumbnail grid, 3 per row */}
-              <ul className="grid grid-cols-3 gap-2 border-t border-line p-2.5 sm:hidden">
+              {/* Phones: thumbnail grid, 2 per row */}
+              <ul className="grid grid-cols-2 gap-2.5 border-t border-line p-2.5 sm:hidden">
                 {recent.map((p) => (
                   <li key={p.id}>
                     <Link
@@ -532,7 +532,7 @@ export default function AdminDashboardPage() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">{p.productName}</span>
                         <span className="block truncate text-xs text-slate">
-                          {categoryLabel(p.categoryName)} · {formatPrice(p.price)}
+                          {[categoryLabel(p.categoryName), formatPrice(p.price)].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                       {!p.isActive && <Badge>Hidden</Badge>}

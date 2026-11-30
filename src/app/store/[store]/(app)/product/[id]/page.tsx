@@ -22,7 +22,8 @@ export async function generateMetadata({ params }: PageProps<"/store/[store]/pro
   const { product, storeName } = found;
 
   // The layout's title template adds the store name to the tab title.
-  const title = `${product.productName} — ${formatPrice(product.price)}`;
+  const price = formatPrice(product.price);
+  const title = price ? `${product.productName} — ${price}` : product.productName;
   const kind = [subcategoryLabel(product.subcategoryName), categoryLabel(product.categoryName)].filter(Boolean).join(" · ");
   const description = product.description || `${kind} at ${storeName}. Enquire on WhatsApp.`;
 

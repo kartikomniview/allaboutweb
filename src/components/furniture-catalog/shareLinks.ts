@@ -6,7 +6,7 @@
 //   - hand-picked products     → /picks/<id>,<id>,… (a page with just those products)
 // Plain functions (no "use client"), so the server route can read the picks path too.
 
-import { categoryLabel } from '@/lib/taxonomy';
+import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
 import { categorySubPath } from './categoryPath';
 
 /** At most this many products in one picks link (keeps the link short enough to share). */
@@ -64,11 +64,11 @@ const items = (n: number) => `${n} ${n === 1 ? 'product' : 'products'}`;
 export const scopeTitle = (scope: ShareScope) => {
   switch (scope.kind) {
     case 'all':
-      return 'Whole catalog';
+      return 'Full catalog';
     case 'category':
       return `All ${categoryLabel(scope.category)}`;
     case 'subcategory':
-      return `${scope.subCategory} · ${categoryLabel(scope.category)}`;
+      return `${subcategoryLabel(scope.subCategory)} · ${categoryLabel(scope.category)}`;
     case 'products':
       return items(scope.ids.length);
   }
@@ -82,7 +82,7 @@ export const shareMessage = (storeName: string, scope: ShareScope, count: number
     case 'category':
       return `${categoryLabel(scope.category)} at ${storeName} (${items(count)}):\n${url}`;
     case 'subcategory':
-      return `${scope.subCategory} · ${categoryLabel(scope.category)} at ${storeName} (${items(count)}):\n${url}`;
+      return `${subcategoryLabel(scope.subCategory)} · ${categoryLabel(scope.category)} at ${storeName} (${items(count)}):\n${url}`;
     case 'products':
       return count === 1
         ? `A product from ${storeName} for you:\n${url}`

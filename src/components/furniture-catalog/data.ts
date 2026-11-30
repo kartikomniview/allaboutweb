@@ -39,9 +39,12 @@ export const formatINR = (amount: number): string => {
 };
 
 // Price is optional in the admin panel; products saved without one have price 0.
-export const PRICE_ON_REQUEST = 'Price on request';
 export const hasPrice = (p: { price: number }) => p.price > 0;
-export const formatPrice = (amount: number): string => (amount > 0 ? formatINR(amount) : PRICE_ON_REQUEST);
+/** The price, or "" when there is none (no "Price on request" label is shown). */
+export const formatPrice = (amount: number): string => (amount > 0 ? formatINR(amount) : '');
+// A product line in a WhatsApp message: "• Sofa — ₹12,000", or just "• Sofa" without a price.
+const itemLine = (p: { productName: string; price: number }) =>
+  `• ${p.productName}${hasPrice(p) ? ` — ${formatINR(p.price)}` : ''}`;
 
 // Dummy products in the same shape as the admin panel's Firestore products
 // (ProductInput + id). Also used by the admin "import starter products" action.
@@ -3461,13 +3464,13 @@ export const WHATSAPP_MESSAGES = {
 
   cartEnquiry: (store: string, items: CatalogProduct[], total: number) =>
     `${hello(store)} I'm interested in these items:\n` +
-    items.map((p) => `• ${p.productName} — ${formatPrice(p.price)}`).join('\n') +
+    items.map(itemLine).join('\n') +
     '\n\n' +
     (total > 0 ? `Listed total: ${formatINR(total)}\n` : '') +
     `Could you share your best price, a few more real photos of each, and the delivery time to my area?`,
 
   savedList: (store: string, items: CatalogProduct[]) =>
     `My saved products from ${store}:\n` +
-    items.map((p) => `• ${p.productName} — ${formatPrice(p.price)}`).join('\n') +
+    items.map(itemLine).join('\n') +
     `\n\nWhich one do you like?`,
 };

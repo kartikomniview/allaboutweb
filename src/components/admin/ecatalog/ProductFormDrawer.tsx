@@ -24,6 +24,7 @@ import {
   Images,
   IndianRupee,
   Info,
+  LayoutGrid,
   Plus,
   RotateCcw,
   Star,
@@ -71,8 +72,10 @@ import {
 } from "@/lib/productDetect";
 import { useAdminUser, useLiveCatalogUrl } from "../AdminShell";
 import { AuthProgress, authButtonClass, authSecondaryButtonClass, useTyping } from "../AuthLayout";
-import { ripple } from "../ripple";
+import { hapticTick, ripple } from "../ripple";
 import { Button, Spinner } from "../ui";
+import { limitState } from "../ProductLimit";
+import BulkAddProducts, { MAX_BULK_PRODUCTS } from "./BulkAddProducts";
 import ConfirmDialog from "./ConfirmDialog";
 import CategoryCombobox, { type ComboOption } from "./CategoryCombobox";
 import { useOverlay } from "./useOverlay";
@@ -499,7 +502,11 @@ function ImageManager({
   onDetectReset,
   autoSave,
   hero = false,
+  onManyPicked,
 }: {
+  /** Step-by-step flow: several photos picked at once can be several products. Asked in a popup;
+   *  "Different products" hands them over (BulkAddProducts). */
+  onManyPicked?: (files: File[]) => void;
   /** "Upload again" in the detection popup removed the photo: back to the start. */
   onDetectReset?: () => void;
   /** Step-by-step flow: a large empty state with "Take photo" (camera) and "Gallery". */
@@ -528,6 +535,8 @@ function ImageManager({
     flashTimer.current = setTimeout(() => setFlash(null), 1800);
   };
   const [rejected, setRejected] = useState<string[]>([]);
+  // Several photos picked for a new product: one product, or several? (the popup)
+  const [askMany, setAskMany] = useState<File[] | null>(null);
   // Reordering photos by dragging the handle (pointer events: touch, mouse and pen).
   // The dragged photo follows the pointer exactly (a transform set straight on the
   // element, no re-render per move); the others glide to their new places (FLIP);
@@ -739,7 +748,8 @@ function ImageManager({
     );
   }
 
-  function addFiles(list: FileList | File[] | null) {
+  // `asked`: the owner already said these photos are of one product.
+  function addFiles(list: FileList | File[] | null, asked = false) {
     if (!list?.length) return;
     const errors: string[] = [];
     const accepted = Array.from(list).filter((file) => {
@@ -747,6 +757,11 @@ function ImageManager({
       if (problem) errors.push(problem);
       return !problem;
     });
+    if (!asked && onManyPicked && accepted.length > 1 && images.length === 0 && pending.length === 0) {
+      setRejected(errors);
+      setAskMany(accepted);
+      return;
+    }
     if (accepted.length > slotsLeft) errors.push(`Only ${MAX_PRODUCT_IMAGES} images per product.`);
     setRejected(errors);
 
@@ -1203,6 +1218,26 @@ function ImageManager({
         )}
       </div>
 
+      {askMany &&
+        createPortal(
+          <OneOrManyDialog
+            count={askMany.length}
+            preview={askMany}
+            onOne={() => {
+              const files = askMany;
+              setAskMany(null);
+              addFiles(files, true);
+            }}
+            onMany={() => {
+              const files = askMany;
+              setAskMany(null);
+              onManyPicked?.(files);
+            }}
+            onClose={() => setAskMany(null)}
+          />,
+          document.body,
+        )}
+
       {detectFailure &&
         createPortal(
           <DetectFailedDialog
@@ -1247,6 +1282,130 @@ function ImageManager({
 // another one. "Fill in the details myself" (or Escape) closes it, and the photo
 // waits on its tile until the name, category and subcategory are filled in.
 // A bottom sheet on phones.
+// Several photos picked for a new product: are they all one product (photos from
+// different sides), or different products (each photo its own product)?
+function OneOrManyDialog({
+  count,
+  preview,
+  onOne,
+  onMany,
+  onClose,
+}: {
+  count: number;
+  /** The picked photos; the first few are shown. */
+  preview: File[];
+  onOne: () => void;
+  onMany: () => void;
+  onClose: () => void;
+}) {
+  const panelRef = useOverlay<HTMLDivElement>(onClose);
+  const [thumbs, setThumbs] = useState<string[]>([]);
+  useEffect(() => {
+    const urls = preview.slice(0, 4).map((f) => URL.createObjectURL(f));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- object URLs must be made and freed together
+    setThumbs(urls);
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, [preview]);
+
+  // "Different products" is the usual reason to pick several photos at once.
+  const [choice, setChoice] = useState<"one" | "many">("many");
+
+  // A white card with a radio button: the selected one gets a primary border.
+  const option = (value: "one" | "many", Icon: typeof Images, title: string, text: string) => {
+    const selected = choice === value;
+    return (
+      <button
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        onClick={() => {
+          hapticTick();
+          setChoice(value);
+        }}
+        onPointerDown={ripple}
+        className={`relative flex w-full items-center gap-3 overflow-hidden rounded-md border bg-white p-3.5 text-left transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.98] ${
+          selected ? "border-primary ring-1 ring-inset ring-primary" : "border-line hover:border-slate/35"
+        }`}
+      >
+        <span
+          className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors ${
+            selected ? "border-primary" : "border-line"
+          }`}
+          aria-hidden
+        >
+          {selected && <span className="admin-pop-check h-2.5 w-2.5 rounded-full bg-primary" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-ink">{title}</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-slate">{text}</span>
+        </span>
+        <span
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-md transition-colors ${
+            selected ? "bg-tint text-primary" : "bg-paper text-slate"
+          }`}
+          aria-hidden
+        >
+          <Icon className="h-5 w-5" strokeWidth={1.9} />
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <div
+      className="admin-fade-in fixed inset-0 z-[110] flex items-end justify-center bg-ink/40 backdrop-blur-[2px] sm:items-center sm:p-6"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="one-or-many-title"
+        tabIndex={-1}
+        className="admin-pop-in w-full rounded-t-lg bg-white shadow-2xl focus:outline-none focus-visible:outline-none! sm:max-w-md sm:rounded-lg"
+      >
+        <span className="mx-auto mt-2 block h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden />
+        <div className="px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-6 sm:pt-6">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex shrink-0 -space-x-3" aria-hidden>
+              {thumbs.map((src) => (
+                // eslint-disable-next-line @next/next/no-img-element -- local preview of the photo
+                <img key={src} src={src} alt="" className="h-11 w-11 rounded-md bg-paper object-cover ring-2 ring-white" />
+              ))}
+            </span>
+            <div className="min-w-0">
+              <h2 id="one-or-many-title" className="text-base font-bold leading-snug text-ink">
+                One product, or different products?
+              </h2>
+              <p className="text-[13px] text-slate">You picked {count} photos.</p>
+            </div>
+          </div>
+          <div role="radiogroup" aria-labelledby="one-or-many-title" className="flex flex-col gap-2.5">
+            {option("one", Images, "One product", "All photos show the same product, from different sides.")}
+            {option(
+              "many",
+              LayoutGrid,
+              "Different products",
+              `Each photo is a separate product. Add up to ${MAX_BULK_PRODUCTS} at once, no details needed.`,
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={choice === "many" ? onMany : onOne}
+            onPointerDown={ripple}
+            className={`${authButtonClass} mt-5`}
+          >
+            Continue
+          </button>
+          <button type="button" onClick={onClose} className="mt-1 h-11 w-full text-[13px] font-semibold text-slate hover:text-ink">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function DetectFailedDialog({
   preview,
   message,
@@ -1396,7 +1555,7 @@ const detectError = (err: unknown) =>
 const WIZARD_STEPS = [
   { title: "Add photos", subtitle: "Take or upload photos. AI fills in the details for you.", label: "Photos" },
   { title: "Name & category", subtitle: "Check what AI filled in, or type it yourself.", label: "Details" },
-  { title: "Price", subtitle: "Optional. Leave both empty to show “Price on request”.", label: "Price" },
+  { title: "Price", subtitle: "Optional. Leave both empty to hide the price.", label: "Price" },
 ] as const;
 
 // The step of the "Add product" flow in the URL (?step=2), or null without one.
@@ -1721,6 +1880,8 @@ export default function ProductFormDrawer({
   // The first photo's detection has finished (with or without a result).
   const [detectTried, setDetectTried] = useState(false);
   const [created, setCreated] = useState<Product | null>(null);
+  // "Different products" in the photos popup: these photos are added as one product each.
+  const [bulkFiles, setBulkFiles] = useState<File[] | null>(null);
   // AI recognised the product (name, category and subcategory): skip the steps and
   // show everything on one review screen under the photos.
   const [quick, setQuick] = useState(false);
@@ -2290,6 +2451,7 @@ export default function ProductFormDrawer({
                 }}
                 autoSave={product ? imageSave : null}
                 hero={wizard}
+                onManyPicked={wizard ? setBulkFiles : undefined}
               />
   );
 
@@ -2892,9 +3054,7 @@ export default function ProductFormDrawer({
                 Customers see <span className="font-bold">{off}% off</span>
               </span>
             ) : !form.price.trim() && !form.originalPrice.trim() ? (
-              <span>
-                No price: shows <span className="font-semibold text-ink">“Price on request”</span>
-              </span>
+              <span>No price: customers see no price and can ask on WhatsApp.</span>
             ) : (
               <span>Add an MRP above the offer price to show a discount.</span>
             )}
@@ -3172,6 +3332,19 @@ export default function ProductFormDrawer({
               }`
         }
       >
+        {bulkFiles ? (
+          <BulkAddProducts
+            files={bulkFiles}
+            storeName={store.name}
+            products={products}
+            remaining={limitState(products.length, store.productLimit).remaining}
+            onSave={onSave}
+            onBack={() => setBulkFiles(null)}
+            onClose={onClose}
+            onAddMore={onAddAnother ?? (() => setBulkFiles(null))}
+          />
+        ) : (
+        <>
         {wizard ? wizardHeader : editHeader}
 
         <form onSubmit={wizard ? handleWizardSubmit : handleSubmit} noValidate className="relative flex min-h-0 flex-1 flex-col">
@@ -3213,6 +3386,8 @@ export default function ProductFormDrawer({
             </div>
           )}
         </form>
+        </>
+        )}
       </div>
 
 

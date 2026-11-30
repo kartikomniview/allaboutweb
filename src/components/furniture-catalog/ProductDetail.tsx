@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { specsOf, type CatalogProduct } from '@/lib/adminProducts';
 import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
-import { PRICE_ON_REQUEST, TRUST_POINTS, WHATSAPP_MESSAGES, formatINR, hasPrice } from './data';
+import { TRUST_POINTS, WHATSAPP_MESSAGES, formatINR, hasPrice } from './data';
 import ImageViewer, { rememberImageSize } from './ImageViewer';
 import {
   ProductVisual,
@@ -217,10 +217,8 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
                 {product.productName}
               </h1>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums md:mt-3">
-                {hasPrice(product) ? (
+                {hasPrice(product) && (
                   <span className="text-lg font-bold text-[#111111] md:text-[28px]">{formatINR(product.price)}</span>
-                ) : (
-                  <span className="text-sm font-semibold text-[#111111] md:text-lg">{PRICE_ON_REQUEST}</span>
                 )}
                 {discount > 0 && (
                   <>
@@ -289,10 +287,8 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
           <div className="min-w-0 flex-1 pr-1 md:hidden">
             <p className="truncate text-[10px] text-neutral-500">{product.productName}</p>
             <p className="flex min-w-0 items-baseline gap-1.5 tabular-nums">
-              {hasPrice(product) ? (
+              {hasPrice(product) && (
                 <span className="shrink-0 text-[15px] font-bold leading-tight text-[#111111]">{formatINR(product.price)}</span>
-              ) : (
-                <span className="text-xs font-semibold leading-tight text-[#111111]">{PRICE_ON_REQUEST}</span>
               )}
               {discount > 0 && (
                 <>
