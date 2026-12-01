@@ -14,7 +14,8 @@ export default function LogoLoader({ label, className = "" }: { label: string; c
           aria-hidden
           className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-primary [animation-duration:0.9s]"
         />
-        <AppIcon className="h-11 w-11" />
+        {/* The first thing on screen (often the page's largest paint): load it straight away */}
+        <AppIcon className="h-11 w-11" eager />
       </span>
       <span className="sr-only">{label}</span>
     </div>

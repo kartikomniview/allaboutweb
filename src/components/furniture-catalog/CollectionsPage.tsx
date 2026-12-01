@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { categoryLabel, sortCategoryNames, storeTypeLabel, subcategoryLabel } from '@/lib/taxonomy';
+import { categoryLabel, sortCategoryNames, storeTypeLabel } from '@/lib/taxonomy';
 import { categorySubPath } from './categoryPath';
 import { ProductPlaceholder, WhatsAppIcon, useCatalog } from './shared';
 
@@ -53,73 +53,68 @@ function WelcomeBanner() {
   );
 }
 
-type Collection = { category: string; subCategory: string; count: number; photo: string };
-type Section = { category: string; count: number; photo: string; items: Collection[] };
+type CategoryCard = { category: string; subCategory: string; count: number; photo: string };
 
 const items = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
-const TILE_SIZES = '(min-width: 1024px) 160px, (min-width: 768px) 20vw, 33vw';
-// A tile in a category's section: a square photo, then the name and how many items.
-function CollectionTile({ href, replace, category, subCategory, title, count, photo }: {
+
+// One category: a photo, then its name and how many items. `wide`: it has the row to
+// itself (the last of an odd number on phones), so the photo is landscape instead of square.
+function CategoryTile({ href, replace, card, wide }: {
   href: string;
   replace: boolean;
-  category: string;
-  subCategory: string;
-  title: string;
-  count: number;
-  photo: string;
+  card: CategoryCard;
+  wide: boolean;
 }) {
   return (
     <Link
       href={href}
       replace={replace}
-      className="group flex min-w-0 flex-col transition-transform active:scale-[0.97]"
+      className={`group flex min-w-0 flex-col transition-transform active:scale-[0.98] ${wide ? 'col-span-2 md:col-span-1' : ''}`}
     >
-      <span className="relative block aspect-square overflow-hidden bg-neutral-100">
-        {photo ? (
+      <span
+        className={`relative block overflow-hidden bg-neutral-100 ${wide ? 'aspect-[2/1] md:aspect-square' : 'aspect-square'}`}
+      >
+        {card.photo ? (
           <Image
-            src={photo}
+            src={card.photo}
             alt=""
             fill
-            sizes={TILE_SIZES}
+            sizes={wide ? '(min-width: 1024px) 300px, (min-width: 768px) 25vw, 100vw' : '(min-width: 1024px) 300px, (min-width: 768px) 25vw, 50vw'}
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : (
-          <ProductPlaceholder category={category} subCategory={subCategory} className="h-full w-full" />
+          <ProductPlaceholder category={card.category} subCategory={card.subCategory} className="h-full w-full" />
         )}
       </span>
-      <span className="mt-1.5 line-clamp-2 text-[12px] font-semibold leading-tight text-neutral-900 md:text-[13px]">{title}</span>
-      <span className="mt-0.5 text-[10px] text-neutral-500 md:text-[11px]">{items(count)}</span>
+      <span className="mt-2 flex items-center gap-1">
+        <span className="min-w-0 flex-1 truncate text-[14px] font-bold leading-tight text-neutral-900 md:text-[15px]">
+          {categoryLabel(card.category)}
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />
+      </span>
+      <span className="mt-0.5 text-[11px] text-neutral-500 md:text-[12px]">{items(card.count)}</span>
     </Link>
   );
 }
 
-// The Catalog tab (the start page): the store's collections on a plain white page. A
-// section per category: its name and count, "See all", and a grid of its product types. A
-// category with just one tile takes half the width, paired with another one. A tap opens
-// the Products tab filtered to it.
+// The Catalog tab (the start page): the welcome banner, then one card per category on a
+// plain white page (2 per row on phones, 4 on desktop). A tap opens the Products tab
+// filtered to that category.
 export default function CollectionsPage() {
   const { products, href, embedded, markFromCatalog } = useCatalog();
 
-  const sections = useMemo<Section[]>(() => {
-    const byCategory = new Map<string, Section>();
+  const cards = useMemo<CategoryCard[]>(() => {
+    const byCategory = new Map<string, CategoryCard>();
     for (const p of products) {
       if (!p.categoryName) continue;
       const photo = p.mainImageUrl || p.images[0] || '';
-      let section = byCategory.get(p.categoryName);
-      if (!section) {
-        section = { category: p.categoryName, count: 0, photo, items: [] };
-        byCategory.set(p.categoryName, section);
+      const card = byCategory.get(p.categoryName);
+      if (card) {
+        card.count++;
+        if (!card.photo) card.photo = photo;
+      } else {
+        byCategory.set(p.categoryName, { category: p.categoryName, subCategory: p.subcategoryName, count: 1, photo });
       }
-      section.count++;
-      if (!section.photo) section.photo = photo;
-      if (!p.subcategoryName) continue;
-      let item = section.items.find((i) => i.subCategory === p.subcategoryName);
-      if (!item) {
-        item = { category: p.categoryName, subCategory: p.subcategoryName, count: 0, photo };
-        section.items.push(item);
-      }
-      item.count++;
-      if (!item.photo) item.photo = photo;
     }
     return sortCategoryNames(byCategory.keys()).map((name) => byCategory.get(name)!);
   }, [products]);
@@ -133,134 +128,24 @@ export default function CollectionsPage() {
     );
   }
 
-  // How many tiles a category shows: one per type, or one for the whole category.
-  const tileCount = (s: Section) => Math.max(s.items.length, 1);
-  // Categories with a single tile take half the width, two to a row. With an odd number
-  // of them, the last one takes the full row (with a wider photo) so no gap is left.
-  const singles = sections.filter((s) => tileCount(s) === 1);
-  const loneSingle = singles.length % 2 === 1 ? singles[singles.length - 1].category : null;
+  // With an odd number of categories, the last card takes the full row on phones so no gap is left.
+  const lastWide = cards.length % 2 === 1 ? cards[cards.length - 1].category : null;
 
   return (
-    // A 2-column grid (4 on desktop) that packs densely, so half-width sections pair up even
-    // when other categories sit between them.
-    // A tap on any collection link is remembered, so the Products tab's back button returns here.
+    // A tap on any category is remembered, so the Products tab's back button returns here.
     <div
-      onClickCapture={(e) => (e.target as HTMLElement).closest("a") && markFromCatalog()}
-      className="grid grid-flow-row-dense grid-cols-2 gap-x-3 gap-y-7 pt-2 md:grid-cols-4 md:gap-x-5 md:gap-y-10 md:pt-0">
+      onClickCapture={(e) => (e.target as HTMLElement).closest('a') && markFromCatalog()}
+      className="grid grid-cols-2 gap-x-3 gap-y-6 pt-2 md:grid-cols-4 md:gap-x-5 md:gap-y-8 md:pt-0">
       <WelcomeBanner />
-      {sections.map((section) => {
-        const allHref = href(categorySubPath(section.category));
-        const count = tileCount(section);
-
-        if (count === 1) {
-          const wide = section.category === loneSingle;
-          const only = section.items[0];
-          return (
-            <section
-              key={section.category}
-              aria-label={categoryLabel(section.category)}
-              className={wide ? 'col-span-2 md:col-span-1' : 'col-span-1'}
-            >
-              <SingleCard
-                href={allHref}
-                replace={embedded}
-                category={section.category}
-                subCategory={only?.subCategory ?? ''}
-                count={section.count}
-                photo={only?.photo || section.photo}
-                wide={wide}
-              />
-            </section>
-          );
-        }
-
-        return (
-          <section
-            key={section.category}
-            aria-label={categoryLabel(section.category)}
-            className="col-span-2 md:col-span-4"
-          >
-            <Link href={allHref} replace={embedded} className="flex items-center gap-2.5">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-bold leading-tight text-neutral-900 md:text-base">
-                  {categoryLabel(section.category)}
-                </span>
-                <span className="block text-[11px] text-neutral-500">{items(section.count)}</span>
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-neutral-900">
-                See all
-                <ChevronRight className="h-4 w-4" aria-hidden />
-              </span>
-            </Link>
-
-            <div className={`mt-3 grid gap-x-2.5 gap-y-3.5 md:gap-4 ${gridCols(count)}`}>
-              {section.items.map((item) => (
-                <CollectionTile
-                  key={item.subCategory}
-                  href={href(categorySubPath(item.category, item.subCategory))}
-                  replace={embedded}
-                  category={item.category}
-                  subCategory={item.subCategory}
-                  title={subcategoryLabel(item.subCategory)}
-                  count={item.count}
-                  photo={item.photo}
-                />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {cards.map((card) => (
+        <CategoryTile
+          key={card.category}
+          href={href(categorySubPath(card.category))}
+          replace={embedded}
+          card={card}
+          wide={card.category === lastWide}
+        />
+      ))}
     </div>
-  );
-}
-
-// Columns for a category's tiles, so the last row isn't a lone tile where it can be helped:
-// 2 or 4 tiles in rows of 2, otherwise rows of 3. Desktop: one row when they fit, else 5–6.
-function gridCols(count: number) {
-  const phone = count === 2 || count === 4 ? 'grid-cols-2' : 'grid-cols-3';
-  const desktop =
-    count <= 4 ? 'md:grid-cols-4' : count === 5 ? 'md:grid-cols-5' : 'md:grid-cols-5 lg:grid-cols-6';
-  return `${phone} ${desktop}`;
-}
-
-// A category with a single tile: a compact half-width section: its name, then the photo.
-// `wide`: it has the row to itself, so the photo is landscape instead of square.
-function SingleCard({ href, replace, category, subCategory, count, photo, wide }: {
-  href: string;
-  replace: boolean;
-  category: string;
-  subCategory: string;
-  count: number;
-  photo: string;
-  wide: boolean;
-}) {
-  return (
-    <Link href={href} replace={replace} className="group flex h-full flex-col transition-transform active:scale-[0.98]">
-      <span className="mb-2 flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[14px] font-bold leading-tight text-neutral-900 md:text-[15px]">
-          {categoryLabel(category)}
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />
-      </span>
-      <span
-        className={`relative block overflow-hidden bg-neutral-100 ${wide ? 'aspect-[2/1] md:aspect-square' : 'aspect-square'}`}
-      >
-        {photo ? (
-          <Image
-            src={photo}
-            alt=""
-            fill
-            sizes={wide ? '(min-width: 768px) 25vw, 100vw' : '(min-width: 768px) 25vw, 50vw'}
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-          />
-        ) : (
-          <ProductPlaceholder category={category} subCategory={subCategory} className="h-full w-full" />
-        )}
-      </span>
-      <span className="mt-1.5 truncate text-[12px] text-neutral-500">
-        {subCategory ? `${subcategoryLabel(subCategory)} · ` : ''}
-        {items(count)}
-      </span>
-    </Link>
   );
 }

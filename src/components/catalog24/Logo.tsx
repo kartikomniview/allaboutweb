@@ -28,9 +28,9 @@ export function Wordmark({ className = "h-7", eager = false }: { className?: str
   );
 }
 
-/** The square "C24" app icon (the favicon). Set its size through `className`. */
-export function AppIcon({ className = "h-9 w-9" }: { className?: string }) {
-  return <Image src={favicon} alt="" aria-hidden className={`shrink-0 ${className}`} />;
+/** The square "C24" app icon (the favicon). Set its size through `className`; `eager` when it is the first thing on screen. */
+export function AppIcon({ className = "h-9 w-9", eager = false }: { className?: string; eager?: boolean }) {
+  return <Image src={favicon} alt="" aria-hidden loading={eager ? "eager" : undefined} className={`shrink-0 ${className}`} />;
 }
 
 /** Catalog24 wordmark with its "by AllAboutWeb" credit. `eager` for the one at the top of the page. */
