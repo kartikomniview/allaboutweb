@@ -53,12 +53,10 @@ function WelcomeBanner() {
   );
 }
 
-type CategoryCard = { category: string; subCategory: string; count: number; photo: string };
+type CategoryCard = { category: string; subCategory: string; photo: string };
 
-const items = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
-
-// One category: a photo, then its name and how many items. `wide`: it has the row to
-// itself (the last of an odd number on phones), so the photo is landscape instead of square.
+// One category: a photo, then its name. `wide`: it has the row to itself (the last of an
+// odd number on phones), so the frame is landscape and shows the whole photo inside it.
 function CategoryTile({ href, replace, card, wide }: {
   href: string;
   replace: boolean;
@@ -74,12 +72,33 @@ function CategoryTile({ href, replace, card, wide }: {
       <span
         className={`relative block overflow-hidden bg-neutral-100 ${wide ? 'aspect-[2/1] md:aspect-square' : 'aspect-square'}`}
       >
-        {card.photo ? (
+        {card.photo && wide ? (
+          // Full width on phones: the whole photo, centred, over a blurred copy of itself
+          // that fills the sides (cropping it to the wide frame would cut off the product).
+          // Desktop: a normal square tile.
+          <>
+            <Image
+              src={card.photo}
+              alt=""
+              aria-hidden
+              fill
+              sizes="64px"
+              className="scale-110 object-cover blur-xl brightness-95 md:hidden"
+            />
+            <Image
+              src={card.photo}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 300px, (min-width: 768px) 25vw, 50vw"
+              className="object-contain transition-transform duration-500 ease-out group-hover:scale-105 md:object-cover"
+            />
+          </>
+        ) : card.photo ? (
           <Image
             src={card.photo}
             alt=""
             fill
-            sizes={wide ? '(min-width: 1024px) 300px, (min-width: 768px) 25vw, 100vw' : '(min-width: 1024px) 300px, (min-width: 768px) 25vw, 50vw'}
+            sizes="(min-width: 1024px) 300px, (min-width: 768px) 25vw, 50vw"
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : (
@@ -92,12 +111,11 @@ function CategoryTile({ href, replace, card, wide }: {
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />
       </span>
-      <span className="mt-0.5 text-[11px] text-neutral-500 md:text-[12px]">{items(card.count)}</span>
     </Link>
   );
 }
 
-// The Catalog tab (the start page): the welcome banner, then one card per category on a
+// The Catalog tab (the start page): the welcome banner, a "Browse our collections" heading, then one card per category on a
 // plain white page (2 per row on phones, 4 on desktop). A tap opens the Products tab
 // filtered to that category.
 export default function CollectionsPage() {
@@ -109,12 +127,8 @@ export default function CollectionsPage() {
       if (!p.categoryName) continue;
       const photo = p.mainImageUrl || p.images[0] || '';
       const card = byCategory.get(p.categoryName);
-      if (card) {
-        card.count++;
-        if (!card.photo) card.photo = photo;
-      } else {
-        byCategory.set(p.categoryName, { category: p.categoryName, subCategory: p.subcategoryName, count: 1, photo });
-      }
+      if (!card) byCategory.set(p.categoryName, { category: p.categoryName, subCategory: p.subcategoryName, photo });
+      else if (!card.photo) card.photo = photo;
     }
     return sortCategoryNames(byCategory.keys()).map((name) => byCategory.get(name)!);
   }, [products]);
@@ -137,6 +151,9 @@ export default function CollectionsPage() {
       onClickCapture={(e) => (e.target as HTMLElement).closest('a') && markFromCatalog()}
       className="grid grid-cols-2 gap-x-3 gap-y-6 pt-2 md:grid-cols-4 md:gap-x-5 md:gap-y-8 md:pt-0">
       <WelcomeBanner />
+      <h2 className="col-span-2 -mb-2 pt-1 text-[17px] font-bold leading-tight text-neutral-900 md:col-span-4 md:-mb-3 md:text-xl">
+        Browse our collections
+      </h2>
       {cards.map((card) => (
         <CategoryTile
           key={card.category}
