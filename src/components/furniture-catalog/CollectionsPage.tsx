@@ -4,54 +4,9 @@ import { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { categoryLabel, sortCategoryNames, storeTypeLabel } from '@/lib/taxonomy';
+import { categoryLabel, sortCategoryNames } from '@/lib/taxonomy';
 import { categorySubPath } from './categoryPath';
-import { ProductPlaceholder, WhatsAppIcon, useCatalog } from './shared';
-
-// The welcome banner at the top of the Catalog tab: the store's cover photo (or a dark
-// panel without one), with "Welcome to <store>", its tagline and a WhatsApp button.
-// Phones: edge to edge under the header.
-function WelcomeBanner() {
-  const { store, products, whatsAppUrl, openWhatsApp } = useCatalog();
-  const subtitle = store.tagline || storeTypeLabel(store.category, store.businessTypes);
-  const cover = store.coverImage || products.find((p) => p.mainImageUrl)?.mainImageUrl || '';
-
-  return (
-    <section
-      aria-label={`Welcome to ${store.name}`}
-      className="relative col-span-2 -mx-3 -mt-2 overflow-hidden bg-neutral-900 md:col-span-4 md:mx-0 md:mt-0"
-    >
-      {cover && (
-        <Image
-          src={cover}
-          alt=""
-          fill
-          loading="eager"
-          sizes="(min-width: 1280px) 1232px, 100vw"
-          className="object-cover"
-        />
-      )}
-      {/* Darker towards the bottom left, so the white text reads on any photo */}
-      <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10 md:bg-gradient-to-r md:from-black/75 md:via-black/35 md:to-transparent" />
-
-      <div className="relative flex min-h-[200px] flex-col justify-end gap-3 p-4 md:min-h-[300px] md:max-w-xl md:justify-center md:p-10">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75 md:text-xs">Welcome to</p>
-          <h1 className="mt-0.5 text-[22px] font-bold leading-tight text-white md:text-4xl">{store.name}</h1>
-          {subtitle && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/85 md:text-base">{subtitle}</p>}
-        </div>
-        <button
-          type="button"
-          onClick={() => openWhatsApp(whatsAppUrl())}
-          className="inline-flex h-10 w-fit items-center gap-2 bg-[#25D366] px-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855] md:h-11 md:text-[13px]"
-        >
-          <WhatsAppIcon className="h-4 w-4" />
-          Chat with us
-        </button>
-      </div>
-    </section>
-  );
-}
+import { ProductPlaceholder, useCatalog } from './shared';
 
 type CategoryCard = { category: string; subCategory: string; photo: string };
 
@@ -115,7 +70,7 @@ function CategoryTile({ href, replace, card, wide }: {
   );
 }
 
-// The Catalog tab (the start page): the welcome banner, a "Browse our collections" heading, then one card per category on a
+// The Catalog tab (the start page): a "Browse our collections" heading, then one card per category on a
 // plain white page (2 per row on phones, 4 on desktop). A tap opens the Products tab
 // filtered to that category.
 export default function CollectionsPage() {
@@ -150,7 +105,6 @@ export default function CollectionsPage() {
     <div
       onClickCapture={(e) => (e.target as HTMLElement).closest('a') && markFromCatalog()}
       className="grid grid-cols-2 gap-x-3 gap-y-6 pt-2 md:grid-cols-4 md:gap-x-5 md:gap-y-8 md:pt-0">
-      <WelcomeBanner />
       <h2 className="col-span-2 -mb-2 pt-1 text-[17px] font-bold leading-tight text-neutral-900 md:col-span-4 md:-mb-3 md:text-xl">
         Browse our collections
       </h2>

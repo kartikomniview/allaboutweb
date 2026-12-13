@@ -1608,8 +1608,16 @@ function joinLabels(labels: string[]): string {
 
 const REDETECT_PROMPT = "Wrong product or category? Re-detect reads the photo again, and you can tell it the category.";
 
-const detectError = (err: unknown) =>
-  err instanceof Error && err.message ? err.message : "Couldn't detect the product from the photo.";
+// Errors whose message is written for the store owner. Anything else (setup
+// problems like a bad API key, server failures, bad requests) only goes to the
+// console: the owner gets the plain message and can fill in the details by hand.
+const OWNER_DETECT_ERRORS = new Set(["NOT_DETECTED", "RATE_LIMITED", "NETWORK"]);
+
+function detectError(err: unknown): string {
+  if (err instanceof AuthError && OWNER_DETECT_ERRORS.has(err.code) && err.message) return err.message;
+  console.error("Photo detection failed:", err instanceof AuthError ? `${err.status} ${err.code}: ${err.message}` : err);
+  return "Couldn't detect the product from the photo. Fill in the details by hand.";
+}
 
 /* ---------- Steps of "Add product" ---------- */
 

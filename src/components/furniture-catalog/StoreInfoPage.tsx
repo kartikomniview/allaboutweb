@@ -19,11 +19,14 @@ const panel =
 const sectionLabel = "text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500";
 
 // The "WhatsApp" tab (/app/catalog/furniture/help): a compact store profile —
-// cover photo, name & rating, quick actions, contact rows, promises and FAQs.
+// welcome banner (cover photo, name, tagline), rating, quick actions, contact rows,
+// promises and FAQs.
 // The store's details come from its own settings (Store settings in the admin).
 // Anything the owner hasn't filled in is left out.
 export default function StoreInfoPage() {
-  const { store, whatsAppUrl, openWhatsApp } = useCatalog();
+  const { store, products, whatsAppUrl, openWhatsApp } = useCatalog();
+  // Without a cover photo of its own, the first product photo stands in.
+  const cover = store.coverImage || products.find((p) => p.mainImageUrl)?.mainImageUrl || "";
 
   const share = async () => {
     const url = window.location.origin + window.location.pathname.replace(/\/help$/, "");
@@ -57,16 +60,28 @@ export default function StoreInfoPage() {
     <div className="space-y-4 pt-1 md:mx-auto md:grid md:max-w-5xl md:grid-cols-2 md:items-start md:gap-6 md:space-y-0 md:pt-2">
       {/* Store card: cover photo, logo, name, rating, actions */}
       <section className={`${panel} overflow-hidden md:sticky md:top-[calc(var(--catalog-header-h,0px)+1.25rem)]`}>
-        <div className="relative aspect-[16/6] bg-neutral-100 md:aspect-[16/8]">
-          {store.coverImage && (
+        {/* Welcome banner: the cover photo (or a dark panel without one) with "Welcome to
+            <store>" and its tagline. The bottom is left clear for the logo that overlaps it. */}
+        <div className="relative flex min-h-[190px] flex-col justify-end bg-neutral-900 md:min-h-[240px]">
+          {cover && (
             <Image
-              src={store.coverImage}
-              alt={`${store.name} store`}
+              src={cover}
+              alt=""
               fill
+              loading="eager"
               sizes="(min-width: 768px) 500px, 100vw"
               className="object-cover"
             />
           )}
+          {/* Darker towards the bottom, so the white text reads on any photo */}
+          <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
+          <div className="relative px-4 pb-14 pt-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">Welcome to</p>
+            <h1 className="mt-0.5 text-[22px] font-bold leading-tight text-white md:text-[26px]">{store.name}</h1>
+            {store.tagline && (
+              <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/85">{store.tagline}</p>
+            )}
+          </div>
         </div>
 
         <div className="px-4 pb-4">
@@ -85,8 +100,8 @@ export default function StoreInfoPage() {
             )}
           </div>
 
-          <h2 className="mt-3 text-lg font-bold leading-tight text-[#111111]">{store.name}</h2>
-          {subtitle && <p className="mt-0.5 text-xs text-neutral-500">{subtitle}</p>}
+          {/* The name is in the banner above; here, what kind of store it is */}
+          {subtitle && <p className="mt-3 text-[13px] text-neutral-600">{subtitle}</p>}
 
           {/* Primary action, then the secondary ones as a row of outlined buttons */}
           <button
