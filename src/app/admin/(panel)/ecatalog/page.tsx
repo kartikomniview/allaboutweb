@@ -612,7 +612,7 @@ export default function ManageEcatalogPage() {
       {/* Search & filters: stick under the top bar while scrolling. On phones this is the
           page's only row: Search & filter (opens the sheet, which holds the search box too),
           Share items and View Store. Add product is the raised button in the bottom tab bar. */}
-      <div className="sticky top-14 z-20 -mx-3 flex flex-col gap-2 bg-paper/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:gap-2 sm:px-4 lg:top-0 lg:-mx-5 lg:px-5">
+      <div className="sticky top-12 z-20 -mx-3 flex flex-col gap-2 bg-paper/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:gap-2 sm:px-4 lg:top-0 lg:-mx-5 lg:px-5">
         <div className="flex gap-1.5 sm:gap-2">
           {searchBox("hidden flex-1 sm:block")}
 

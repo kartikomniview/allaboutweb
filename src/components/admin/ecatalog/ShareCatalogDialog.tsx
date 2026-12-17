@@ -1,19 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import {
-  ArrowLeft,
-  Check,
-  Eye,
-  LayoutGrid,
-  Link2,
-  ListChecks,
-  Search,
-  Share2,
-  Store,
-  Tag,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Eye, Link2, ListChecks, Search, Share2, Store, X } from "lucide-react";
 import CategoryIcon from "@/components/CategoryIcon";
 import {
   MAX_PICKS,
@@ -32,18 +20,21 @@ import { matchesWords, queryWords, textWords } from "@/lib/search";
 import { categoryLabel, searchTerms, sortCategoryNames, subcategoryLabel } from "@/lib/taxonomy";
 import { authInputClass, authInputIconClass, authSecondaryButtonClass } from "../AuthLayout";
 import { hapticTick, ripple } from "../ripple";
-import { ProductThumb } from "./ProductTable";
 import { useOverlay } from "./useOverlay";
 
-type Choice = "all" | "category" | "subcategory" | "products";
+type Choice = "all" | "category" | "products";
+
+/** The "Picked" filter chip on the pick screen (not a category name). */
+const PICKED_FILTER = "\u0000picked";
 
 const items = (n: number) => `${n} ${n === 1 ? "product" : "products"}`;
 
-// Share the live catalog with customers: everything, one category, one type of product
-// (a subcategory), or products the owner picks. Built like a phone's share sheet: a
-// bottom sheet on phones (a centred card on desktop) with big tap targets, and the send
-// buttons pinned at the bottom. Only published products are on the live catalog, so only
-// they count and can be picked. Sent on WhatsApp, as a copied link, or with another app.
+// Share the live catalog with customers: everything, one category, or products the owner
+// picks. Built like a phone's share sheet: a bottom sheet on phones (a centred card on
+// desktop) with photo tiles from the store's own products, and the send buttons pinned at
+// the bottom. Picking opens a photo grid with search, category and type filters, and
+// "Select all". Only published products are on the live catalog, so only they count and
+// can be picked. Sent on WhatsApp, as a copied link, or with another app.
 export default function ShareCatalogDialog({
   products,
   storeName,
@@ -68,56 +59,49 @@ export default function ShareCatalogDialog({
     () => sortCategoryNames(published.map((p) => p.categoryName).filter(Boolean)),
     [published],
   );
-  const inCategory = (category: string, sub?: string) =>
-    published.filter((p) => p.categoryName === category && (sub === undefined || p.subcategoryName === sub));
-  const countIn = (category: string, sub?: string) => inCategory(category, sub).length;
+  const inCategory = (category: string) => published.filter((p) => p.categoryName === category);
   const startsInCategory = !!initialCategory && categories.includes(initialCategory);
 
   const [choice, setChoice] = useState<Choice>(startsInCategory ? "category" : "all");
-  const [step, setStep] = useState<"main" | "pick">("main");
   const [category, setCategory] = useState(startsInCategory ? initialCategory! : (categories[0] ?? ""));
-  const subCategories = useMemo(
-    () => [...new Set(published.filter((p) => p.categoryName === category).map((p) => p.subcategoryName).filter(Boolean))],
-    [published, category],
-  );
-  const [subPick, setSubPick] = useState("");
-  const subCategory = subCategories.includes(subPick) ? subPick : (subCategories[0] ?? "");
+  const [step, setStep] = useState<"main" | "pick">("main");
   const [picked, setPicked] = useState<string[]>([]);
-  const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const nativeShare = canShareNatively();
 
+  // Pick screen filters: search words, a category chip (or "Picked"), and a type chip.
+  const [query, setQuery] = useState("");
+  const [filterPick, setFilterPick] = useState("");
+  const [filterType, setFilterType] = useState("");
+
+  const pickedProducts = published.filter((p) => picked.includes(p.id));
+  // "Picked" with nothing left picked (its chip is gone) shows everything.
+  const filterCategory = filterPick === PICKED_FILTER && !picked.length ? "" : filterPick;
+  const sending = choice === "category" ? inCategory(category) : choice === "products" ? pickedProducts : published;
   const scope: ShareScope =
     choice === "category"
       ? { kind: "category", category }
-      : choice === "subcategory"
-        ? { kind: "subcategory", category, subCategory }
-        : choice === "products"
-          ? { kind: "products", ids: picked }
-          : { kind: "all" };
-  const count =
-    choice === "category"
-      ? countIn(category)
-      : choice === "subcategory"
-        ? subCategory
-          ? countIn(category, subCategory)
-          : 0
-        : choice === "products"
-          ? picked.length
-          : published.length;
+      : choice === "products"
+        ? { kind: "products", ids: picked }
+        : { kind: "all" };
+  const count = sending.length;
   const ready = count > 0;
   const url = new URL(scopeSubPath(scope) || "/", liveUrl).toString();
   const message = shareMessage(storeName, scope, count, url);
 
-  const choose = (next: Choice) => {
+  const chooseAll = () => {
     hapticTick();
-    setChoice(next);
-    if (next === "products") setStep("pick");
+    setChoice("all");
   };
-  const pickCategory = (name: string) => {
+  const chooseCategory = (name: string) => {
     hapticTick();
+    setChoice("category");
     setCategory(name);
-    setSubPick("");
+  };
+  const openPicker = () => {
+    hapticTick();
+    setChoice("products");
+    setStep("pick");
   };
 
   const copy = async () => {
@@ -129,26 +113,49 @@ export default function ShareCatalogDialog({
     }
   };
 
-  // Published products, searchable by name and by category in plain or Hindi words.
+  // --- Pick screen ---
+  const filterTypes = useMemo(
+    () =>
+      filterCategory && filterCategory !== PICKED_FILTER
+        ? [...new Set(published.filter((p) => p.categoryName === filterCategory).map((p) => p.subcategoryName).filter(Boolean))]
+        : [],
+    [published, filterCategory],
+  );
   const words = queryWords(query);
-  const listed = words.length
-    ? published.filter((p) =>
-        matchesWords(textWords(p.productName, p.subcategoryName, ...searchTerms(p.categoryName, p.subcategoryName)), words),
-      )
-    : published;
+  const listed = published.filter(
+    (p) =>
+      (filterCategory === PICKED_FILTER
+        ? picked.includes(p.id)
+        : !filterCategory || (p.categoryName === filterCategory && (!filterType || p.subcategoryName === filterType))) &&
+      (!words.length ||
+        matchesWords(textWords(p.productName, p.subcategoryName, ...searchTerms(p.categoryName, p.subcategoryName)), words)),
+  );
   const full = picked.length >= MAX_PICKS;
-  const pickedProducts = published.filter((p) => picked.includes(p.id));
-  const sendingProducts =
-    choice === "category"
-      ? inCategory(category)
-      : choice === "subcategory"
-        ? inCategory(category, subCategory)
-        : choice === "products"
-          ? pickedProducts
-          : published;
+  const room = MAX_PICKS - picked.length;
+  const listedUnpicked = listed.filter((p) => !picked.includes(p.id));
+  const allListedPicked = listed.length > 0 && listedUnpicked.length === 0;
+
   const togglePick = (id: string) => {
     hapticTick();
     setPicked((list) => (list.includes(id) ? list.filter((i) => i !== id) : list.length < MAX_PICKS ? [...list, id] : list));
+  };
+  const selectListed = () => {
+    hapticTick();
+    if (allListedPicked) {
+      const off = new Set(listed.map((p) => p.id));
+      setPicked((list) => list.filter((id) => !off.has(id)));
+    } else {
+      setPicked((list) => [...list, ...listedUnpicked.slice(0, MAX_PICKS - list.length).map((p) => p.id)]);
+    }
+  };
+  const pickType = (name: string) => {
+    hapticTick();
+    setFilterType(name);
+  };
+  const filterBy = (name: string) => {
+    hapticTick();
+    setFilterPick(name);
+    setFilterType("");
   };
 
   return (
@@ -162,7 +169,7 @@ export default function ShareCatalogDialog({
         aria-modal="true"
         aria-labelledby="share-catalog-title"
         tabIndex={-1}
-        className="admin-pop-in flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-lg bg-white shadow-2xl focus:outline-none sm:max-h-[86dvh] sm:max-w-[440px] sm:rounded-lg"
+        className="admin-pop-in flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-lg bg-white shadow-2xl focus:outline-none sm:max-h-[86dvh] sm:max-w-[460px] sm:rounded-lg"
       >
         {/* Sheet handle (phones) */}
         <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" aria-hidden />
@@ -183,11 +190,24 @@ export default function ShareCatalogDialog({
             <p className="truncate text-[13px] text-slate" aria-live="polite">
               {step === "pick"
                 ? full
-                  ? `That's the most for one link (${MAX_PICKS})`
-                  : `${picked.length} picked · up to ${MAX_PICKS}`
+                  ? `${MAX_PICKS} picked · the most for one link`
+                  : `${picked.length} of ${MAX_PICKS} picked`
                 : "Send your catalog link on WhatsApp"}
             </p>
           </div>
+          {step === "pick" && picked.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                hapticTick();
+                setPicked([]);
+              }}
+              onPointerDown={ripple}
+              className="relative h-11 shrink-0 overflow-hidden rounded-md px-2.5 text-[14px] font-semibold text-primary hover:bg-paper"
+            >
+              Clear
+            </button>
+          )}
           <IconButton label="Close" onClick={onClose}>
             <X className="h-5 w-5" aria-hidden />
           </IconButton>
@@ -206,140 +226,156 @@ export default function ShareCatalogDialog({
         ) : step === "main" ? (
           <div className="flex-1 overflow-y-auto px-4 pb-4 pt-2 sm:px-6">
             <SectionLabel>What do you want to send?</SectionLabel>
-            <div role="radiogroup" aria-label="What to send" className="grid grid-cols-4 gap-2">
+            <div role="radiogroup" aria-label="What to send" className="grid grid-cols-4 gap-x-2 gap-y-3">
               <OptionTile
                 cover={<Cover products={published} collage />}
                 title="Full catalog"
-                detail={String(published.length)}
+                count={published.length}
                 selected={choice === "all"}
-                onClick={() => choose("all")}
+                onClick={chooseAll}
               />
-              <OptionTile
-                cover={<Cover products={inCategory(category)} fallback={<LayoutGrid className={FALLBACK_ICON} strokeWidth={1.75} />} />}
-                title="Category"
-                detail={String(countIn(category))}
-                selected={choice === "category"}
-                onClick={() => choose("category")}
-              />
-              <OptionTile
-                cover={<Cover products={subCategory ? inCategory(category, subCategory) : []} fallback={<Tag className={FALLBACK_ICON} strokeWidth={1.75} />} />}
-                title="Type"
-                detail={subCategory ? String(countIn(category, subCategory)) : "–"}
-                selected={choice === "subcategory"}
-                onClick={() => choose("subcategory")}
-              />
-              <OptionTile
-                cover={<Cover products={pickedProducts} collage fallback={<ListChecks className={FALLBACK_ICON} strokeWidth={1.75} />} />}
-                title="Pick"
-                detail={picked.length ? `${picked.length} ›` : `Up to ${MAX_PICKS}`}
-                selected={choice === "products"}
-                onClick={() => choose("products")}
-              />
+              {categories.map((name) => (
+                <OptionTile
+                  key={name}
+                  cover={
+                    <Cover
+                      products={inCategory(name)}
+                      fallback={<CategoryIcon category={name} className={FALLBACK_ICON} strokeWidth={1.75} />}
+                    />
+                  }
+                  title={categoryLabel(name)}
+                  count={inCategory(name).length}
+                  selected={choice === "category" && category === name}
+                  onClick={() => chooseCategory(name)}
+                />
+              ))}
             </div>
 
-            {(choice === "category" || choice === "subcategory") && (
-              <div className="admin-fade-in mt-4">
-                <SectionLabel>Category</SectionLabel>
-                <Rail label="Category">
-                  {categories.map((name) => (
-                    <RailItem
-                      key={name}
-                      cover={<Cover products={inCategory(name)} fallback={<CategoryIcon category={name} className={FALLBACK_ICON} strokeWidth={1.75} />} />}
-                      label={categoryLabel(name)}
-                      count={countIn(name)}
-                      selected={name === category}
-                      onClick={() => pickCategory(name)}
-                    />
-                  ))}
-                </Rail>
-
-                {choice === "subcategory" && (
-                  <div className="admin-fade-in mt-3">
-                    <SectionLabel>Type of {categoryLabel(category).toLowerCase()}</SectionLabel>
-                    {subCategories.length ? (
-                      <Rail label="Type">
-                        {subCategories.map((name) => (
-                          <RailItem
-                            key={name}
-                            cover={<Cover products={inCategory(category, name)} fallback={<Tag className={FALLBACK_ICON} strokeWidth={1.75} />} />}
-                            label={subcategoryLabel(name)}
-                            count={countIn(category, name)}
-                            selected={name === subCategory}
-                            onClick={() => {
-                              hapticTick();
-                              setSubPick(name);
-                            }}
-                          />
-                        ))}
-                      </Rail>
-                    ) : (
-                      <p className="rounded-md bg-paper px-3 py-2.5 text-[13px] text-slate">
-                        These products don&apos;t have a type yet. Send the whole category instead.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            {/* Hand-picked products: opens the picker */}
+            <button
+              type="button"
+              onClick={openPicker}
+              onPointerDown={ripple}
+              aria-pressed={choice === "products"}
+              className={`relative mt-4 flex min-h-16 w-full items-center gap-3 overflow-hidden rounded-md border p-2 pr-3 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] ${
+                choice === "products" ? "border-primary bg-tint/60 ring-1 ring-inset ring-primary" : "border-line bg-white hover:border-slate/35"
+              }`}
+            >
+              <span className="h-12 w-12 shrink-0 overflow-hidden rounded-md ring-1 ring-inset ring-ink/[0.08]">
+                <Cover products={pickedProducts} collage fallback={<ListChecks className="h-5 w-5" strokeWidth={1.9} />} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold leading-tight text-ink">Pick products</span>
+                <span className="mt-0.5 block truncate text-[12.5px] text-slate">
+                  {picked.length ? `${items(picked.length)} picked · tap to change` : `Choose up to ${MAX_PICKS} to send together`}
+                </span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-slate" aria-hidden />
+            </button>
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="shrink-0 px-5 pb-2 pt-2 sm:px-6">
-              <label className="relative block">
-                <span className="sr-only">Search products</span>
-                <Search className={authInputIconClass} aria-hidden />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by name or category"
-                  enterKeyHint="search"
-                  autoComplete="off"
-                  className={authInputClass}
-                />
-              </label>
-            </div>
-            <ul className="flex-1 overflow-y-auto px-3 pb-2 sm:px-4">
-              {listed.map((p) => {
-                const on = picked.includes(p.id);
-                return (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={on}
-                      disabled={!on && full}
-                      onClick={() => togglePick(p.id)}
-                      onPointerDown={ripple}
-                      className={`relative flex min-h-16 w-full items-center gap-3 overflow-hidden rounded-md px-2 py-2 text-left transition-colors disabled:opacity-40 ${
-                        on ? "bg-tint/60" : "hover:bg-paper"
-                      }`}
-                    >
-                      <ProductThumb product={p} className="h-12 w-12" rounded="rounded-md" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-semibold text-ink">
-                          {p.productName || "Untitled product"}
-                        </span>
-                        <span className="block truncate text-[13px] text-slate">
-                          {[categoryLabel(p.categoryName), subcategoryLabel(p.subcategoryName)].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      <span
-                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${
-                          on ? "border-primary bg-primary text-white" : "border-line bg-white"
-                        }`}
-                        aria-hidden
-                      >
-                        {on && <Check className="admin-pop-check h-3.5 w-3.5" strokeWidth={3} />}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-              {listed.length === 0 && (
-                <li className="px-4 py-10 text-center text-sm text-slate">No products found. Try another word.</li>
+            {/* Search and filters */}
+            <div className="shrink-0 border-b border-line pb-2">
+              <div className="px-4 pt-1 sm:px-6">
+                <label className="relative block">
+                  <span className="sr-only">Search products</span>
+                  <Search className={authInputIconClass} aria-hidden />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search by name or category"
+                    enterKeyHint="search"
+                    autoComplete="off"
+                    className={authInputClass}
+                  />
+                </label>
+              </div>
+              <ChipRail label="Filter by category" className="mt-2">
+                <Chip selected={!filterCategory} onClick={() => filterBy("")}>
+                  All <ChipCount>{published.length}</ChipCount>
+                </Chip>
+                {picked.length > 0 && (
+                  <Chip selected={filterCategory === PICKED_FILTER} onClick={() => filterBy(PICKED_FILTER)}>
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+                    Picked <ChipCount>{picked.length}</ChipCount>
+                  </Chip>
+                )}
+                {categories.map((name) => (
+                  <Chip key={name} selected={filterCategory === name} onClick={() => filterBy(name)}>
+                    <span className="-ml-1.5 h-6 w-6 shrink-0 overflow-hidden rounded-full ring-1 ring-inset ring-ink/[0.08]">
+                      <Cover
+                        products={inCategory(name)}
+                        fallback={<CategoryIcon category={name} className="h-3.5 w-3.5" strokeWidth={2} />}
+                      />
+                    </span>
+                    {categoryLabel(name)} <ChipCount>{inCategory(name).length}</ChipCount>
+                  </Chip>
+                ))}
+              </ChipRail>
+              {filterTypes.length > 1 && (
+                <ChipRail label="Filter by type" className="admin-fade-in mt-1.5">
+                  <Chip small selected={!filterType} onClick={() => pickType("")}>
+                    All types
+                  </Chip>
+                  {filterTypes.map((name) => (
+                    <Chip key={name} small selected={filterType === name} onClick={() => pickType(name)}>
+                      {subcategoryLabel(name)}
+                    </Chip>
+                  ))}
+                </ChipRail>
               )}
-            </ul>
+            </div>
+
+            {/* Count and Select all */}
+            <div className="flex shrink-0 items-center gap-2 px-4 pt-1 sm:px-6">
+              <p className="min-w-0 flex-1 truncate text-[13px] text-slate" aria-live="polite">
+                {items(listed.length)}
+              </p>
+              {listed.length > 0 && (
+                <button
+                  type="button"
+                  onClick={selectListed}
+                  onPointerDown={ripple}
+                  disabled={!allListedPicked && room === 0}
+                  className="relative -mr-2 inline-flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-[13.5px] font-semibold text-primary hover:bg-paper disabled:text-slate disabled:opacity-60"
+                >
+                  <span
+                    className={`grid h-[18px] w-[18px] place-items-center rounded-sm border-2 ${
+                      allListedPicked ? "border-primary bg-primary text-white" : "border-current"
+                    }`}
+                    aria-hidden
+                  >
+                    {allListedPicked && <Check className="h-3 w-3" strokeWidth={3.5} />}
+                  </span>
+                  {allListedPicked
+                    ? "Unselect all"
+                    : room === 0
+                      ? "Limit reached"
+                      : listedUnpicked.length > room
+                        ? `Select ${room} more`
+                        : "Select all"}
+                </button>
+              )}
+            </div>
+
+            {/* Photo grid */}
+            <div className="flex-1 overflow-y-auto px-4 pb-3 pt-1 sm:px-6">
+              {listed.length ? (
+                <ul className="grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-4">
+                  {listed.map((p) => (
+                    <li key={p.id}>
+                      <PickCard product={p} on={picked.includes(p.id)} disabled={full} onToggle={() => togglePick(p.id)} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-4 py-10 text-center text-sm text-slate">
+                  {words.length ? "No products found. Try another word." : "No products here."}
+                </p>
+              )}
+            </div>
           </div>
         )}
 
@@ -348,8 +384,8 @@ export default function ShareCatalogDialog({
           <footer className="shrink-0 border-t border-line bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:px-6 sm:pb-5">
             <div className="mb-2.5 flex min-h-11 items-center gap-2.5">
               {ready && (
-                <span className="h-10 w-10 shrink-0 overflow-hidden rounded-md">
-                  <Cover products={sendingProducts} collage={choice === "all" || choice === "products"} />
+                <span className="h-10 w-10 shrink-0 overflow-hidden rounded-md ring-1 ring-inset ring-ink/[0.08]">
+                  <Cover products={sending} collage={choice !== "category"} />
                 </span>
               )}
               <span className="min-w-0 flex-1 text-[13px] leading-snug">
@@ -409,7 +445,9 @@ export default function ShareCatalogDialog({
                 ) : (
                   <Link2 className="h-[18px] w-[18px]" aria-hidden />
                 )}
-                <span className="text-[14px]" aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+                <span className="text-[14px]" aria-live="polite">
+                  {copied ? "Copied" : "Copy"}
+                </span>
               </button>
               {nativeShare && (
                 <button
@@ -506,74 +544,31 @@ function Cover({
   );
 }
 
-// The check badge on a selected photo.
-function PickedBadge() {
+// The round check on a photo: filled when selected, an empty ring when it can be.
+function CheckDot({ on, empty = false }: { on: boolean; empty?: boolean }) {
+  if (!on && !empty) return null;
   return (
-    <span className="admin-pop-check absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-white ring-2 ring-white" aria-hidden>
-      <Check className="h-3 w-3" strokeWidth={3.5} />
+    <span
+      className={`absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full ring-2 ${
+        on ? "admin-pop-check bg-primary text-white ring-white" : "bg-ink/15 ring-white/90"
+      }`}
+      aria-hidden
+    >
+      {on && <Check className="h-3 w-3" strokeWidth={3.5} />}
     </span>
   );
 }
 
-// One of the four "what to send" choices, like an app's share-sheet row: a square
-// photo, a short title and a count under it.
+// A "what to send" choice: a square photo with its product count, and the name under it.
 function OptionTile({
   cover,
   title,
-  detail,
-  selected,
-  onClick,
-}: {
-  cover: ReactNode;
-  title: string;
-  detail: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onClick}
-      onPointerDown={ripple}
-      className="relative flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-md pb-1 text-center transition-transform duration-150 active:scale-[0.97]"
-    >
-      <span
-        className={`relative aspect-square w-full overflow-hidden rounded-md transition-shadow ${
-          selected ? "ring-2 ring-primary ring-offset-2" : "ring-1 ring-inset ring-ink/[0.08]"
-        }`}
-      >
-        {cover}
-        {selected && <PickedBadge />}
-      </span>
-      <span className={`mt-1 w-full truncate text-[12.5px] leading-tight ${selected ? "font-bold text-ink" : "font-semibold text-ink"}`}>
-        {title}
-      </span>
-      <span className={`w-full truncate text-[11px] leading-none tabular-nums ${selected ? "text-primary" : "text-slate"}`}>{detail}</span>
-    </button>
-  );
-}
-
-// A row of photo choices that scrolls sideways, edge to edge, like an app's category rail.
-function Rail({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="no-scrollbar -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 pt-0.5 sm:-mx-6 sm:px-6">
-      {children}
-    </div>
-  );
-}
-
-// A category or type in a rail: its photo with the product count on it, and the name.
-function RailItem({
-  cover,
-  label,
   count,
   selected,
   onClick,
 }: {
   cover: ReactNode;
-  label: string;
+  title: string;
   count: number;
   selected: boolean;
   onClick: () => void;
@@ -583,13 +578,13 @@ function RailItem({
       type="button"
       role="radio"
       aria-checked={selected}
-      aria-label={`${label}, ${items(count)}`}
+      aria-label={`${title}, ${items(count)}`}
       onClick={onClick}
       onPointerDown={ripple}
-      className="relative flex w-[72px] shrink-0 snap-start flex-col items-center gap-1.5 overflow-hidden rounded-md pb-0.5 transition-transform duration-150 active:scale-[0.97]"
+      className="relative flex min-w-0 flex-col items-center gap-1.5 overflow-hidden rounded-md pt-0.5 text-center transition-transform duration-150 active:scale-[0.97]"
     >
       <span
-        className={`relative mt-0.5 h-16 w-16 overflow-hidden rounded-md transition-shadow ${
+        className={`relative aspect-square w-[calc(100%-4px)] overflow-hidden rounded-md transition-shadow ${
           selected ? "ring-2 ring-primary ring-offset-2" : "ring-1 ring-inset ring-ink/[0.08]"
         }`}
       >
@@ -597,11 +592,84 @@ function RailItem({
         <span className="absolute bottom-1 left-1 rounded-full bg-white/90 px-1.5 text-[10.5px] font-semibold leading-4 tabular-nums text-ink">
           {count}
         </span>
-        {selected && <PickedBadge />}
+        <CheckDot on={selected} />
       </span>
-      <span className={`w-full truncate text-center text-[12px] leading-tight ${selected ? "font-bold text-ink" : "font-medium text-slate"}`}>
-        {label}
+      <span
+        className={`line-clamp-2 w-full break-words text-[12px] leading-tight ${selected ? "font-bold text-ink" : "font-medium text-ink/80"}`}
+      >
+        {title}
       </span>
+    </button>
+  );
+}
+
+// A product in the picker: its photo with a check, and its name.
+function PickCard({ product, on, disabled, onToggle }: { product: Product; on: boolean; disabled: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      disabled={!on && disabled}
+      onClick={onToggle}
+      onPointerDown={ripple}
+      className="relative flex w-full flex-col gap-1 overflow-hidden rounded-md pt-0.5 text-left transition-[opacity,transform] duration-150 active:scale-[0.97] disabled:opacity-40"
+    >
+      <span
+        className={`relative mx-auto aspect-square w-[calc(100%-4px)] overflow-hidden rounded-md transition-shadow ${
+          on ? "ring-2 ring-primary ring-offset-2" : "ring-1 ring-inset ring-ink/[0.08]"
+        }`}
+      >
+        <Photo product={product} />
+        {on && <span className="absolute inset-0 bg-primary/10" aria-hidden />}
+        <CheckDot on={on} empty />
+      </span>
+      <span className="line-clamp-2 px-0.5 text-[12px] font-medium leading-tight text-ink">
+        {product.productName || "Untitled product"}
+      </span>
+    </button>
+  );
+}
+
+// A row of filter chips that scrolls sideways, edge to edge.
+function ChipRail({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className={`no-scrollbar flex gap-1.5 overflow-x-auto px-4 py-1 sm:px-6 ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+function ChipCount({ children }: { children: ReactNode }) {
+  return <span className="text-[11.5px] font-medium tabular-nums opacity-70">{children}</span>;
+}
+
+// A filter chip, orange when on. The tap area reaches 44px above and below the chip.
+function Chip({
+  selected,
+  small = false,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  small?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border transition-[background-color,border-color,color,transform] duration-150 after:absolute after:inset-x-0 after:-inset-y-1.5 active:scale-[0.96] ${
+        small ? "h-7 px-3 text-[12.5px]" : "h-8 px-3 text-[13px]"
+      } ${
+        selected
+          ? "border-primary bg-tint/60 font-semibold text-ink ring-1 ring-inset ring-primary"
+          : "border-line bg-white font-medium text-ink hover:border-slate/40"
+      }`}
+    >
+      {children}
     </button>
   );
 }

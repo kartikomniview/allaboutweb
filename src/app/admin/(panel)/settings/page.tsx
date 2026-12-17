@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import {
   ArrowUpRight,
   CalendarDays,
+  ChevronRight,
   CircleCheck,
   Clock,
   Mail,
@@ -16,37 +17,113 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLiveCatalogUrl, useOwnStoreDetails, useSetAdminStore } from "@/components/admin/AdminShell";
-import { Breadcrumbs, Button, Card, Skeleton, buttonClass } from "@/components/admin/ui";
+import { authFieldErrorClass, authInputClass, authInputIconClass } from "@/components/admin/AuthLayout";
+import { Breadcrumbs, Card, Skeleton, buttonClass } from "@/components/admin/ui";
 import BusinessTypePicker from "@/components/admin/BusinessTypePicker";
+import EditSheet from "@/components/admin/EditSheet";
 import StoreLogoPicker from "@/components/admin/StoreLogoPicker";
 import WhatsappNumberPanel, { WhatsappStatusBadge } from "@/components/admin/WhatsappNumberPanel";
-import { flagField } from "@/components/admin/ripple";
+import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
+import { flagField, ripple } from "@/components/admin/ripple";
 import { discardUploads } from "@/lib/adminProducts";
 import { AuthError } from "@/lib/adminAuth";
-import { getOwnStore, toStoreInput, updateOwnStore, type StoreDetails, type StoreDetailsInput } from "@/lib/adminStore";
-import { storeTypeLabel } from "@/lib/taxonomy";
+import { businessTypeImage } from "@/lib/businessImages";
+import {
+  formatWhatsapp,
+  getOwnStore,
+  toStoreInput,
+  updateOwnStore,
+  type StoreDetails,
+  type StoreDetailsInput,
+} from "@/lib/adminStore";
+import { businessTypeLabel, storeTypeLabel, type BusinessTypeId } from "@/lib/taxonomy";
 
-type Form = Omit<StoreDetailsInput, "since"> & { since: string };
-type FieldErrors = Partial<Record<"name" | "businessTypes", string>>;
+// --- The text details, each edited on its own screen ---
 
-// The fields and the Save button join this form through their `form` attribute, so the
-// form doesn't wrap the page: the WhatsApp section has a form of its own, and nested in
-// this one its "Request number" would have submitted (saved) the page as well.
-const FORM_ID = "store-settings";
+type TextKey = "name" | "tagline" | "category" | "since" | "phone" | "email" | "hours" | "address";
 
-const toForm = (s: StoreDetails): Form => ({
-  name: s.name,
-  phone: s.phone,
-  email: s.email,
-  address: s.address,
-  hours: s.hours,
-  tagline: s.tagline,
-  category: s.category,
-  since: s.since ? String(s.since) : "",
-  coverImage: s.coverImage,
-  logo: s.logo,
-  businessTypes: s.businessTypes,
-});
+type TextField = {
+  label: string;
+  icon: LucideIcon;
+  /** The row's text while empty: what tapping it does. */
+  add: string;
+  placeholder: string;
+  maxLength: number;
+  multiline?: boolean;
+  /** The phone keyboard and autofill for the input. */
+  input?: Pick<ComponentProps<"input">, "type" | "inputMode" | "autoComplete" | "autoCapitalize" | "spellCheck">;
+};
+
+const TEXT_FIELDS: Record<TextKey, TextField> = {
+  name: {
+    label: "Store name",
+    icon: Store,
+    add: "Add your store's name",
+    placeholder: "Your store's name",
+    maxLength: 40,
+    input: { autoComplete: "organization", autoCapitalize: "words" },
+  },
+  tagline: {
+    label: "Tagline",
+    icon: Quote,
+    add: "Add a tagline",
+    placeholder: "Lights & Decor",
+    maxLength: 60,
+    input: { autoCapitalize: "words" },
+  },
+  category: {
+    label: "Type of store",
+    icon: Tag,
+    add: "Add a type of store",
+    placeholder: "Home Decor Store",
+    maxLength: 60,
+    input: { autoCapitalize: "words" },
+  },
+  since: {
+    label: "Year started",
+    icon: CalendarDays,
+    add: "Add the year you started",
+    placeholder: "2012",
+    maxLength: 4,
+    input: { inputMode: "numeric" },
+  },
+  phone: {
+    label: "Phone",
+    icon: Phone,
+    add: "Add a phone number",
+    placeholder: "+91 98765 43210",
+    maxLength: 30,
+    input: { type: "tel", inputMode: "tel", autoComplete: "tel" },
+  },
+  email: {
+    label: "Email",
+    icon: Mail,
+    add: "Add an email address",
+    placeholder: "hello@yourstore.com",
+    maxLength: 120,
+    input: { type: "email", inputMode: "email", autoComplete: "email", autoCapitalize: "none", spellCheck: false },
+  },
+  hours: {
+    label: "Opening hours",
+    icon: Clock,
+    add: "Add opening hours",
+    placeholder: "Mon – Sun · 10:30 AM – 8:30 PM",
+    maxLength: 100,
+  },
+  address: {
+    label: "Address",
+    icon: MapPin,
+    add: "Add your address",
+    placeholder: "Shop 12, Main Market, MG Road, City – 560001",
+    maxLength: 300,
+    multiline: true,
+    input: { autoComplete: "street-address" },
+  },
+};
+
+const textOf = (store: StoreDetails, key: TextKey) => (key === "since" ? (store.since ? String(store.since) : "") : store[key]);
+
+type Editing = TextKey | "businessTypes" | "whatsapp" | null;
 
 /** A settings group, like a phone's Settings app: a small caps title, then a card of rows. */
 function Group({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
@@ -64,102 +141,76 @@ function Group({ id, title, aside, children }: { id: string; title: string; asid
 }
 
 /**
- * One row of a group: an icon, a small label and a borderless input; tapping anywhere
- * on the row focuses the input. Phones: the label above the input, which keeps 16px
- * text so iOS doesn't zoom in on focus. From sm up: the label on the left.
+ * One detail, read-only: an icon, a small label and the value (or, when empty, what
+ * tapping adds, in the accent colour). Tapping opens the screen that changes it.
  */
-function Field({
-  id,
+function Row({
+  icon,
   label,
-  icon: Icon,
-  required,
-  hint,
-  error,
-  multiline,
-  ...input
+  value,
+  empty,
+  muted = false,
+  multiline = false,
+  trailing,
+  onClick,
 }: {
-  id: string;
+  icon: ReactNode;
   label: string;
-  icon: LucideIcon;
-  required?: boolean;
-  hint?: ReactNode;
-  error?: string;
+  value: ReactNode;
+  /** Shown instead of an empty value. */
+  empty: string;
+  /** The value is a default, not something the owner typed. */
+  muted?: boolean;
   multiline?: boolean;
-} & Omit<ComponentProps<"input">, "id" | "className" | "form"> &
-  Pick<ComponentProps<"textarea">, "rows">) {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
-  const shared = { id, form: FORM_ID, "aria-invalid": !!error, "aria-describedby": describedBy };
-  // Above the label's tap area (its ::after covers the row), so a tap in the text still
-  // places the caret there.
-  const control =
-    "relative z-[1] block w-full min-w-0 bg-transparent p-0 text-base text-ink placeholder:text-slate/50 focus:outline-none focus-visible:outline-none! sm:text-sm";
+  trailing?: ReactNode;
+  onClick: () => void;
+}) {
   return (
-    <div
-      data-field
-      className={`group relative flex gap-3 px-3 py-2 transition-colors focus-within:bg-tint/25 sm:px-4 sm:py-1.5 ${
-        error ? "bg-red-50/60" : ""
-      }`}
+    <button
+      type="button"
+      onClick={onClick}
+      onPointerDown={ripple}
+      aria-haspopup="dialog"
+      className="relative flex min-h-[60px] w-full items-center gap-3 overflow-hidden px-3 py-2 text-left transition-colors hover:bg-paper/70 sm:px-4"
     >
-      {/* Focus: an accent bar down the left edge. */}
-      <span
-        aria-hidden
-        className={`pointer-events-none absolute inset-y-0 left-0 w-0.5 transition-opacity ${
-          error ? "bg-red-500 opacity-100" : "bg-primary opacity-0 group-focus-within:opacity-100"
-        }`}
-      />
-      <Icon
-        className={`mt-3 h-4 w-4 shrink-0 sm:mt-2 ${error ? "text-red-500" : "text-slate/60 group-focus-within:text-primary"}`}
-        aria-hidden
-      />
-      <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-start sm:gap-3">
-        <label
-          htmlFor={id}
-          className={`block text-[11px] font-medium leading-4 after:absolute after:inset-0 sm:py-1.5 sm:text-[13px] sm:leading-5 ${
-            error ? "text-red-600" : "text-slate sm:text-ink/80"
-          }`}
-        >
-          {label}
-          {required && (
-            <span className="ml-0.5 text-primary" aria-hidden>
-              *
-            </span>
-          )}
-        </label>
-        <div className="min-w-0">
-          {multiline ? (
-            <textarea
-              {...shared}
-              {...(input as ComponentProps<"textarea">)}
-              // Grows with the text where supported (Chrome, Android); scrolls elsewhere.
-              className={`${control} max-h-40 min-h-11 resize-none leading-snug [field-sizing:content] sm:min-h-0 sm:py-1.5 sm:leading-5`}
-            />
-          ) : (
-            <input {...shared} {...input} className={`${control} h-6 sm:h-8`} />
-          )}
-          {error ? (
-            <p id={`${id}-error`} className="admin-fade-in mt-0.5 text-[11px] font-medium leading-snug text-red-600 sm:mb-1 sm:text-xs">
-              {error}
-            </p>
-          ) : (
-            hint && (
-              <p id={`${id}-hint`} className="mt-0.5 text-[11px] leading-snug text-slate sm:mb-1">
-                {hint}
-              </p>
-            )
-          )}
-        </div>
-      </div>
-    </div>
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[12px] leading-4 text-slate">{label}</span>
+        {value ? (
+          <span
+            className={`mt-0.5 block text-[15px] leading-snug ${multiline ? "line-clamp-2" : "truncate"} ${
+              muted ? "text-slate" : "font-medium text-ink"
+            }`}
+          >
+            {value}
+          </span>
+        ) : (
+          <span className="mt-0.5 block truncate text-[15px] font-medium leading-snug text-primary">{empty}</span>
+        )}
+      </span>
+      {trailing}
+      <ChevronRight className="h-4 w-4 shrink-0 text-slate/70" aria-hidden />
+    </button>
   );
 }
 
-// The store's public details: logo, name, WhatsApp number, what it sells and contact details.
+function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-paper text-slate" aria-hidden>
+      <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
+    </span>
+  );
+}
+
+// The store's public details: logo, name, WhatsApp number, what it sells and contact
+// details. Everything shows read-only; tapping a detail opens a screen to change it, and
+// each change is saved on its own.
 export default function StoreSettingsPage() {
   const liveUrl = useLiveCatalogUrl();
   const setAdminStore = useSetAdminStore();
   const [store, setLocalStore] = useState<StoreDetails | null>(null);
-  // Loaded fresh here (it's an edit form); every version also goes to the panel,
-  // so the dashboard shows it without loading it again.
+  // Loaded fresh here; every version also goes to the panel, so the dashboard shows it
+  // without loading it again.
   const [, setPanelStore] = useOwnStoreDetails();
   const setStore: typeof setLocalStore = useCallback(
     (next) => {
@@ -168,95 +219,72 @@ export default function StoreSettingsPage() {
     },
     [setPanelStore],
   );
-  const [form, setForm] = useState<Form | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     getOwnStore()
-      .then((s) => {
-        setStore(s);
-        setForm(toForm(s));
-      })
+      .then(setStore)
       .catch((err) => setLoadError(err instanceof Error ? err.message : "Couldn't load your store."));
   }, [setStore]);
 
   // The "Saved" note goes away by itself.
   useEffect(() => {
-    if (message?.kind !== "ok") return;
-    const t = setTimeout(() => setMessage(null), 3000);
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2500);
     return () => clearTimeout(t);
-  }, [message]);
+  }, [toast]);
 
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => {
-    setForm((f) => (f ? { ...f, [key]: value } : f));
-    if (key in errors) setErrors((e) => ({ ...e, [key]: undefined }));
-    if (message?.kind === "error") setMessage(null);
-  };
-  const dirty = !!store && !!form && JSON.stringify(form) !== JSON.stringify(toForm(store));
+  // Saves one change on top of the store as it is. Throws a message for the sheet to show.
+  async function save(change: Partial<StoreDetailsInput>) {
+    if (!store) return;
+    try {
+      const saved = await updateOwnStore({ ...toStoreInput(store), ...change });
+      setStore(saved);
+      setAdminStore({ slug: saved.slug, name: saved.name, businessTypes: saved.businessTypes });
+      setToast("Saved. Your catalog is updated.");
+    } catch (err) {
+      throw new Error(err instanceof AuthError ? err.message : "Couldn't save. Please try again.");
+    }
+  }
 
-  // A new logo (or none) is saved straight away, on its own: the other fields' unsaved
-  // edits stay in the form, unsaved. If saving fails, the uploaded file is deleted again.
+  // A new logo (or none) is saved straight away. If saving fails, the uploaded file is deleted again.
   async function saveLogo(url: string) {
     if (!store) return;
     try {
-      const saved = await updateOwnStore({ ...toStoreInput(store), logo: url });
-      setStore(saved);
-      setForm((f) => (f ? { ...f, logo: saved.logo } : f));
+      await save({ logo: url });
     } catch (err) {
       if (url) discardUploads([url]).catch(() => {});
-      throw err instanceof AuthError ? err : new Error("Couldn't save the logo. Please try again.");
+      throw err;
     }
   }
 
-  function discardChanges() {
-    if (!store || !form) return;
-    setForm(toForm(store));
-    setErrors({});
-    setMessage(null);
-  }
-
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!form || !dirty) return;
-
-    const next: FieldErrors = {};
-    if (form.name.trim().length < 3) next.name = "Use at least 3 characters.";
-    if (!form.businessTypes.length) next.businessTypes = "Choose at least one.";
-    setErrors(next);
-    if (next.name) return flagField(document.getElementById("store-name"));
-    if (next.businessTypes) return flagField(document.querySelector<HTMLElement>("#business-types button"));
-
-    setSaving(true);
-    setMessage(null);
-    try {
-      const saved = await updateOwnStore({ ...form, since: form.since.trim() ? Number(form.since) : null });
-      setStore(saved);
-      setForm(toForm(saved));
-      setAdminStore({ slug: saved.slug, name: saved.name, businessTypes: saved.businessTypes });
-      setMessage({ kind: "ok", text: "Saved. Your catalog is updated." });
-    } catch (err) {
-      setMessage({ kind: "error", text: err instanceof AuthError ? err.message : "Couldn't save. Please try again." });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // Phones and tablets: the bar is pinned above the bottom tabs, and only shows while there's
-  // something to save or say. Desktop: it sits at the end of the page.
-  const showBar = dirty || saving || !!message;
+  const textRow = (key: TextKey, opts: { value?: string; muted?: boolean } = {}) => {
+    if (!store) return null;
+    const field = TEXT_FIELDS[key];
+    return (
+      <Row
+        icon={<RowIcon icon={field.icon} />}
+        label={field.label}
+        value={opts.value ?? textOf(store, key)}
+        muted={opts.muted}
+        empty={field.add}
+        multiline={field.multiline}
+        onClick={() => setEditing(key)}
+      />
+    );
+  };
 
   return (
-    <div className={`mx-auto flex w-full max-w-2xl flex-col gap-4 sm:gap-5 ${showBar ? "pb-24 lg:pb-0" : ""}`}>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 sm:gap-5">
       <header className="admin-fade-in flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="mb-1 hidden sm:block">
             <Breadcrumbs items={[{ label: "Dashboard", href: "/admin/dashboard" }, { label: "Store settings" }]} />
           </div>
           <h1 className="truncate text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-xl">Store settings</h1>
-          <p className="mt-0.5 text-xs text-slate sm:text-[13px]">What customers see on your store.</p>
+          <p className="mt-0.5 text-xs text-slate sm:text-[13px]">What customers see on your store. Tap a detail to change it.</p>
         </div>
         <a href={liveUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "touch", "px-3!")}>
           View store
@@ -269,15 +297,15 @@ export default function StoreSettingsPage() {
           <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
           {loadError}
         </Card>
-      ) : !form || !store ? (
+      ) : !store ? (
         <>
-          {[3, 1, 4].map((rows, i) => (
+          {[4, 1, 1, 4].map((rows, i) => (
             <div key={i} aria-hidden>
               <Skeleton className="mb-2 ml-1 h-3 w-20" />
               <Card className="divide-y divide-line overflow-hidden">
                 {Array.from({ length: rows }, (_, r) => (
-                  <div key={r} className="flex gap-3 px-3 py-2.5 sm:px-4">
-                    <Skeleton className="mt-1 h-4 w-4" />
+                  <div key={r} className="flex items-center gap-3 px-3 py-3 sm:px-4">
+                    <Skeleton className="h-9 w-9" />
                     <div className="flex flex-1 flex-col gap-1.5">
                       <Skeleton className="h-3 w-20" />
                       <Skeleton className="h-4 w-3/5" />
@@ -290,182 +318,271 @@ export default function StoreSettingsPage() {
         </>
       ) : (
         <>
-          {/* Holds no fields itself; see FORM_ID. */}
-          <form id={FORM_ID} onSubmit={handleSubmit} noValidate hidden />
-
           <Group id="group-store" title="Store">
-            <StoreLogoPicker
-              layout="dashboard"
-              logo={form.logo}
-              storeName={form.name || store.name}
-              onChange={saveLogo}
-            />
-            <Field
-              id="store-name"
-              label="Store name"
-              icon={Store}
-              required
-              error={errors.name}
-              hint={
-                <>
-                  Your link stays <span className="font-medium text-ink">{store.slug}.catalog24.in</span>
-                </>
-              }
-              value={form.name}
-              onChange={(e) => set("name", e.target.value)}
-              maxLength={40}
-              placeholder="Your store's name"
-              autoComplete="organization"
-              autoCapitalize="words"
-              enterKeyHint="next"
-            />
-            <Field
-              id="store-tagline"
-              label="Tagline"
-              icon={Quote}
-              value={form.tagline}
-              onChange={(e) => set("tagline", e.target.value)}
-              maxLength={60}
-              placeholder="Lights & Decor"
-              autoCapitalize="words"
-              enterKeyHint="next"
-            />
-            <Field
-              id="store-category"
-              label="Type of store"
-              icon={Tag}
-              value={form.category}
-              onChange={(e) => set("category", e.target.value)}
-              maxLength={60}
-              // Empty: customers see one made from "What you sell" (shown here as it updates).
-              placeholder={storeTypeLabel("", form.businessTypes) || "Home Decor Store"}
-              hint={form.category.trim() ? "Shown on your store page and in link previews." : "Leave empty to use what you sell."}
-              autoCapitalize="words"
-              enterKeyHint="next"
-            />
-            <Field
-              id="store-since"
-              label="Year started"
-              icon={CalendarDays}
-              inputMode="numeric"
-              value={form.since}
-              onChange={(e) => set("since", e.target.value.replace(/\D/g, "").slice(0, 4))}
-              placeholder="2012"
-              enterKeyHint="next"
-            />
+            <StoreLogoPicker layout="dashboard" logo={store.logo} storeName={store.name} onChange={saveLogo} />
+            {textRow("name")}
+            {textRow("tagline")}
+            {/* Empty: customers see one made from "What you sell". */}
+            {store.category.trim()
+              ? textRow("category")
+              : textRow("category", { value: storeTypeLabel("", store.businessTypes), muted: true })}
+            {textRow("since")}
           </Group>
 
-          {/* Requested and approved on its own, not saved with the form */}
-          <Group id="group-whatsapp" title="WhatsApp number" aside={<WhatsappStatusBadge store={store} />}>
-            <WhatsappNumberPanel
-              store={store}
-              onUpdated={(saved) =>
-                // Keep the form's unsaved edits; only the WhatsApp fields change.
-                setStore((s) => (s ? { ...s, whatsapp: saved.whatsapp, whatsappRequest: saved.whatsappRequest } : saved))
+          <Group id="group-whatsapp" title="WhatsApp number">
+            <Row
+              icon={
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-emerald-50 text-whatsapp" aria-hidden>
+                  <WhatsAppIcon className="h-[18px] w-[18px]" />
+                </span>
               }
+              label="Customers' enquiries go to"
+              value={<span className="tabular-nums">{formatWhatsapp(store.whatsapp)}</span>}
+              empty="Add your WhatsApp number"
+              trailing={<WhatsappStatusBadge store={store} />}
+              onClick={() => setEditing("whatsapp")}
             />
           </Group>
 
           <Group id="group-sell" title="What you sell">
-            <div id="business-types" data-field className="p-3 sm:p-4">
-              <BusinessTypePicker
-                compact
-                className="grid-cols-3 sm:grid-cols-5 md:grid-cols-6"
-                value={form.businessTypes}
-                onChange={(next) => set("businessTypes", next)}
-                labelledBy="group-sell"
-              />
-              {errors.businessTypes && (
-                <p className="admin-fade-in mt-2 text-xs font-medium text-red-600">{errors.businessTypes}</p>
-              )}
-            </div>
+            <Row
+              icon={<BusinessThumb type={store.businessTypes[0]} />}
+              label="Your store sells"
+              value={store.businessTypes[0] ? businessTypeLabel(store.businessTypes[0]) : ""}
+              empty="Choose what you sell"
+              onClick={() => setEditing("businessTypes")}
+            />
           </Group>
 
           <Group id="group-contact" title="Contact" aside={<span className="text-[11px] font-medium text-slate">Optional</span>}>
-            <Field
-              id="store-phone"
-              label="Phone"
-              icon={Phone}
-              type="tel"
-              inputMode="tel"
-              value={form.phone}
-              onChange={(e) => set("phone", e.target.value)}
-              maxLength={30}
-              placeholder="+91 98765 43210"
-              autoComplete="tel"
-              enterKeyHint="next"
-            />
-            <Field
-              id="store-email"
-              label="Email"
-              icon={Mail}
-              type="email"
-              inputMode="email"
-              value={form.email}
-              onChange={(e) => set("email", e.target.value)}
-              maxLength={120}
-              placeholder="hello@yourstore.com"
-              autoComplete="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="next"
-            />
-            <Field
-              id="store-hours"
-              label="Opening hours"
-              icon={Clock}
-              value={form.hours}
-              onChange={(e) => set("hours", e.target.value)}
-              maxLength={100}
-              placeholder="Mon – Sun · 10:30 AM – 8:30 PM"
-              enterKeyHint="next"
-            />
-            <Field
-              id="store-address"
-              label="Address"
-              icon={MapPin}
-              multiline
-              rows={2}
-              value={form.address}
-              onChange={(e) => set("address", e.target.value)}
-              maxLength={300}
-              placeholder="Shop 12, Main Market, MG Road, City – 560001"
-              autoComplete="street-address"
-            />
+            {textRow("phone")}
+            {textRow("email")}
+            {textRow("hours")}
+            {textRow("address")}
           </Group>
 
-          {/* Save bar */}
-          <div
-            className={`${showBar ? "admin-pop-in flex" : "hidden lg:flex"} fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex-col gap-2 border-t border-line bg-white/95 px-3 py-2 backdrop-blur sm:px-4 lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none`}
-          >
-            {message && (
-              <p
-                role={message.kind === "error" ? "alert" : "status"}
-                className={`flex items-start gap-2 rounded-md px-3 py-2 text-xs font-medium ring-1 ring-inset ${
-                  message.kind === "ok" ? "bg-emerald-50 text-emerald-800 ring-emerald-600/15" : "bg-red-50 text-red-700 ring-red-600/15"
-                }`}
-              >
-                {message.kind === "ok" ? (
-                  <CircleCheck className="admin-pop-check h-4 w-4 shrink-0" aria-hidden />
-                ) : (
-                  <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
-                )}
-                {message.text}
-              </p>
-            )}
-            {(dirty || saving) && (
-              <div className="flex gap-2 lg:justify-end">
-                <Button size="touch" onClick={discardChanges} disabled={saving} className="flex-1 lg:flex-none">
-                  Discard
-                </Button>
-                <Button size="touch" type="submit" form={FORM_ID} variant="primary" loading={saving} className="flex-[2] lg:flex-none">
-                  {saving ? "Saving…" : "Save changes"}
-                </Button>
+          {editing === "whatsapp" ? (
+            <EditSheet title="WhatsApp number" subtitle={<WhatsappStatusBadge store={store} />} onClose={() => setEditing(null)}>
+              <div className="-mx-3 sm:-mx-4">
+                <WhatsappNumberPanel
+                  store={store}
+                  onUpdated={(saved) =>
+                    setStore((s) => (s ? { ...s, whatsapp: saved.whatsapp, whatsappRequest: saved.whatsappRequest } : saved))
+                  }
+                />
               </div>
-            )}
-          </div>
+            </EditSheet>
+          ) : editing === "businessTypes" ? (
+            <BusinessTypesSheet store={store} onSave={save} onClose={() => setEditing(null)} />
+          ) : (
+            editing && <TextSheet field={editing} store={store} onSave={save} onClose={() => setEditing(null)} />
+          )}
         </>
       )}
+
+      {toast && (
+        <p
+          role="status"
+          className="admin-pop-in fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[120] mx-auto flex max-w-sm items-center gap-2 rounded-md bg-ink px-3.5 py-3 text-[13px] font-medium text-white shadow-lg lg:bottom-6"
+        >
+          <CircleCheck className="admin-pop-check h-4 w-4 shrink-0 text-emerald-400" aria-hidden />
+          {toast}
+        </p>
+      )}
     </div>
+  );
+}
+
+// A photo of what the store sells, in place of a row icon.
+function BusinessThumb({ type }: { type?: BusinessTypeId }) {
+  if (!type) return <RowIcon icon={Store} />;
+  return (
+    <span className="h-11 w-11 shrink-0 overflow-hidden rounded-md bg-paper ring-1 ring-inset ring-ink/[0.08]" aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={businessTypeImage(type)} alt="" loading="lazy" className="h-full w-full object-cover" />
+    </span>
+  );
+}
+
+// Changes one text detail.
+function TextSheet({
+  field: key,
+  store,
+  onSave,
+  onClose,
+}: {
+  field: TextKey;
+  store: StoreDetails;
+  onSave: (change: Partial<StoreDetailsInput>) => Promise<void>;
+  onClose: () => void;
+}) {
+  const field = TEXT_FIELDS[key];
+  const Icon = field.icon;
+  const initial = textOf(store, key);
+  const [value, setValue] = useState(initial);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const id = `edit-${key}`;
+
+  const hint =
+    key === "name" ? (
+      <>
+        Your link stays <span className="font-medium text-ink">{store.slug}.catalog24.in</span>
+      </>
+    ) : key === "category" ? (
+      value.trim() ? (
+        "Shown on your store page and in link previews."
+      ) : (
+        <>
+          Leave empty to use what you sell: <span className="font-medium text-ink">{storeTypeLabel("", store.businessTypes)}</span>
+        </>
+      )
+    ) : key === "since" ? (
+      "Shown as “Since 2012” on your store page."
+    ) : null;
+
+  async function submit() {
+    const text = value.trim();
+    if (key === "name" && text.length < 3) {
+      setFieldError("Use at least 3 characters.");
+      return flagField(document.getElementById(id));
+    }
+    if (key === "since" && text && (text.length !== 4 || Number(text) > new Date().getFullYear())) {
+      setFieldError("Enter a year, e.g. 2012.");
+      return flagField(document.getElementById(id));
+    }
+    if (text === initial.trim()) return onClose();
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(key === "since" ? { since: text ? Number(text) : null } : { [key]: text });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save. Please try again.");
+      setSaving(false);
+    }
+  }
+
+  const shared = {
+    id,
+    value,
+    maxLength: field.maxLength,
+    placeholder: key === "category" ? storeTypeLabel("", store.businessTypes) || field.placeholder : field.placeholder,
+    autoFocus: true,
+    "aria-invalid": !!fieldError,
+    "aria-describedby": fieldError ? `${id}-error` : hint ? `${id}-hint` : undefined,
+  };
+  const onText = (next: string) => {
+    setValue(key === "since" ? next.replace(/\D/g, "").slice(0, 4) : next);
+    setFieldError(null);
+    setError(null);
+  };
+
+  return (
+    <EditSheet
+      title={initial ? `Edit ${field.label.toLowerCase()}` : field.add}
+      onClose={onClose}
+      onSubmit={submit}
+      saving={saving}
+      error={error}
+    >
+      <div data-field className="pt-2">
+        <label htmlFor={id} className="sr-only">
+          {field.label}
+        </label>
+        <div className="relative">
+          <Icon className={`${authInputIconClass} ${field.multiline ? "top-[1.5rem]!" : ""}`} aria-hidden />
+          {field.multiline ? (
+            <textarea
+              {...shared}
+              rows={3}
+              onChange={(e) => onText(e.target.value)}
+              autoComplete={field.input?.autoComplete}
+              className={`${authInputClass} h-auto! min-h-28 resize-none py-3 leading-snug`}
+            />
+          ) : (
+            <input
+              {...shared}
+              {...field.input}
+              enterKeyHint="done"
+              onChange={(e) => onText(e.target.value)}
+              className={authInputClass}
+            />
+          )}
+        </div>
+        {fieldError ? (
+          <p id={`${id}-error`} className={authFieldErrorClass}>
+            {fieldError}
+          </p>
+        ) : (
+          hint && (
+            <p id={`${id}-hint`} className="mt-1.5 text-[13px] leading-snug text-slate">
+              {hint}
+            </p>
+          )
+        )}
+      </div>
+    </EditSheet>
+  );
+}
+
+// Changes what the store sells: the picture cards from registration.
+function BusinessTypesSheet({
+  store,
+  onSave,
+  onClose,
+}: {
+  store: StoreDetails;
+  onSave: (change: Partial<StoreDetailsInput>) => Promise<void>;
+  onClose: () => void;
+}) {
+  // One kind of shop. Stores saved with several (before this was single) start on the first.
+  const [types, setTypes] = useState<BusinessTypeId[]>(store.businessTypes.slice(0, 1));
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function submit() {
+    if (!types.length) {
+      setFieldError("Choose what your store sells.");
+      return flagField(document.querySelector<HTMLElement>("#edit-business-types button"));
+    }
+    if (types.join() === store.businessTypes.join()) return onClose();
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave({ businessTypes: types });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save. Please try again.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <EditSheet
+      title="What you sell"
+      subtitle="Choose the one that fits your store best."
+      onClose={onClose}
+      onSubmit={submit}
+      saving={saving}
+      error={error}
+    >
+      <div id="edit-business-types" data-field className="pt-2">
+        <BusinessTypePicker
+          single
+          compact
+          className="grid-cols-3"
+          value={types}
+          onChange={(next) => {
+            setTypes(next);
+            setFieldError(null);
+          }}
+          labelledBy="edit-sheet-title"
+        />
+        {fieldError && <p className={authFieldErrorClass}>{fieldError}</p>}
+      </div>
+    </EditSheet>
   );
 }

@@ -649,7 +649,7 @@ export default function AllStoresPage() {
         </Button>
       </header>
 
-      <div className="sticky top-14 z-20 -mx-3 flex flex-col gap-2.5 bg-paper/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4 lg:top-0 lg:-mx-5 lg:px-5">
+      <div className="sticky top-12 z-20 -mx-3 flex flex-col gap-2.5 bg-paper/95 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4 lg:top-0 lg:-mx-5 lg:px-5">
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search stores</span>

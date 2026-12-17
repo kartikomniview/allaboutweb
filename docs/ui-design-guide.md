@@ -132,10 +132,11 @@ Phone (< 640px)                      Desktop (sm+)
 
 ### Panel pages (dashboard, products, settings): the target for the redesign
 
-- **Phones and tablets:** a white page with a sticky top bar (title, plus a back arrow or menu) and content in full-width sections divided by `border-line`.
-- **Bottom tabs (below `lg`):** `MobileTabBar` in [`AdminShell.tsx`](../src/components/admin/AdminShell.tsx) is fixed at the bottom: Home, Products, a raised **Add** button in the middle (Add product), Settings, and Stores for super admins. The shell pads the page bottom so content clears it. Don't add another pinned bar for "Add product". Anything else fixed to the bottom (toasts, a page's own pinned "Save changes") sits above it: `bottom-[calc(5rem+env(safe-area-inset-bottom))]`. Full-screen flows (`FOCUS_ROUTES`) have no tabs.
+- **Phones and tablets:** a slim 48px app bar (`h-12`: the store's logo, the page title over the store name, Install, and an avatar that opens the account sheet with View live catalog, Install app and Log out). Content sits in full-width sections divided by `border-line`. A page's own sticky bar sits under it at `top-12` (`lg:top-0`).
+- **Bottom tabs (below `lg`):** `MobileTabBar` in [`AdminShell.tsx`](../src/components/admin/AdminShell.tsx) is fixed at the bottom (56px): Home, Products, a raised **Add** button in the middle (Add product), Store, and Stores for super admins. The active tab's icon sits in a tinted pill. The shell pads the page bottom so content clears it. Don't add another pinned bar for "Add product". Anything else fixed to the bottom (toasts, a page's own pinned "Save changes") sits above it: `bottom-[calc(5rem+env(safe-area-inset-bottom))]`. Full-screen flows (`FOCUS_ROUTES`) have no tabs.
 - **Desktop:** the existing side navigation, with content in white `rounded-lg border border-line` cards on `bg-paper`.
 - **Lists:** rows with a 44px or taller hit area, a thumbnail on the left, text in the middle, and an action or chevron on the right.
+- **Details are read-only first.** Show saved details as rows (icon, small label, value, chevron); an empty one says what tapping adds ("Add a tagline", in the accent colour). Tapping a row opens [`EditSheet`](../src/components/admin/EditSheet.tsx) (a bottom sheet on phones, a centred card on desktop) that changes that one thing and saves it on its own; then a short "Saved" toast. No page-wide "Save changes" bar. Store settings is the reference.
 
 ## Components
 

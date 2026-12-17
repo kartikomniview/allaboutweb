@@ -14,11 +14,12 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { ArrowUpRight, BookOpen, Building2, Download, LayoutDashboard, LogOut, Menu, Plus, Store, TriangleAlert, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, Building2, ChevronRight, Download, LayoutDashboard, LogOut, Plus, Store, TriangleAlert } from "lucide-react";
 import { checkSession, logout, sessionCredentials, type AdminStore, type AdminUser } from "@/lib/adminAuth";
 import { listProducts, type Product } from "@/lib/adminProducts";
 import { getOwnStore, hasWhatsapp, type StoreDetails } from "@/lib/adminStore";
 import { storeUrlFor } from "@/lib/catalogDomain";
+import { useOverlay } from "./ecatalog/useOverlay";
 import { InstallAppPopup, useInstallApp } from "./InstallApp";
 import LogoLoader from "./LogoLoader";
 import { ripple } from "./ripple";
@@ -206,7 +207,7 @@ function MobileTabBar({ user, pathname }: { user: AdminUser; pathname: string })
     { href: "/admin/dashboard", label: "Home", icon: LayoutDashboard },
     { href: "/admin/ecatalog", label: "Products", icon: BookOpen },
     { href: "/admin/ecatalog/new", label: "Add", icon: Plus, main: true },
-    { href: "/admin/settings", label: "Settings", icon: Store },
+    { href: "/admin/settings", label: "Store", icon: Store },
     ...(user.isSuperAdmin ? [{ href: "/admin/stores", label: "Stores", icon: Building2 }] : []),
   ];
   return (
@@ -214,7 +215,7 @@ function MobileTabBar({ user, pathname }: { user: AdminUser; pathname: string })
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto flex h-16 max-w-xl items-stretch">
+      <ul className="mx-auto flex h-14 max-w-xl items-stretch">
         {tabs.map(({ href, label, icon: Icon, main }) => {
           const active = !main && pathname.startsWith(href);
           return (
@@ -223,24 +224,125 @@ function MobileTabBar({ user, pathname }: { user: AdminUser; pathname: string })
                 href={href}
                 onPointerDown={ripple}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex h-full flex-col items-center justify-center gap-1 overflow-hidden text-[11px] transition-colors ${
-                  active ? "font-semibold text-primary" : "font-medium text-slate hover:text-ink"
+                aria-label={main ? "Add product" : undefined}
+                className={`relative flex h-full flex-col items-center justify-center gap-0.5 overflow-hidden text-[10.5px] leading-none transition-colors ${
+                  active ? "font-semibold text-ink" : "font-medium text-slate hover:text-ink"
                 }`}
               >
                 {main ? (
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-button text-white shadow-[0_4px_12px_-4px_rgba(20,62,59,0.6)]">
-                    <Icon className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-button text-white shadow-[0_4px_12px_-4px_rgba(20,62,59,0.6)] transition-transform active:scale-95">
+                    <Icon className="h-5 w-5" strokeWidth={2.4} aria-hidden />
                   </span>
                 ) : (
-                  <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                  <>
+                    <span
+                      className={`grid h-7 w-12 place-items-center rounded-full transition-colors ${active ? "bg-tint text-primary" : ""}`}
+                    >
+                      <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                    </span>
+                    <span>{label}</span>
+                  </>
                 )}
-                <span className={main ? "font-semibold text-ink" : ""}>{label}</span>
               </Link>
             </li>
           );
         })}
       </ul>
     </nav>
+  );
+}
+
+// The store's logo, or its initial on the brand colour.
+function StoreAvatar({ name, logo, className = "h-8 w-8 text-sm" }: { name: string; logo?: string; className?: string }) {
+  if (logo) {
+    return (
+      <span className={`block shrink-0 overflow-hidden rounded-md bg-white ring-1 ring-inset ring-ink/[0.08] ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logo} alt="" className="h-full w-full object-contain" />
+      </span>
+    );
+  }
+  return <BrandMark letter={name.charAt(0) || "C"} className={`rounded-md! ${className}`} />;
+}
+
+// Phones and tablets: the account sheet, opened from the avatar in the top bar. It holds
+// what the desktop sidebar and header show around the pages: the live catalog, the
+// signed-in email, Install app and Log out.
+function AccountSheet({
+  user,
+  logo,
+  canInstall,
+  onInstall,
+  onLogout,
+  loggingOut,
+  onClose,
+}: {
+  user: AdminUser;
+  logo?: string;
+  canInstall: boolean;
+  onInstall: () => void;
+  onLogout: () => void;
+  loggingOut: boolean;
+  onClose: () => void;
+}) {
+  const panelRef = useOverlay<HTMLDivElement>(onClose, loggingOut);
+  const liveUrl = storeUrlFor(user.store.slug, window.location);
+  const row =
+    "relative flex min-h-12 w-full items-center gap-3 overflow-hidden px-4 text-left text-[15px] font-medium text-ink transition-colors hover:bg-paper";
+  return (
+    <div
+      className="admin-fade-in fixed inset-0 z-50 flex items-end bg-ink/40 lg:hidden"
+      onClick={(e) => e.target === e.currentTarget && !loggingOut && onClose()}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Account"
+        tabIndex={-1}
+        className="admin-pop-in w-full overflow-hidden rounded-t-lg bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl focus:outline-none"
+      >
+        <span className="mx-auto mt-2 block h-1 w-10 rounded-full bg-line" aria-hidden />
+        <div className="flex items-center gap-3 px-4 pb-3 pt-3">
+          <StoreAvatar name={user.store.name} logo={logo} className="h-12 w-12 text-lg" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[16px] font-bold tracking-[-0.01em] text-ink">{user.store.name}</p>
+            <p className="truncate text-[13px] text-slate">{user.email}</p>
+          </div>
+        </div>
+        <div className="border-t border-line py-1">
+          <a href={liveUrl} target="_blank" rel="noopener noreferrer" onPointerDown={ripple} className={row}>
+            <ArrowUpRight className="h-5 w-5 text-slate" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block leading-tight">View live catalog</span>
+              <span className="block truncate text-[12px] font-normal text-slate">{liveUrl.replace(/^https?:\/\//, "")}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 text-slate" aria-hidden />
+          </a>
+          {canInstall && (
+            <button
+              type="button"
+              onPointerDown={ripple}
+              onClick={() => {
+                onClose();
+                onInstall();
+              }}
+              className={row}
+            >
+              <Download className="h-5 w-5 text-slate" aria-hidden />
+              <span className="flex-1">Install app</span>
+              <ChevronRight className="h-4 w-4 text-slate" aria-hidden />
+            </button>
+          )}
+        </div>
+        <div className="border-t border-line pt-1">
+          <button type="button" onPointerDown={ripple} onClick={onLogout} disabled={loggingOut} className={`${row} text-red-600! disabled:opacity-60`}>
+            <LogOut className="h-5 w-5" aria-hidden />
+            {loggingOut ? "Logging out…" : "Log out"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -254,7 +356,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   // Installing the admin as an app: the top bar's Install button and the popup.
   const install = useInstallApp();
   const [installOpen, setInstallOpen] = useState(false);
@@ -287,13 +389,6 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     scrollAreaRef.current?.scrollTo({ top: 0 });
   }, [pathname]);
-
-  useEffect(() => {
-    if (!mobileNavOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && setMobileNavOpen(false);
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileNavOpen]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -381,60 +476,52 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         <SidebarContent {...sidebarProps} />
       </aside>
 
-      {/* Mobile sidebar drawer */}
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="admin-fade-in absolute inset-0 bg-ink/40" onClick={() => setMobileNavOpen(false)} />
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu"
-            className="admin-slide-in absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl"
-          >
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
-              <Brand storeName={storeName} />
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen(false)}
-                aria-label="Close menu"
-                className="grid h-9 w-9 place-items-center rounded-md text-slate hover:bg-ink/[0.05] hover:text-ink"
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <SidebarContent {...sidebarProps} onNavigate={() => setMobileNavOpen(false)} />
-          </aside>
-        </div>
-      )}
-
       {/* Desktop: exactly the window's height, with the top bar fixed and only the
           content below it scrolling (so the scrollbar starts under the top bar).
           Phones and tablets: the page scrolls, under the sticky top bar. */}
       <div className="flex flex-1 flex-col lg:h-dvh lg:flex-none lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-white/90 px-3 backdrop-blur sm:px-4 lg:h-16 lg:px-5">
-          <div className="flex min-w-0 items-center gap-2">
+        {/* Phones and tablets: a slim app bar (store logo, page title, account). Desktop:
+            the page title, Install app and Log out. */}
+        <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-white/90 pl-3 pr-1.5 backdrop-blur sm:pl-4 sm:pr-2.5 lg:h-16 lg:px-5">
+          <Link href="/admin/dashboard" className="flex min-w-0 items-center gap-2.5 lg:hidden">
+            <StoreAvatar name={storeName} logo={storeDetails?.logo} />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[16px] font-bold tracking-[-0.015em] text-ink">{pageTitle ?? storeName}</span>
+              {pageTitle && <span className="block truncate text-[11.5px] font-medium text-slate">{storeName}</span>}
+            </span>
+          </Link>
+          {pageTitle && <h2 className="hidden truncate text-[15px] font-semibold text-ink lg:block">{pageTitle}</h2>}
+          <div className="flex shrink-0 items-center gap-0.5 lg:gap-2">
+            {install.available && (
+              <>
+                <button
+                  type="button"
+                  onClick={startInstall}
+                  onPointerDown={ripple}
+                  aria-label="Install app"
+                  className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-full text-ink hover:bg-ink/[0.05] lg:hidden"
+                >
+                  <Download className="h-5 w-5" aria-hidden />
+                </button>
+                <Button variant="share" size="sm" onClick={startInstall} className="hidden lg:inline-flex">
+                  <Download className="h-4 w-4" aria-hidden />
+                  Install app
+                </Button>
+              </>
+            )}
             <button
               type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open menu"
-              className="grid h-9 w-9 place-items-center rounded-md text-ink hover:bg-ink/[0.05] lg:hidden"
+              onClick={() => setAccountOpen(true)}
+              onPointerDown={ripple}
+              aria-label="Account and log out"
+              aria-haspopup="dialog"
+              className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-full lg:hidden"
             >
-              <Menu className="h-5 w-5" aria-hidden />
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-[13px] font-semibold uppercase text-white">
+                {user.email.charAt(0)}
+              </span>
             </button>
-            <div className="min-w-0 lg:hidden">
-              <Brand storeName={storeName} />
-            </div>
-            {pageTitle && <h2 className="hidden truncate text-[15px] font-semibold text-ink lg:block">{pageTitle}</h2>}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {install.available && (
-              <Button variant="share" size="sm" onClick={startInstall} aria-label="Install app">
-                <Download className="h-4 w-4" aria-hidden />
-                {/* Phones: just the icon. */}
-                <span className="hidden sm:inline">Install app</span>
-              </Button>
-            )}
-            <Button variant="danger-soft" size="sm" onClick={handleLogout} loading={loggingOut}>
+            <Button variant="danger-soft" size="sm" onClick={handleLogout} loading={loggingOut} className="hidden lg:inline-flex">
               {!loggingOut && <LogOut className="h-4 w-4" aria-hidden />}
               {loggingOut ? "Logging out…" : "Log out"}
             </Button>
@@ -448,18 +535,29 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           data-admin-scroll
           className="flex-1 lg:overflow-x-hidden lg:overflow-y-auto lg:[scrollbar-gutter:stable]"
         >
-          <div className="w-full px-3 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 sm:px-4 sm:pt-5 lg:px-5 lg:py-6">
+          <div className="w-full px-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-4 sm:pt-4 lg:px-5 lg:py-6">
             {children}
           </div>
         </div>
       </div>
       <MobileTabBar user={user} pathname={pathname} />
+      {accountOpen && (
+        <AccountSheet
+          user={user}
+          logo={storeDetails?.logo}
+          canInstall={install.available}
+          onInstall={startInstall}
+          onLogout={handleLogout}
+          loggingOut={loggingOut}
+          onClose={() => setAccountOpen(false)}
+        />
+      )}
       <InstallAppPopup
         install={install}
         open={installOpen}
         onOpenChange={setInstallOpen}
         // Keeps coming back on the dashboard (7s after each skip) until the app is installed.
-        autoShow={pathname === "/admin/dashboard" && !mobileNavOpen}
+        autoShow={pathname === "/admin/dashboard" && !accountOpen}
       />
     </AdminUserContext.Provider>
   );

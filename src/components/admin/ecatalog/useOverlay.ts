@@ -33,7 +33,8 @@ export function useOverlay<T extends HTMLElement>(onClose: () => void, busy = fa
       document.body.style.overflow = "hidden";
     }
     stack.push(id);
-    panelRef.current?.focus();
+    // Unless a field inside already took focus (autoFocus, e.g. an edit sheet's input).
+    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape" || stack[stack.length - 1] !== id) return;
