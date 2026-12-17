@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -15,7 +15,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import { useLiveCatalogUrl, useSetAdminStore } from "@/components/admin/AdminShell";
+import { useLiveCatalogUrl, useOwnStoreDetails, useSetAdminStore } from "@/components/admin/AdminShell";
 import { Breadcrumbs, Button, Card, Skeleton, buttonClass } from "@/components/admin/ui";
 import BusinessTypePicker from "@/components/admin/BusinessTypePicker";
 import StoreLogoPicker from "@/components/admin/StoreLogoPicker";
@@ -157,7 +157,17 @@ function Field({
 export default function StoreSettingsPage() {
   const liveUrl = useLiveCatalogUrl();
   const setAdminStore = useSetAdminStore();
-  const [store, setStore] = useState<StoreDetails | null>(null);
+  const [store, setLocalStore] = useState<StoreDetails | null>(null);
+  // Loaded fresh here (it's an edit form); every version also goes to the panel,
+  // so the dashboard shows it without loading it again.
+  const [, setPanelStore] = useOwnStoreDetails();
+  const setStore: typeof setLocalStore = useCallback(
+    (next) => {
+      setLocalStore(next);
+      setPanelStore(next);
+    },
+    [setPanelStore],
+  );
   const [form, setForm] = useState<Form | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -171,7 +181,7 @@ export default function StoreSettingsPage() {
         setForm(toForm(s));
       })
       .catch((err) => setLoadError(err instanceof Error ? err.message : "Couldn't load your store."));
-  }, []);
+  }, [setStore]);
 
   // The "Saved" note goes away by itself.
   useEffect(() => {

@@ -121,7 +121,7 @@ async function session(event) {
     user: {
       uid: result.uid,
       email: result.email,
-      store: await storeOfUser(result.uid),
+      store: result.store,
       isSuperAdmin: result.isSuperAdmin,
     },
     expiresAt: result.expiresAt,

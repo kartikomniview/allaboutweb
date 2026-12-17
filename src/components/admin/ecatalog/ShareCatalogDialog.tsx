@@ -4,7 +4,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   Check,
-  ChevronRight,
   Eye,
   LayoutGrid,
   Link2,
@@ -14,7 +13,6 @@ import {
   Store,
   Tag,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import CategoryIcon from "@/components/CategoryIcon";
 import {
@@ -70,8 +68,9 @@ export default function ShareCatalogDialog({
     () => sortCategoryNames(published.map((p) => p.categoryName).filter(Boolean)),
     [published],
   );
-  const countIn = (category: string, sub?: string) =>
-    published.filter((p) => p.categoryName === category && (sub === undefined || p.subcategoryName === sub)).length;
+  const inCategory = (category: string, sub?: string) =>
+    published.filter((p) => p.categoryName === category && (sub === undefined || p.subcategoryName === sub));
+  const countIn = (category: string, sub?: string) => inCategory(category, sub).length;
   const startsInCategory = !!initialCategory && categories.includes(initialCategory);
 
   const [choice, setChoice] = useState<Choice>(startsInCategory ? "category" : "all");
@@ -138,6 +137,15 @@ export default function ShareCatalogDialog({
       )
     : published;
   const full = picked.length >= MAX_PICKS;
+  const pickedProducts = published.filter((p) => picked.includes(p.id));
+  const sendingProducts =
+    choice === "category"
+      ? inCategory(category)
+      : choice === "subcategory"
+        ? inCategory(category, subCategory)
+        : choice === "products"
+          ? pickedProducts
+          : published;
   const togglePick = (id: string) => {
     hapticTick();
     setPicked((list) => (list.includes(id) ? list.filter((i) => i !== id) : list.length < MAX_PICKS ? [...list, id] : list));
@@ -196,78 +204,76 @@ export default function ShareCatalogDialog({
             </p>
           </div>
         ) : step === "main" ? (
-          <div className="flex-1 overflow-y-auto px-5 pb-5 pt-3 sm:px-6">
+          <div className="flex-1 overflow-y-auto px-4 pb-4 pt-2 sm:px-6">
             <SectionLabel>What do you want to send?</SectionLabel>
-            <div role="radiogroup" aria-label="What to send" className="grid grid-cols-2 gap-2.5">
+            <div role="radiogroup" aria-label="What to send" className="grid grid-cols-4 gap-2">
               <OptionTile
-                icon={Store}
+                cover={<Cover products={published} collage />}
                 title="Full catalog"
-                detail={items(published.length)}
+                detail={String(published.length)}
                 selected={choice === "all"}
                 onClick={() => choose("all")}
               />
               <OptionTile
-                icon={LayoutGrid}
-                title="One category"
-                detail={choice === "category" ? items(countIn(category)) : "e.g. all sofas"}
+                cover={<Cover products={inCategory(category)} fallback={<LayoutGrid className={FALLBACK_ICON} strokeWidth={1.75} />} />}
+                title="Category"
+                detail={String(countIn(category))}
                 selected={choice === "category"}
                 onClick={() => choose("category")}
               />
               <OptionTile
-                icon={Tag}
-                title="One type"
-                detail={choice === "subcategory" ? items(count) : "e.g. L-shape sofas"}
+                cover={<Cover products={subCategory ? inCategory(category, subCategory) : []} fallback={<Tag className={FALLBACK_ICON} strokeWidth={1.75} />} />}
+                title="Type"
+                detail={subCategory ? String(countIn(category, subCategory)) : "–"}
                 selected={choice === "subcategory"}
                 onClick={() => choose("subcategory")}
               />
               <OptionTile
-                icon={ListChecks}
-                title="Pick products"
-                detail={picked.length ? `${picked.length} picked` : `Up to ${MAX_PICKS}`}
+                cover={<Cover products={pickedProducts} collage fallback={<ListChecks className={FALLBACK_ICON} strokeWidth={1.75} />} />}
+                title="Pick"
+                detail={picked.length ? `${picked.length} ›` : `Up to ${MAX_PICKS}`}
                 selected={choice === "products"}
-                chevron
                 onClick={() => choose("products")}
               />
             </div>
 
             {(choice === "category" || choice === "subcategory") && (
-              <div className="admin-fade-in mt-6">
-                <SectionLabel>Which category?</SectionLabel>
-                <div role="radiogroup" aria-label="Category" className="flex flex-wrap gap-2">
+              <div className="admin-fade-in mt-4">
+                <SectionLabel>Category</SectionLabel>
+                <Rail label="Category">
                   {categories.map((name) => (
-                    <Chip
+                    <RailItem
                       key={name}
-                      selected={name === category}
+                      cover={<Cover products={inCategory(name)} fallback={<CategoryIcon category={name} className={FALLBACK_ICON} strokeWidth={1.75} />} />}
+                      label={categoryLabel(name)}
                       count={countIn(name)}
-                      icon={<CategoryIcon category={name} className="h-4 w-4" strokeWidth={1.9} aria-hidden />}
+                      selected={name === category}
                       onClick={() => pickCategory(name)}
-                    >
-                      {categoryLabel(name)}
-                    </Chip>
+                    />
                   ))}
-                </div>
+                </Rail>
 
                 {choice === "subcategory" && (
-                  <div className="admin-fade-in mt-6">
-                    <SectionLabel>Which type of {categoryLabel(category).toLowerCase()}?</SectionLabel>
+                  <div className="admin-fade-in mt-3">
+                    <SectionLabel>Type of {categoryLabel(category).toLowerCase()}</SectionLabel>
                     {subCategories.length ? (
-                      <div role="radiogroup" aria-label="Type" className="flex flex-wrap gap-2">
+                      <Rail label="Type">
                         {subCategories.map((name) => (
-                          <Chip
+                          <RailItem
                             key={name}
-                            selected={name === subCategory}
+                            cover={<Cover products={inCategory(category, name)} fallback={<Tag className={FALLBACK_ICON} strokeWidth={1.75} />} />}
+                            label={subcategoryLabel(name)}
                             count={countIn(category, name)}
+                            selected={name === subCategory}
                             onClick={() => {
                               hapticTick();
                               setSubPick(name);
                             }}
-                          >
-                            {subcategoryLabel(name)}
-                          </Chip>
+                          />
                         ))}
-                      </div>
+                      </Rail>
                     ) : (
-                      <p className="rounded-md bg-paper px-3.5 py-3 text-[13px] text-slate">
+                      <p className="rounded-md bg-paper px-3 py-2.5 text-[13px] text-slate">
                         These products don&apos;t have a type yet. Send the whole category instead.
                       </p>
                     )}
@@ -339,8 +345,13 @@ export default function ShareCatalogDialog({
 
         {/* Send */}
         {published.length > 0 && (
-          <footer className="shrink-0 border-t border-line bg-white/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6 sm:pb-5">
-            <div className="mb-3 flex min-h-11 items-center gap-3 rounded-md bg-paper px-3.5 py-2">
+          <footer className="shrink-0 border-t border-line bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur sm:px-6 sm:pb-5">
+            <div className="mb-2.5 flex min-h-11 items-center gap-2.5">
+              {ready && (
+                <span className="h-10 w-10 shrink-0 overflow-hidden rounded-md">
+                  <Cover products={sendingProducts} collage={choice === "all" || choice === "products"} />
+                </span>
+              )}
               <span className="min-w-0 flex-1 text-[13px] leading-snug">
                 {ready ? (
                   <>
@@ -360,7 +371,7 @@ export default function ShareCatalogDialog({
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative -mr-1.5 inline-flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-[13px] font-semibold text-primary hover:bg-white"
+                  className="relative -mr-1.5 inline-flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-[13px] font-semibold text-primary hover:bg-paper"
                   onPointerDown={ripple}
                 >
                   <Eye className="h-4 w-4" aria-hidden />
@@ -369,28 +380,36 @@ export default function ShareCatalogDialog({
               )}
             </div>
 
-            <a
-              href={ready ? whatsAppShareUrl(message) : undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-disabled={!ready}
-              onPointerDown={ripple}
-              onClick={(e) => (ready ? onShared?.() : e.preventDefault())}
-              className={`relative flex h-12 w-full select-none items-center justify-center gap-2 overflow-hidden rounded-md bg-[#25D366] text-[15px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#1fb855] active:scale-[0.98] ${
-                ready ? "" : "pointer-events-none opacity-50"
-              }`}
-            >
-              <WhatsAppIcon className="h-[18px] w-[18px]" />
-              Send on WhatsApp
-            </a>
-            <div className={`mt-2 grid gap-2 ${nativeShare ? "grid-cols-2" : "grid-cols-1"}`}>
-              <button type="button" onClick={copy} onPointerDown={ripple} disabled={!ready} className={`${authSecondaryButtonClass} w-full`}>
+            <div className="flex gap-2">
+              <a
+                href={ready ? whatsAppShareUrl(message) : undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-disabled={!ready}
+                onPointerDown={ripple}
+                onClick={(e) => (ready ? onShared?.() : e.preventDefault())}
+                className={`relative flex h-12 min-w-0 flex-1 select-none items-center justify-center gap-2 overflow-hidden rounded-md bg-[#25D366] text-[15px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#1fb855] active:scale-[0.98] ${
+                  ready ? "" : "pointer-events-none opacity-50"
+                }`}
+              >
+                <WhatsAppIcon className="h-[18px] w-[18px]" />
+                WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={copy}
+                onPointerDown={ripple}
+                disabled={!ready}
+                aria-label={copied ? "Link copied" : "Copy link"}
+                title="Copy link"
+                className={`${authSecondaryButtonClass} shrink-0 px-3.5!`}
+              >
                 {copied ? (
                   <Check className="admin-pop-check h-[18px] w-[18px] text-emerald-600" aria-hidden />
                 ) : (
                   <Link2 className="h-[18px] w-[18px]" aria-hidden />
                 )}
-                <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
+                <span className="text-[14px]" aria-live="polite">{copied ? "Copied" : "Copy"}</span>
               </button>
               {nativeShare && (
                 <button
@@ -398,10 +417,11 @@ export default function ShareCatalogDialog({
                   onClick={async () => (await shareNatively(`${storeName} · ${scopeTitle(scope)}`, message)) && onShared?.()}
                   onPointerDown={ripple}
                   disabled={!ready}
-                  className={`${authSecondaryButtonClass} w-full`}
+                  aria-label="Share with other apps"
+                  title="Other apps"
+                  className={`${authSecondaryButtonClass} w-12 shrink-0 px-0!`}
                 >
                   <Share2 className="h-[18px] w-[18px]" aria-hidden />
-                  Other apps
                 </button>
               )}
             </div>
@@ -413,7 +433,7 @@ export default function ShareCatalogDialog({
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
-  return <p className="mb-2.5 text-[13px] font-semibold text-ink">{children}</p>;
+  return <p className="mb-2 text-[13px] font-semibold text-ink">{children}</p>;
 }
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
@@ -430,22 +450,84 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   );
 }
 
-// A big option card (BusinessTypePicker style, single choice): an icon tile, a title and
-// a short detail, with a check badge when selected.
+const FALLBACK_ICON = "h-6 w-6";
+const photoOf = (p: Product) => p.mainImageUrl || p.images[0] || "";
+
+// A product photo (or, without one, the category icon on a tint) filling its box.
+function Photo({ product }: { product: Product }) {
+  const src = photoOf(product);
+  if (src) {
+    // Plain img: an unexpected URL in Firestore must not crash the dialog the way next/image would.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />;
+  }
+  return (
+    <span className="grid h-full w-full place-items-center bg-tint/70 text-primary">
+      <CategoryIcon category={product.categoryName} className="h-1/2 w-1/2" strokeWidth={1.75} />
+    </span>
+  );
+}
+
+// The picture for a choice, from the store's own products (those with photos first):
+// one photo, or a 2×2 collage when `collage` and there are 4 or more.
+function Cover({
+  products,
+  collage = false,
+  fallback = <Store className={FALLBACK_ICON} strokeWidth={1.75} />,
+}: {
+  products: Product[];
+  collage?: boolean;
+  /** Shown when there are no products. */
+  fallback?: ReactNode;
+}) {
+  const shown = [...products.filter((p) => photoOf(p)), ...products.filter((p) => !photoOf(p))].slice(0, collage ? 4 : 1);
+  if (!shown.length) {
+    return (
+      <span className="grid h-full w-full place-items-center bg-paper text-slate" aria-hidden>
+        {fallback}
+      </span>
+    );
+  }
+  if (collage && shown.length === 4) {
+    return (
+      <span className="grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-white" aria-hidden>
+        {shown.map((p) => (
+          <span key={p.id} className="overflow-hidden">
+            <Photo product={p} />
+          </span>
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span className="block h-full w-full" aria-hidden>
+      <Photo product={shown[0]} />
+    </span>
+  );
+}
+
+// The check badge on a selected photo.
+function PickedBadge() {
+  return (
+    <span className="admin-pop-check absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-white ring-2 ring-white" aria-hidden>
+      <Check className="h-3 w-3" strokeWidth={3.5} />
+    </span>
+  );
+}
+
+// One of the four "what to send" choices, like an app's share-sheet row: a square
+// photo, a short title and a count under it.
 function OptionTile({
-  icon: Icon,
+  cover,
   title,
   detail,
   selected,
-  chevron = false,
   onClick,
 }: {
-  icon: LucideIcon;
+  cover: ReactNode;
   title: string;
   detail: string;
   selected: boolean;
-  /** Opens another screen (Pick products). */
-  chevron?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -455,64 +537,71 @@ function OptionTile({
       aria-checked={selected}
       onClick={onClick}
       onPointerDown={ripple}
-      className={`relative flex min-h-[104px] flex-col items-start gap-2 overflow-hidden rounded-md border p-3 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] ${
-        selected ? "border-primary bg-tint/60 ring-1 ring-inset ring-primary" : "border-line bg-white hover:border-slate/35"
-      }`}
+      className="relative flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-md pb-1 text-center transition-transform duration-150 active:scale-[0.97]"
     >
       <span
-        className={`grid h-10 w-10 place-items-center rounded-md transition-colors ${
-          selected ? "bg-white text-primary" : "bg-paper text-slate"
+        className={`relative aspect-square w-full overflow-hidden rounded-md transition-shadow ${
+          selected ? "ring-2 ring-primary ring-offset-2" : "ring-1 ring-inset ring-ink/[0.08]"
         }`}
-        aria-hidden
       >
-        <Icon className="h-5 w-5" strokeWidth={1.9} />
+        {cover}
+        {selected && <PickedBadge />}
       </span>
-      <span className="min-w-0">
-        <span className="flex items-center gap-0.5 text-[15px] font-semibold leading-tight text-ink">
-          {title}
-          {chevron && <ChevronRight className="h-4 w-4 shrink-0 text-slate" aria-hidden />}
-        </span>
-        <span className="mt-0.5 block text-[12.5px] leading-snug text-slate">{detail}</span>
+      <span className={`mt-1 w-full truncate text-[12.5px] leading-tight ${selected ? "font-bold text-ink" : "font-semibold text-ink"}`}>
+        {title}
       </span>
-      {selected && (
-        <span className="admin-pop-check absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-primary text-white" aria-hidden>
-          <Check className="h-3 w-3" strokeWidth={3.5} />
-        </span>
-      )}
+      <span className={`w-full truncate text-[11px] leading-none tabular-nums ${selected ? "text-primary" : "text-slate"}`}>{detail}</span>
     </button>
   );
 }
 
-// A tappable chip for a category or type, with how many products it has.
-function Chip({
-  selected,
+// A row of photo choices that scrolls sideways, edge to edge, like an app's category rail.
+function Rail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="no-scrollbar -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 pt-0.5 sm:-mx-6 sm:px-6">
+      {children}
+    </div>
+  );
+}
+
+// A category or type in a rail: its photo with the product count on it, and the name.
+function RailItem({
+  cover,
+  label,
   count,
-  icon,
+  selected,
   onClick,
-  children,
 }: {
-  selected: boolean;
+  cover: ReactNode;
+  label: string;
   count: number;
-  icon?: ReactNode;
+  selected: boolean;
   onClick: () => void;
-  children: ReactNode;
 }) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
+      aria-label={`${label}, ${items(count)}`}
       onClick={onClick}
       onPointerDown={ripple}
-      className={`relative inline-flex h-11 max-w-full items-center gap-2 overflow-hidden rounded-md border px-3 text-[14px] transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] ${
-        selected
-          ? "border-primary bg-tint/60 font-semibold text-ink ring-1 ring-inset ring-primary"
-          : "border-line bg-white font-medium text-ink hover:border-slate/35"
-      }`}
+      className="relative flex w-[72px] shrink-0 snap-start flex-col items-center gap-1.5 overflow-hidden rounded-md pb-0.5 transition-transform duration-150 active:scale-[0.97]"
     >
-      {icon && <span className={selected ? "text-primary" : "text-slate"}>{icon}</span>}
-      <span className="truncate">{children}</span>
-      <span className={`text-[12px] tabular-nums ${selected ? "text-primary" : "text-slate"}`}>{count}</span>
+      <span
+        className={`relative mt-0.5 h-16 w-16 overflow-hidden rounded-md transition-shadow ${
+          selected ? "ring-2 ring-primary ring-offset-2" : "ring-1 ring-inset ring-ink/[0.08]"
+        }`}
+      >
+        {cover}
+        <span className="absolute bottom-1 left-1 rounded-full bg-white/90 px-1.5 text-[10.5px] font-semibold leading-4 tabular-nums text-ink">
+          {count}
+        </span>
+        {selected && <PickedBadge />}
+      </span>
+      <span className={`w-full truncate text-center text-[12px] leading-tight ${selected ? "font-bold text-ink" : "font-medium text-slate"}`}>
+        {label}
+      </span>
     </button>
   );
 }

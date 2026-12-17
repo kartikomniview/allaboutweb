@@ -2,9 +2,21 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import { ArrowUpRight, BookOpen, Building2, Download, LayoutDashboard, LogOut, Menu, Plus, Store, TriangleAlert, X } from "lucide-react";
 import { checkSession, logout, sessionCredentials, type AdminStore, type AdminUser } from "@/lib/adminAuth";
+import { listProducts, type Product } from "@/lib/adminProducts";
 import { getOwnStore, hasWhatsapp, type StoreDetails } from "@/lib/adminStore";
 import { storeUrlFor } from "@/lib/catalogDomain";
 import { InstallAppPopup, useInstallApp } from "./InstallApp";
@@ -14,7 +26,16 @@ import { Button } from "./ui";
 import WhatsappSetup from "./WhatsappSetup";
 import "./admin.css";
 
-type AdminContextValue = { user: AdminUser; setStore: (change: Partial<AdminStore>) => void };
+type AdminContextValue = {
+  user: AdminUser;
+  setStore: (change: Partial<AdminStore>) => void;
+  // Loaded once and shared by the panel's pages, so opening a tab doesn't read them
+  // from the database again. null until loaded.
+  storeDetails: StoreDetails | null;
+  setStoreDetails: Dispatch<SetStateAction<StoreDetails | null>>;
+  products: Product[] | null;
+  setProducts: Dispatch<SetStateAction<Product[] | null>>;
+};
 const AdminUserContext = createContext<AdminContextValue | null>(null);
 
 function useAdminContext(): AdminContextValue {
@@ -29,6 +50,25 @@ export const useAdminUser = (): AdminUser => useAdminContext().user;
 
 /** Updates the store name shown in the panel after it's changed in Store settings. */
 export const useSetAdminStore = () => useAdminContext().setStore;
+
+/** The store's saved details (Store settings), loaded with the session. null if that
+ *  failed. Pages that save the store pass the saved details to the setter. */
+export function useOwnStoreDetails(): [StoreDetails | null, Dispatch<SetStateAction<StoreDetails | null>>] {
+  const { storeDetails, setStoreDetails } = useAdminContext();
+  return [storeDetails, setStoreDetails];
+}
+
+/** The store's products, shared by the panel's pages: null until the first `load()`.
+ *  `load()` fetches them (again); pages update the list after their own changes. */
+export function useStoreProducts() {
+  const { products, setProducts } = useAdminContext();
+  const load = useCallback(async () => {
+    const list = await listProducts();
+    setProducts(list);
+    return list;
+  }, [setProducts]);
+  return { products, setProducts, load };
+}
 
 /** The store's public catalog: https://demostore.catalog24.in (dev: http://demostore.catalog24.localhost:3000). */
 export function useLiveCatalogUrl(): string {
@@ -210,6 +250,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);
   // The store, while it has no WhatsApp number: the owner adds one before anything else.
   const [needsWhatsapp, setNeedsWhatsapp] = useState<StoreDetails | null>(null);
+  const [storeDetails, setStoreDetails] = useState<StoreDetails | null>(null);
+  const [products, setProducts] = useState<Product[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -225,9 +267,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     checkSession()
       .then(async (u) => {
         if (!u) return router.replace("/admin");
+        const store = await storeLoad;
+        if (store) setStoreDetails(store);
         // Super admins aren't held up: they set numbers themselves, on All stores.
         if (!u.isSuperAdmin) {
-          const store = await storeLoad;
           if (!store) throw new Error("Couldn't load the store");
           setNeedsWhatsapp(hasWhatsapp(store) ? null : store);
         }
@@ -293,7 +336,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       <WhatsappSetup
         store={needsWhatsapp}
         email={user.email}
-        onDone={() => {
+        onDone={(saved) => {
+          setStoreDetails(saved);
           setNeedsWhatsapp(null);
           // Straight on to installing the app (Android phones and tablets).
           if (install.push) setInstallOpen(true);
@@ -309,6 +353,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const contextValue: AdminContextValue = {
     user,
     setStore: (change) => setUser((u) => (u ? { ...u, store: { ...u.store, ...change } } : u)),
+    storeDetails,
+    setStoreDetails,
+    products,
+    setProducts,
   };
   // Focused flows (e.g. Add product) get the whole screen: no sidebar or header.
   if (FOCUS_ROUTES.includes(pathname)) {

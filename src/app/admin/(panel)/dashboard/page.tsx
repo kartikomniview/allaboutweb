@@ -16,7 +16,7 @@ import {
   Store,
   type LucideIcon,
 } from "lucide-react";
-import { useAdminUser, useLiveCatalogUrl } from "@/components/admin/AdminShell";
+import { useAdminUser, useLiveCatalogUrl, useOwnStoreDetails, useStoreProducts } from "@/components/admin/AdminShell";
 import { ProductThumb } from "@/components/admin/ecatalog/ProductTable";
 import ShareCatalogDialog from "@/components/admin/ecatalog/ShareCatalogDialog";
 import StoreLogoPicker, { StoreLogo } from "@/components/admin/StoreLogoPicker";
@@ -24,8 +24,8 @@ import { ripple } from "@/components/admin/ripple";
 import { ProductLimitNotice, limitState } from "@/components/admin/ProductLimit";
 import { Badge, Button, Card, Skeleton, buttonClass } from "@/components/admin/ui";
 import { formatPrice } from "@/components/furniture-catalog/data";
-import { discardUploads, listProducts, type Product } from "@/lib/adminProducts";
-import { getOwnStore, toStoreInput, updateOwnStore, type StoreDetails } from "@/lib/adminStore";
+import { discardUploads } from "@/lib/adminProducts";
+import { getOwnStore, toStoreInput, updateOwnStore } from "@/lib/adminStore";
 import { categoryLabel } from "@/lib/taxonomy";
 
 // Remembers (in this browser) that the owner has shared their catalog link.
@@ -117,11 +117,14 @@ export default function AdminDashboardPage() {
   const { slug, name: storeName } = user.store;
   const link = liveUrl.replace(/^https?:\/\//, "");
 
-  const [products, setProducts] = useState<Product[] | null>(null);
+  // Shared with the other tabs: loaded only if no tab has loaded them yet.
+  const { products, load: loadProducts } = useStoreProducts();
   const [productsError, setProductsError] = useState(false);
-  const [whatsapp, setWhatsapp] = useState<string | null>(null);
-  // The store's saved details, for saving a new logo straight from the dashboard.
-  const [details, setDetails] = useState<StoreDetails | null>(null);
+  // The store's saved details (also for saving a new logo straight from the dashboard).
+  const [details, setDetails] = useOwnStoreDetails();
+  const [detailsError, setDetailsError] = useState(false);
+  // null while loading; "" also when the details couldn't be loaded.
+  const whatsapp = details ? details.whatsapp : detailsError ? "" : null;
   const [shared, setShared] = useState(() => readShared(slug));
   const [copied, setCopied] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -129,15 +132,11 @@ export default function AdminDashboardPage() {
   const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
-    listProducts()
-      .then(setProducts)
-      .catch(() => setProductsError(true));
-    getOwnStore()
-      .then((s) => {
-        setDetails(s);
-        setWhatsapp(s.whatsapp);
-      })
-      .catch(() => setWhatsapp(""));
+    if (products === null) loadProducts().catch(() => setProductsError(true));
+    // The panel loads the details with the session; this is only if that failed.
+    if (details === null) getOwnStore().then(setDetails).catch(() => setDetailsError(true));
+    // Once on opening the tab: a failed load isn't retried in a loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

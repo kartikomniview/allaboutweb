@@ -10,7 +10,7 @@ const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/+$/, ""
 // Admin changes expire the store's tag right away (see refreshCatalog). The
 // time-based refresh is a fallback for changes made outside the admin panel.
 export const catalogTag = (slug: string) => `catalog:${slug}`;
-export const CATALOG_REVALIDATE_SECONDS = 60;
+export const CATALOG_REVALIDATE_SECONDS = 60 * 60; // 1 hour
 
 export type StoreCatalog = { store: CatalogStore; products: CatalogProduct[] };
 /** A store switched off by a Catalog24 admin: only its name is known. */

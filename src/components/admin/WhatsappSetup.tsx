@@ -32,7 +32,8 @@ export default function WhatsappSetup({
   store: StoreDetails;
   /** The logged-in account, so owners can tell which store they're in. */
   email: string;
-  onDone: () => void;
+  /** Gets the saved store details (with the pending request). */
+  onDone: (saved: StoreDetails) => void;
   onLogout: () => void;
   loggingOut: boolean;
 }) {
@@ -58,7 +59,7 @@ export default function WhatsappSetup({
       const saved = await requestWhatsapp(number);
       setSent(saved.whatsappRequest?.number ?? saved.whatsapp);
       // A moment to see the confirmation, then into the admin.
-      setTimeout(onDone, 800);
+      setTimeout(() => onDone(saved), 800);
     } catch (err) {
       setBusy(false);
       // A bad number belongs under the field.

@@ -17,7 +17,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { scrollRootOf, useAdminUser, useLiveCatalogUrl } from "@/components/admin/AdminShell";
+import { scrollRootOf, useAdminUser, useLiveCatalogUrl, useStoreProducts } from "@/components/admin/AdminShell";
 import { ProductLimitNotice, limitState, usageLabel } from "@/components/admin/ProductLimit";
 import ConfirmDialog from "@/components/admin/ecatalog/ConfirmDialog";
 import { useOverlay } from "@/components/admin/ecatalog/useOverlay";
@@ -35,7 +35,6 @@ import { categoryLabel, searchTerms, sortCategoryNames } from "@/lib/taxonomy";
 import { AuthError } from "@/lib/adminAuth";
 import {
   deleteProduct,
-  listProducts,
   productToInput,
   sortProducts,
   updateProduct,
@@ -223,7 +222,9 @@ function SheetLabel({ children }: { children: ReactNode }) {
 export default function ManageEcatalogPage() {
   const router = useRouter();
   const liveUrl = useLiveCatalogUrl();
-  const [products, setProducts] = useState<Product[] | null>(null);
+  // Shared with the other tabs; the list from an earlier visit is shown without loading it again.
+  const { products, setProducts, load: fetchProducts } = useStoreProducts();
+  const cachedOnOpen = useRef(products);
   const { store } = useAdminUser();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -283,11 +284,9 @@ export default function ManageEcatalogPage() {
   const load = useCallback(
     async (mode: "initial" | "refresh") => {
       setLoadError(null);
-      if (mode === "initial") setProducts(null);
-      else setRefreshing(true);
+      if (mode === "refresh") setRefreshing(true);
       try {
-        const list = await listProducts();
-        setProducts(list);
+        const list = await fetchProducts();
         if (mode === "initial") openDeepLink(list);
       } catch (err) {
         const message = errorMessage(err, "We couldn't load your products.");
@@ -297,13 +296,14 @@ export default function ManageEcatalogPage() {
         setRefreshing(false);
       }
     },
-    [errorMessage, showToast, openDeepLink],
+    [errorMessage, showToast, openDeepLink, fetchProducts],
   );
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data fetch
+    const cached = cachedOnOpen.current;
+    if (cached) return openDeepLink(cached);
     load("initial");
-  }, [load]);
+  }, [load, openDeepLink]);
 
   const counts = useMemo(() => {
     const list = products ?? [];

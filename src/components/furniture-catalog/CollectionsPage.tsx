@@ -61,7 +61,7 @@ function CategoryTile({ href, replace, card, wide }: {
         )}
       </span>
       <span className="mt-2 flex items-center gap-1">
-        <span className="min-w-0 flex-1 truncate text-[14px] font-bold leading-tight text-neutral-900 md:text-[15px]">
+        <span className="min-w-0 flex-1 truncate text-[16px] font-bold leading-tight text-neutral-900 md:text-[18px]">
           {categoryLabel(card.category)}
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />

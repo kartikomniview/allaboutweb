@@ -106,6 +106,8 @@ export async function validateSession(token, deviceId) {
     uid: session.uid,
     email: session.email,
     storeSlug,
+    // For GET /auth/session, so it doesn't read the user and store again.
+    store: storeSummary(storeSlug, store),
     productLimit: productLimitOf(store.exists ? store.data() : null),
     isSuperAdmin: superAdmin,
     expiresAt: session.expiresAt.toDate().toISOString(),
@@ -119,7 +121,11 @@ export async function storeOfUser(uid) {
   const user = await db().collection(USERS).doc(uid).get();
   const slug = user.get("storeSlug");
   if (typeof slug !== "string" || !slug) throw noStore();
-  const store = await db().collection("stores").doc(slug).get();
+  return storeSummary(slug, await db().collection("stores").doc(slug).get());
+}
+
+// The store as the login and session responses show it, from its document snapshot.
+function storeSummary(slug, store) {
   const data = store.exists ? store.data() : null;
   return {
     slug,

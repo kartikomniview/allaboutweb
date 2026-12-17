@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: LayoutProps<"/store/[store]">
 }
 
 // A store's details and products come from its admin panel (Firestore) through the
-// public API and are refreshed in the background every minute (see getStoreCatalog).
+// public API, refreshed right after every admin change and otherwise hourly (see getStoreCatalog).
 // The catalog lives in this layout so it stays mounted while product pages
 // (`children`) open on top of it — tab, scroll and saved list are kept.
 export default async function StoreCatalogLayout({ children, params }: LayoutProps<"/store/[store]">) {
