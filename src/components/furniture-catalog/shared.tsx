@@ -3,7 +3,7 @@
 // Building blocks shared by the catalog app, the Catalog tab and the product pages:
 // routes, the catalog context, WhatsApp links, icons, product and category cards.
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart } from "lucide-react";
@@ -614,11 +614,18 @@ const SPARKS = Array.from({ length: 8 }, (_, i) => {
   };
 });
 
-// Heart toggle that saves a product to the Saved tab. Saving plays a little show (the
-// heart pops, a ring and sparks burst out, a small heart floats up); unsaving gives the
-// heart a quick squeeze. `className` sets size, placement and the idle look;
-// `savedClassName` is added while it's saved. (Motion lives in furniture-catalog.css and
-// is off under reduced motion.)
+// How long the burst stays in the page: the longest of its animations, plus a little.
+const BURST_MS = 1100;
+// The burst's pieces are invisible unless their animation is running (an animation
+// overrides this), so nothing is left behind if it can't play.
+const HIDDEN: React.CSSProperties = { opacity: 0 };
+
+// Heart toggle that saves a product to the Saved tab: one heart, outlined when not
+// saved and filled red when saved; each tap flips it. Saving also plays a short burst
+// (the heart pops, a ring and sparks fly out, a small heart floats up) that is removed
+// from the page when it ends; unsaving gives the heart a quick squeeze. `className` sets
+// size, placement and the idle look; `savedClassName` is added while it's saved.
+// (Motion lives in furniture-catalog.css and is off under reduced motion.)
 export const SaveButton: React.FC<{
   product: CatalogProduct;
   className?: string;
@@ -627,12 +634,24 @@ export const SaveButton: React.FC<{
 }> = ({ product, className = '', savedClassName = '', iconClassName = 'h-4 w-4' }) => {
   const { isSaved, toggleSaved } = useCatalog();
   const saved = isSaved(product.id);
-  // Bumped on every tap, so the animation replays even on quick repeat taps.
+  // Bumped on every tap, so the heart's animation replays even on quick repeat taps.
   const [anim, setAnim] = useState<{ kind: 'save' | 'unsave'; n: number } | null>(null);
+  // The burst on screen (its tap number), or null once it has finished.
+  const [burst, setBurst] = useState<number | null>(null);
+  const burstTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(burstTimer.current), []);
 
   const toggle = () => {
+    const n = (anim?.n ?? 0) + 1;
     toggleSaved(product.id);
-    setAnim((a) => ({ kind: saved ? 'unsave' : 'save', n: (a?.n ?? 0) + 1 }));
+    setAnim({ kind: saved ? 'unsave' : 'save', n });
+    window.clearTimeout(burstTimer.current);
+    if (saved) {
+      setBurst(null);
+    } else {
+      setBurst(n);
+      burstTimer.current = window.setTimeout(() => setBurst(null), BURST_MS);
+    }
   };
 
   return (
@@ -652,17 +671,17 @@ export const SaveButton: React.FC<{
           anim ? (anim.kind === 'save' ? 'fc-heart-pop' : 'fc-heart-squeeze') : ''
         }`}
       />
-      {anim?.kind === 'save' && (
-        <span key={anim.n} aria-hidden className="pointer-events-none absolute inset-0">
-          <span className="fc-heart-ring absolute left-1/2 top-1/2" />
+      {burst !== null && (
+        <span key={burst} aria-hidden className="pointer-events-none absolute inset-0">
+          <span className="fc-heart-ring absolute left-1/2 top-1/2" style={HIDDEN} />
           {SPARKS.map((s, i) => (
             <span
               key={i}
               className="fc-heart-spark absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
-              style={{ background: s.color, '--dx': s.dx, '--dy': s.dy } as React.CSSProperties}
+              style={{ ...HIDDEN, background: s.color, '--dx': s.dx, '--dy': s.dy } as React.CSSProperties}
             />
           ))}
-          <Heart className="fc-heart-float absolute left-1/2 top-1/2 h-3 w-3 fill-current text-red-500" />
+          <Heart className="fc-heart-float absolute left-1/2 top-1/2 h-3 w-3 fill-current text-red-500" style={HIDDEN} />
         </span>
       )}
     </button>

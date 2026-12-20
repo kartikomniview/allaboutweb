@@ -40,7 +40,7 @@ function CategoryTile({ href, replace, card }: { href: string; replace: boolean;
         )}
       </span>
       <span className="mt-2 flex items-center gap-1">
-        <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-tight text-neutral-800 md:text-[17px]">
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight text-neutral-800 md:text-[15px]">
           {categoryLabel(card.category)}
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5" aria-hidden />

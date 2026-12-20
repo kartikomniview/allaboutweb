@@ -75,6 +75,56 @@ const NO_CATEGORY: CategoryRoute = { category: '', subCategory: '' };
 const browserBasePath = () => catalogBasePath(window.location.pathname);
 const isInIframe = () => window.self !== window.top;
 
+// The Saved list, in localStorage under one key per store ("fc-saved:<slug>"), as a JSON
+// array of product ids. If storage is blocked (some private modes) it's kept in memory
+// for the visit instead. Tabs of the same store stay in step through the storage event.
+const SAVED_EVENT = 'fc-saved-change';
+const NO_SAVED: string[] = [];
+const savedMemory: Record<string, string> = {};
+const savedStorageKey = (slug: string) => `fc-saved:${slug}`;
+// The parsed list for the last raw value read, so the same value gives the same array
+// (useSyncExternalStore needs a stable snapshot).
+let savedCache = { raw: '', list: NO_SAVED };
+
+const readSaved = (key: string): string[] => {
+  let raw = savedMemory[key] ?? '';
+  try {
+    raw = localStorage.getItem(key) ?? raw;
+  } catch {
+    // Storage blocked: the in-memory copy.
+  }
+  if (raw === savedCache.raw) return savedCache.list;
+  let list = NO_SAVED;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (Array.isArray(value)) list = value.filter((id): id is string => typeof id === 'string');
+  } catch {
+    // Empty or not ours: nothing saved.
+  }
+  savedCache = { raw, list };
+  return list;
+};
+
+const writeSaved = (key: string, ids: string[]) => {
+  const raw = JSON.stringify(ids);
+  savedMemory[key] = raw;
+  try {
+    localStorage.setItem(key, raw);
+  } catch {
+    // Storage blocked or full: the in-memory copy still works for this visit.
+  }
+  window.dispatchEvent(new Event(SAVED_EVENT));
+};
+
+const subscribeSaved = (onChange: () => void) => {
+  window.addEventListener(SAVED_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SAVED_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+};
+
 // `products` are the published products from the admin panel (loaded by the layout).
 // `children` is the current product page, if any; it renders on top of the catalog.
 
@@ -110,6 +160,8 @@ export default function FurnitureCatalogApp({
   // The open tab comes from the URL. On other routes (a product page, the promo
   // pop-up) there's no tab in the URL, so the last tab stays visible underneath.
   const routeTab = tabFromPath(pathname);
+  // A product page is open: it sits under the store's top bar, which stays on top of it.
+  const productOpen = catalogRelativePath(pathname).startsWith('/product/');
   const [activeTab, setActiveTab] = useState<AppTab>(routeTab ?? 'catalog');
   if (routeTab && routeTab !== activeTab) setActiveTab(routeTab);
 
@@ -127,11 +179,23 @@ export default function FurnitureCatalogApp({
     const header = headerRef.current;
     const shell = shellRef.current;
     if (!header || !shell) return;
-    const observer = new ResizeObserver(() =>
-      shell.style.setProperty('--catalog-header-h', `${header.offsetHeight}px`)
-    );
+    // Also where the header's bottom edge is on screen (--catalog-header-bottom), for the
+    // product page, which starts right under it. That isn't always its height: with
+    // anything above the catalog on the page, the header only reaches the top of the
+    // screen once that has scrolled away.
+    const update = () => {
+      shell.style.setProperty('--catalog-header-h', `${header.offsetHeight}px`);
+      shell.style.setProperty('--catalog-header-bottom', `${Math.max(0, Math.round(header.getBoundingClientRect().bottom))}px`);
+    };
+    const observer = new ResizeObserver(update);
     observer.observe(header);
-    return () => observer.disconnect();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
   }, []);
 
   const scrolledTabRef = useRef(activeTab);
@@ -229,23 +293,29 @@ export default function FurnitureCatalogApp({
   };
 
 
-  // Saved (wishlist): starts empty and lasts for the visit.
-  const [saved, setSaved] = useState<string[]>([]);
+  // Saved (wishlist): kept in this browser per store, so it survives a refresh and comes
+  // back on the next visit. Products the store has since removed are left out.
+  const savedKey = savedStorageKey(store.slug);
+  const storedSaved = useSyncExternalStore(subscribeSaved, () => readSaved(savedKey), () => NO_SAVED);
+  const saved = useMemo(() => {
+    const ids = new Set(products.map(p => p.id));
+    return storedSaved.filter(id => ids.has(id));
+  }, [storedSaved, products]);
   const savedCount = saved.length;
   const isSaved = (id: string) => saved.includes(id);
 
   const toggleSaved = (id: string) => {
     if (isSaved(id)) {
-      setSaved(prev => prev.filter(i => i !== id));
+      writeSaved(savedKey, saved.filter(i => i !== id));
       showToast('Removed from saved');
     } else {
-      setSaved(prev => [...prev, id]);
+      writeSaved(savedKey, [...saved, id]);
       showToast('Saved');
     }
   };
 
   const clearSaved = () => {
-    setSaved([]);
+    writeSaved(savedKey, []);
     showToast('Saved list cleared');
   };
 
@@ -366,7 +436,7 @@ export default function FurnitureCatalogApp({
 
   const searchField = (autoFocus: boolean, size: 'sm' | 'md') => (
     <div className="relative" data-search-area>
-      <Search className={`text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 ${size === 'md' ? 'w-[18px] h-[18px]' : 'w-4 h-4'}`} />
+      <Search className="text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" />
       <input
         type="search"
         autoFocus={autoFocus}
@@ -374,6 +444,8 @@ export default function FurnitureCatalogApp({
         onChange={(e) => {
           setSearchQuery(e.target.value);
           setSuggestOpen(true);
+          // Searching from a product page goes back to the catalog, where the results show.
+          if (productOpen && e.target.value) navigate(href(TAB_PATHS[activeTab]), { scroll: false });
         }}
         onFocus={() => setSuggestOpen(true)}
         onKeyDown={(e) => {
@@ -383,7 +455,7 @@ export default function FurnitureCatalogApp({
         aria-label="Search products"
         enterKeyHint="search"
         className={`w-full bg-neutral-100 focus:bg-white pr-8 text-[#111111] focus:outline-none focus:ring-2 focus:ring-neutral-900/10 transition-all [&::-webkit-search-cancel-button]:hidden ${
-          size === 'md' ? 'h-10 pl-10 text-[13px]' : 'pl-9 py-2 text-[11px] shadow-inner'
+          size === 'md' ? 'h-9 pl-9 text-xs' : 'pl-9 py-2 text-[11px] shadow-inner'
         }`}
       />
       {searchQuery && (
@@ -422,7 +494,8 @@ export default function FurnitureCatalogApp({
       <div ref={shellRef} className="w-full min-h-screen overflow-x-clip bg-white md:bg-neutral-50 flex flex-col relative">
 
         {/* PINNED TO THE TOP — the owner strip (if any) and the top bar stick together */}
-        <div ref={headerRef} className="sticky top-0 z-30">
+        {/* Above an open product page (z-50), so its search dropdown shows over the page */}
+        <div ref={headerRef} className={`sticky top-0 ${productOpen ? 'z-[55]' : 'z-30'}`}>
 
         {/* OWNER STRIP — only for this store's owner, logged in on this browser */}
         {isOwner && (
@@ -457,7 +530,7 @@ export default function FurnitureCatalogApp({
         <header className="bg-white/95 backdrop-blur-md shadow-xs md:border-b md:border-neutral-200 md:shadow-[0_4px_16px_-10px_rgba(0,0,0,0.12)]">
 
           {/* Brand & Action Row */}
-          <div className="mx-auto w-full max-w-7xl px-4 py-2.5 md:px-6 md:py-3 flex items-center justify-between gap-3 md:gap-6">
+          <div className="mx-auto w-full max-w-7xl px-4 py-2.5 md:px-6 md:py-2 flex items-center justify-between gap-3 md:gap-6">
             <button
               type="button"
               onClick={() => goToTab('catalog')}
@@ -474,14 +547,14 @@ export default function FurnitureCatalogApp({
                   height={512}
                   sizes="240px"
                   loading="eager"
-                  className="h-11 md:h-14 w-auto min-w-0 max-w-full sm:max-w-[180px] md:max-w-[240px] rounded-md object-contain object-left"
+                  className="h-8 md:h-10 w-auto min-w-0 max-w-[140px] sm:max-w-[180px] md:max-w-[200px] rounded-md object-contain object-left"
                 />
               ) : (
-                <StoreMark store={store} sizes="36px" className="w-7 h-7 md:w-9 md:h-9 rounded-lg text-[11px] md:text-[13px] shadow-xs" />
+                <StoreMark store={store} sizes="36px" className="w-7 h-7 md:w-8 md:h-8 rounded-lg text-[11px] md:text-xs shadow-xs" />
               )}
               {/* Just the name (no tagline: that's on the store info page). */}
               {!store.logo && (
-                <span className="min-w-0 font-bold text-[15px] md:text-[17px] text-[#111111] tracking-tight leading-none block truncate">
+                <span className="min-w-0 font-bold text-[15px] text-[#111111] tracking-tight leading-none block truncate">
                   {store.name}
                 </span>
               )}
@@ -499,7 +572,7 @@ export default function FurnitureCatalogApp({
                   replace={embedded}
                   onClick={() => setSearchQuery('')}
                   aria-current={isCurrent(tab) ? 'page' : undefined}
-                  className={`flex h-10 items-center gap-2 px-3 text-xs transition-colors ${
+                  className={`flex h-9 items-center gap-1.5 px-2.5 text-xs transition-colors ${
                     isCurrent(tab)
                       ? 'bg-neutral-100 font-semibold text-neutral-900'
                       : 'font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
@@ -517,7 +590,7 @@ export default function FurnitureCatalogApp({
               ))}
               <button
                 onClick={() => openWhatsApp(whatsAppUrl())}
-                className="ml-2 flex h-10 items-center gap-2 bg-[#25D366] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1fb855]"
+                className="ml-1.5 flex h-9 items-center gap-1.5 bg-[#25D366] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1fb855]"
               >
                 <WhatsAppIcon className="h-4 w-4" />
                 WhatsApp

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -186,9 +187,10 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
     'h-11 w-11 shrink-0 border border-neutral-200 bg-white hover:border-neutral-400 active:scale-90 md:h-12 md:w-12';
 
   return (
-    // Phones: the page is a column with its own scroll and a sticky footer. Desktop: the
-    // whole page scrolls under a sticky top bar.
-    <div className="fixed inset-0 z-50 flex flex-col bg-white md:block md:overflow-y-auto md:overscroll-contain">
+    // Starts right under the store's top bar (--catalog-header-bottom: its bottom edge on
+    // screen), which stays in view above the page. Phones: a column with its own scroll
+    // and a sticky footer. Desktop: the whole page scrolls under a sticky bar of its own.
+    <div className="fixed inset-x-0 bottom-0 top-[var(--catalog-header-bottom,var(--catalog-header-h,0px))] z-50 flex flex-col bg-white md:block md:overflow-y-auto md:overscroll-contain">
       {/* Desktop top bar */}
       <header className="sticky top-0 z-20 hidden border-b border-neutral-200 bg-white/95 backdrop-blur md:block">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-6">
@@ -223,10 +225,13 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
 
       <section
         aria-label={product.productName}
-        className="fc-page-enter relative flex min-h-0 w-full flex-1 flex-col bg-white md:mx-auto md:grid md:max-w-6xl md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start md:gap-x-10 md:px-6 md:py-8"
+        className="fc-page-enter relative flex min-h-0 w-full flex-1 flex-col bg-white md:mx-auto md:block md:max-w-6xl md:px-6 md:py-8"
       >
-        {/* One scrolling column on phones; on desktop `contents` puts its parts on the grid. */}
-        <div className="flex-1 overflow-y-auto overscroll-contain md:contents">
+        {/* One scrolling column on phones; on desktop the page itself scrolls. */}
+        <div className="flex-1 overflow-y-auto overscroll-contain md:overflow-visible">
+          {/* Desktop: photos | details. Its own grid, so the sticky photos stop at the end of
+              the details instead of sliding over the similar products below. */}
+          <div className="md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start md:gap-x-10">
           {/* Photo gallery — swipe when there is more than one image; tap to open full screen.
               Capped at ~55% of the screen height so the name and price show without scrolling.
               Photos are contained (never cropped) on the light grey background. */}
@@ -411,9 +416,10 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
               </div>
             )}
           </div>
+          </div>
 
-          {/* Similar products: after the details on phones, across both columns on desktop */}
-          <div className="px-4 pb-5 md:col-span-2 md:px-0 md:pb-0 md:pt-6">
+          {/* Similar products: after the details on phones, full width below on desktop */}
+          <div className="px-4 pb-5 md:px-0 md:pb-0 md:pt-8">
             <SimilarProducts product={product} />
           </div>
         </div>
@@ -450,16 +456,22 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
         </div>
       </section>
 
-      {viewerIndex !== null && (
-        <ImageViewer
-          images={images}
-          alt={product.productName}
-          startIndex={viewerIndex}
-          getOriginRect={() => heroRef.current?.getBoundingClientRect() ?? null}
-          onIndexChange={syncGallery}
-          onClose={() => setViewerIndex(null)}
-        />
-      )}
+      {/* Full-screen photos: in <body>, so the store's top bar (above this page) can't
+          cover them. The wrapper brings the catalog's styles along. */}
+      {viewerIndex !== null &&
+        createPortal(
+          <div className="furniture-catalog">
+            <ImageViewer
+              images={images}
+              alt={product.productName}
+              startIndex={viewerIndex}
+              getOriginRect={() => heroRef.current?.getBoundingClientRect() ?? null}
+              onIndexChange={syncGallery}
+              onClose={() => setViewerIndex(null)}
+            />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
