@@ -43,7 +43,7 @@ export default function Catalog24Header() {
     >
       {user && (
         <div className="bg-ink text-white">
-          <div className="mx-auto flex h-10 max-w-6xl items-center justify-between gap-3 px-4 text-[13px] sm:px-6 header:px-8">
+          <div className="mx-auto flex h-10 max-w-6xl items-center justify-between gap-3 px-4 text-xs sm:px-6 header:px-8">
             <p className="min-w-0 truncate text-white/75">
               <span className="hidden sm:inline">You&apos;re logged in as </span>
               <span className="font-semibold text-white">{user.store.name}</span>
@@ -69,7 +69,7 @@ export default function Catalog24Header() {
             <a
               key={link.href}
               href={link.href}
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate transition-colors hover:text-ink"
+              className="rounded-md px-3 py-2 text-[13px] font-medium text-slate transition-colors hover:text-ink"
             >
               {link.label}
             </a>
@@ -79,13 +79,13 @@ export default function Catalog24Header() {
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           <Link
             href="/login"
-            className="inline-flex h-10 items-center rounded-md border border-line bg-white px-3 text-sm font-semibold text-ink shadow-[0_1px_2px_rgba(1,18,60,0.05)] transition-colors hover:border-slate/35 hover:bg-paper sm:px-4"
+            className="inline-flex h-10 items-center rounded-md border border-line bg-white px-3 text-[13px] font-semibold text-ink shadow-[0_1px_2px_rgba(1,18,60,0.05)] transition-colors hover:border-slate/35 hover:bg-paper sm:px-4"
           >
             Log in
           </Link>
           <Link
             href="/register"
-            className="group inline-flex h-10 items-center gap-1.5 rounded-md bg-button px-3.5 text-sm font-semibold text-white transition-colors hover:bg-button-hover sm:px-4"
+            className="group inline-flex h-10 items-center gap-1.5 rounded-md bg-button px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-button-hover sm:px-4"
           >
             <span className="sm:hidden">Create store</span>
             <span className="hidden sm:inline">Create your store</span>

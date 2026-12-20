@@ -418,14 +418,14 @@ export default function ImageViewer({
         className={`pointer-events-none absolute inset-0 transition-opacity duration-200 ${showChrome ? 'opacity-100' : 'opacity-0'}`}
       >
         <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <span className="rounded-full bg-black/40 px-2.5 py-1 text-[12px] font-medium tabular-nums text-white">
+          <span className="rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white">
             {index + 1} / {images.length}
           </span>
           <button
             ref={closeButtonRef}
             onClick={close}
             aria-label="Close photo"
-            className={`flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white transition-colors hover:bg-black/60 ${showChrome ? 'pointer-events-auto' : ''}`}
+            className={`flex h-10 w-10 items-center justify-center bg-black/40 text-white transition-colors hover:bg-black/60 ${showChrome ? 'pointer-events-auto' : ''}`}
           >
             <X className="h-5 w-5" />
           </button>
@@ -437,7 +437,7 @@ export default function ImageViewer({
               <button
                 onClick={() => goTo(index - 1)}
                 aria-label="Previous photo"
-                className={`absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60 sm:flex ${showChrome ? 'pointer-events-auto' : ''}`}
+                className={`absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center bg-black/40 text-white hover:bg-black/60 sm:flex ${showChrome ? 'pointer-events-auto' : ''}`}
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -446,7 +446,7 @@ export default function ImageViewer({
               <button
                 onClick={() => goTo(index + 1)}
                 aria-label="Next photo"
-                className={`absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60 sm:flex ${showChrome ? 'pointer-events-auto' : ''}`}
+                className={`absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center bg-black/40 text-white hover:bg-black/60 sm:flex ${showChrome ? 'pointer-events-auto' : ''}`}
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -463,7 +463,7 @@ export default function ImageViewer({
                   onClick={() => goTo(i)}
                   aria-label={`Photo ${i + 1}`}
                   aria-current={i === index}
-                  className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-[4px] transition-opacity ${
+                  className={`relative h-12 w-12 shrink-0 overflow-hidden transition-opacity ${
                     i === index ? 'opacity-100 ring-2 ring-white' : 'opacity-50 hover:opacity-80'
                   }`}
                 >
@@ -472,7 +472,7 @@ export default function ImageViewer({
               ))}
             </div>
           )}
-          <p className="text-[11px] text-white/70">{zoomed ? 'Double-tap to reset' : 'Double-tap to zoom · swipe down to close'}</p>
+          <p className="text-[10px] text-white/70">{zoomed ? 'Double-tap to reset' : 'Double-tap to zoom · swipe down to close'}</p>
         </div>
       </div>
     </div>

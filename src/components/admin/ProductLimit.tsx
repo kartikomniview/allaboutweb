@@ -62,12 +62,12 @@ export function ProductLimitNotice({
           <Gauge className="h-4 w-4 @lg:h-[18px] @lg:w-[18px]" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold leading-snug text-ink @lg:text-sm">
+          <p className="text-xs font-semibold leading-snug text-ink @lg:text-[13px]">
             {state.full
               ? `You've used all ${state.limit} products`
               : `${state.remaining} of ${state.limit} products left`}
           </p>
-          <p className="text-xs leading-snug text-slate @lg:mt-0.5">
+          <p className="text-[11px] leading-snug text-slate @lg:mt-0.5">
             {/* Narrow: "Contact us" is a link here, so the text gets the full width (no button beside it). */}
             <a
               href={moreProductsHref(storeName, state.limit)}
@@ -112,20 +112,20 @@ export function ProductLimitScreen({ state, storeName }: { state: LimitState; st
         <Gauge className="h-7 w-7" aria-hidden />
       </span>
       <div className="admin-fade-in max-w-sm">
-        <p className="text-lg font-bold text-ink">You&apos;ve reached your {state.limit}-product limit</p>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate">
+        <p className="text-[17px] font-bold text-ink">You&apos;ve reached your {state.limit}-product limit</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-slate">
           Delete a product you no longer sell to add a new one, or contact us to increase your limit.
         </p>
       </div>
       <div className="admin-fade-in flex w-full max-w-xs flex-col gap-2.5">
-        <Link href="/admin/ecatalog" className={buttonClass("primary", "md", "h-12 w-full text-[15px]")}>
+        <Link href="/admin/ecatalog" className={buttonClass("primary", "md", "h-12 w-full text-sm")}>
           Back to products
         </Link>
         <a
           href={moreProductsHref(storeName, state.limit)}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonClass("secondary", "md", "h-12 w-full text-[15px] text-whatsapp")}
+          className={buttonClass("secondary", "md", "h-12 w-full text-sm text-whatsapp")}
         >
           <WhatsAppIcon className="h-4 w-4" />
           Contact us on WhatsApp

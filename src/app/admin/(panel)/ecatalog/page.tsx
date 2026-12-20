@@ -130,8 +130,8 @@ function EmptyState({
       <span className="grid h-12 w-12 place-items-center rounded-full bg-paper text-slate">
         <Icon className="h-5 w-5" aria-hidden />
       </span>
-      <h2 className="mt-3 text-[15px] font-semibold text-ink">{title}</h2>
-      <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-slate">{children}</p>
+      <h2 className="mt-3 text-sm font-semibold text-ink">{title}</h2>
+      <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate">{children}</p>
       {actions && <div className="mt-5 flex flex-col gap-2 sm:flex-row">{actions}</div>}
     </div>
   );
@@ -173,7 +173,7 @@ function FilterSheet({
         className="admin-pop-in flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-lg bg-white shadow-2xl focus:outline-none"
       >
         <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line pl-4 pr-1">
-          <h2 id="filter-sheet-title" className="text-[15px] font-semibold text-ink">
+          <h2 id="filter-sheet-title" className="text-sm font-semibold text-ink">
             Search &amp; filter
           </h2>
           <div className="flex items-center">
@@ -216,7 +216,7 @@ function FilterSheet({
 }
 
 function SheetLabel({ children }: { children: ReactNode }) {
-  return <h3 className="mb-1.5 text-xs font-semibold text-ink">{children}</h3>;
+  return <h3 className="mb-1.5 text-[11px] font-semibold text-ink">{children}</h3>;
 }
 
 export default function ManageEcatalogPage() {
@@ -434,7 +434,7 @@ export default function ManageEcatalogPage() {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search products"
         enterKeyHint="search"
-        className={`h-11 w-full rounded-md border border-line bg-white pl-11 text-base sm:h-9 sm:pl-9 sm:text-[13px] ${query ? "pr-10" : "pr-3"} text-ink transition-[border-color,box-shadow] placeholder:text-slate/55 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 [&::-webkit-search-cancel-button]:hidden`}
+        className={`h-11 w-full rounded-md border border-line bg-white pl-11 text-base sm:h-9 sm:pl-9 sm:text-xs ${query ? "pr-10" : "pr-3"} text-ink transition-[border-color,box-shadow] placeholder:text-slate/55 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 [&::-webkit-search-cancel-button]:hidden`}
       />
       {query && (
         <button
@@ -461,12 +461,12 @@ export default function ManageEcatalogPage() {
             role="tab"
             aria-selected={selected}
             onClick={() => setStatus(key)}
-            className={`flex h-10 items-center justify-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors sm:h-7 sm:px-2.5 sm:text-xs ${
+            className={`flex h-10 items-center justify-center gap-1.5 rounded-[4px] px-3 text-xs font-semibold transition-colors sm:h-7 sm:px-2.5 sm:text-[11px] ${
               selected ? "bg-white text-ink shadow-[0_1px_2px_rgba(1,18,60,0.12)]" : "text-slate hover:text-ink"
             }`}
           >
             {label}
-            <span className={`text-[11px] tabular-nums sm:text-[10px] ${selected ? "text-primary" : "text-slate/80"}`}>
+            <span className={`text-[10px] tabular-nums sm:text-[10px] ${selected ? "text-primary" : "text-slate/80"}`}>
               {products ? counts[key] : "–"}
             </span>
           </button>
@@ -491,7 +491,7 @@ export default function ManageEcatalogPage() {
               onClick={() => setCategory(name)}
               onPointerDown={ripple}
               aria-pressed={selected}
-              className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-md border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors sm:h-7 sm:gap-1 sm:px-2.5 sm:text-xs ${
+              className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-md border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-7 sm:gap-1 sm:px-2.5 sm:text-[11px] ${
                 selected
                   ? "border-ink bg-ink text-white"
                   : count === 0
@@ -500,7 +500,7 @@ export default function ManageEcatalogPage() {
               }`}
             >
               {label}
-              <span className={`text-[11px] tabular-nums sm:text-[10px] ${selected ? "text-white/70" : "text-slate/80"}`}>
+              <span className={`text-[10px] tabular-nums sm:text-[10px] ${selected ? "text-white/70" : "text-slate/80"}`}>
                 {products ? count : "–"}
               </span>
             </button>
@@ -574,8 +574,8 @@ export default function ManageEcatalogPage() {
           below), so the title is kept only for screen readers there. */}
       <header className="admin-fade-in sr-only sm:not-sr-only sm:flex sm:items-end sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold leading-tight tracking-[-0.02em] text-ink">Products</h1>
-          <p className="mt-0.5 text-[13px] text-slate">
+          <h1 className="text-lg font-bold leading-tight tracking-[-0.02em] text-ink">Products</h1>
+          <p className="mt-0.5 text-xs text-slate">
             {products ? (
               <>
                 {usageLabel(limit)} · {counts.published} published
@@ -625,7 +625,7 @@ export default function ManageEcatalogPage() {
             onPointerDown={ripple}
             aria-label={sheetFilterCount ? `Search and filter, ${sheetFilterCount} on` : "Search and filter"}
             aria-haspopup="dialog"
-            className={`relative flex h-11 min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-md border bg-white px-3 text-[13px] font-semibold text-ink transition-colors sm:hidden ${
+            className={`relative flex h-11 min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-md border bg-white px-3 text-xs font-semibold text-ink transition-colors sm:hidden ${
               sheetFilterCount ? "border-ink" : "border-line"
             }`}
           >
@@ -718,7 +718,7 @@ export default function ManageEcatalogPage() {
         {refreshing &&<div className="admin-progress absolute inset-x-0 top-0 z-10" role="progressbar" aria-label="Loading" />}
         {content}
         {products && products.length > 0 && visible.length > 0 && (
-          <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-xs text-slate sm:px-4">
+          <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-[11px] text-slate sm:px-4">
             <span>
               Showing <span className="font-semibold text-ink">{shownCount}</span> of{" "}
               <span className="font-semibold text-ink">{visible.length}</span>
@@ -787,7 +787,7 @@ export default function ManageEcatalogPage() {
                     onClick={() => changeView(key)}
                     onPointerDown={ripple}
                     aria-pressed={selected}
-                    className={`relative flex h-10 items-center justify-center gap-2 overflow-hidden rounded-md border text-[13px] font-semibold transition-colors ${
+                    className={`relative flex h-10 items-center justify-center gap-2 overflow-hidden rounded-md border text-xs font-semibold transition-colors ${
                       selected ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"
                     }`}
                   >
@@ -829,7 +829,7 @@ export default function ManageEcatalogPage() {
         <div
           key={toast.id}
           role="status"
-          className="admin-pop-in fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-[120] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-line lg:bottom-6 bg-white py-3 pl-3.5 pr-4 text-sm font-medium text-ink shadow-[0_12px_32px_-12px_rgba(1,18,60,0.3)] sm:right-6"
+          className="admin-pop-in fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-[120] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-line lg:bottom-6 bg-white py-3 pl-3.5 pr-4 text-[13px] font-medium text-ink shadow-[0_12px_32px_-12px_rgba(1,18,60,0.3)] sm:right-6"
         >
           {toast.tone === "ok" ? (
             <CircleCheck className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden />

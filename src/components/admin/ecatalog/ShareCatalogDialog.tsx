@@ -184,10 +184,10 @@ export default function ShareCatalogDialog({
             <span className="w-3" aria-hidden />
           )}
           <div className="min-w-0 flex-1">
-            <h2 id="share-catalog-title" className="truncate text-[17px] font-bold tracking-[-0.01em] text-ink">
+            <h2 id="share-catalog-title" className="truncate text-base font-bold tracking-[-0.01em] text-ink">
               {step === "pick" ? "Pick products" : "Share with customers"}
             </h2>
-            <p className="truncate text-[13px] text-slate" aria-live="polite">
+            <p className="truncate text-xs text-slate" aria-live="polite">
               {step === "pick"
                 ? full
                   ? `${MAX_PICKS} picked · the most for one link`
@@ -203,7 +203,7 @@ export default function ShareCatalogDialog({
                 setPicked([]);
               }}
               onPointerDown={ripple}
-              className="relative h-11 shrink-0 overflow-hidden rounded-md px-2.5 text-[14px] font-semibold text-primary hover:bg-paper"
+              className="relative h-11 shrink-0 overflow-hidden rounded-md px-2.5 text-[13px] font-semibold text-primary hover:bg-paper"
             >
               Clear
             </button>
@@ -218,8 +218,8 @@ export default function ShareCatalogDialog({
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-tint text-primary">
               <Share2 className="h-5 w-5" aria-hidden />
             </span>
-            <p className="mt-3 text-[15px] font-semibold text-ink">No products to share yet</p>
-            <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-slate">
+            <p className="mt-3 text-sm font-semibold text-ink">No products to share yet</p>
+            <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-slate">
               Customers only see published products. Publish a product first, then share it from here.
             </p>
           </div>
@@ -265,8 +265,8 @@ export default function ShareCatalogDialog({
                 <Cover products={pickedProducts} collage fallback={<ListChecks className="h-5 w-5" strokeWidth={1.9} />} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold leading-tight text-ink">Pick products</span>
-                <span className="mt-0.5 block truncate text-[12.5px] text-slate">
+                <span className="block text-sm font-semibold leading-tight text-ink">Pick products</span>
+                <span className="mt-0.5 block truncate text-[11.5px] text-slate">
                   {picked.length ? `${items(picked.length)} picked · tap to change` : `Choose up to ${MAX_PICKS} to send together`}
                 </span>
               </span>
@@ -330,7 +330,7 @@ export default function ShareCatalogDialog({
 
             {/* Count and Select all */}
             <div className="flex shrink-0 items-center gap-2 px-4 pt-1 sm:px-6">
-              <p className="min-w-0 flex-1 truncate text-[13px] text-slate" aria-live="polite">
+              <p className="min-w-0 flex-1 truncate text-xs text-slate" aria-live="polite">
                 {items(listed.length)}
               </p>
               {listed.length > 0 && (
@@ -339,7 +339,7 @@ export default function ShareCatalogDialog({
                   onClick={selectListed}
                   onPointerDown={ripple}
                   disabled={!allListedPicked && room === 0}
-                  className="relative -mr-2 inline-flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-[13.5px] font-semibold text-primary hover:bg-paper disabled:text-slate disabled:opacity-60"
+                  className="relative -mr-2 inline-flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-[12.5px] font-semibold text-primary hover:bg-paper disabled:text-slate disabled:opacity-60"
                 >
                   <span
                     className={`grid h-[18px] w-[18px] place-items-center rounded-sm border-2 ${
@@ -371,7 +371,7 @@ export default function ShareCatalogDialog({
                   ))}
                 </ul>
               ) : (
-                <p className="px-4 py-10 text-center text-sm text-slate">
+                <p className="px-4 py-10 text-center text-[13px] text-slate">
                   {words.length ? "No products found. Try another word." : "No products here."}
                 </p>
               )}
@@ -388,7 +388,7 @@ export default function ShareCatalogDialog({
                   <Cover products={sending} collage={choice !== "category"} />
                 </span>
               )}
-              <span className="min-w-0 flex-1 text-[13px] leading-snug">
+              <span className="min-w-0 flex-1 text-xs leading-snug">
                 {ready ? (
                   <>
                     <span className="block text-slate">You&apos;re sending</span>
@@ -407,7 +407,7 @@ export default function ShareCatalogDialog({
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative -mr-1.5 inline-flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-[13px] font-semibold text-primary hover:bg-paper"
+                  className="relative -mr-1.5 inline-flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs font-semibold text-primary hover:bg-paper"
                   onPointerDown={ripple}
                 >
                   <Eye className="h-4 w-4" aria-hidden />
@@ -424,7 +424,7 @@ export default function ShareCatalogDialog({
                 aria-disabled={!ready}
                 onPointerDown={ripple}
                 onClick={(e) => (ready ? onShared?.() : e.preventDefault())}
-                className={`relative flex h-12 min-w-0 flex-1 select-none items-center justify-center gap-2 overflow-hidden rounded-md bg-[#25D366] text-[15px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#1fb855] active:scale-[0.98] ${
+                className={`relative flex h-12 min-w-0 flex-1 select-none items-center justify-center gap-2 overflow-hidden rounded-md bg-[#25D366] text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#1fb855] active:scale-[0.98] ${
                   ready ? "" : "pointer-events-none opacity-50"
                 }`}
               >
@@ -445,7 +445,7 @@ export default function ShareCatalogDialog({
                 ) : (
                   <Link2 className="h-[18px] w-[18px]" aria-hidden />
                 )}
-                <span className="text-[14px]" aria-live="polite">
+                <span className="text-[13px]" aria-live="polite">
                   {copied ? "Copied" : "Copy"}
                 </span>
               </button>
@@ -471,7 +471,7 @@ export default function ShareCatalogDialog({
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
-  return <p className="mb-2 text-[13px] font-semibold text-ink">{children}</p>;
+  return <p className="mb-2 text-xs font-semibold text-ink">{children}</p>;
 }
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
@@ -589,13 +589,13 @@ function OptionTile({
         }`}
       >
         {cover}
-        <span className="absolute bottom-1 left-1 rounded-full bg-white/90 px-1.5 text-[10.5px] font-semibold leading-4 tabular-nums text-ink">
+        <span className="absolute bottom-1 left-1 rounded-full bg-white/90 px-1.5 text-[9.5px] font-semibold leading-4 tabular-nums text-ink">
           {count}
         </span>
         <CheckDot on={selected} />
       </span>
       <span
-        className={`line-clamp-2 w-full break-words text-[12px] leading-tight ${selected ? "font-bold text-ink" : "font-medium text-ink/80"}`}
+        className={`line-clamp-2 w-full break-words text-[11px] leading-tight ${selected ? "font-bold text-ink" : "font-medium text-ink/80"}`}
       >
         {title}
       </span>
@@ -624,7 +624,7 @@ function PickCard({ product, on, disabled, onToggle }: { product: Product; on: b
         {on && <span className="absolute inset-0 bg-primary/10" aria-hidden />}
         <CheckDot on={on} empty />
       </span>
-      <span className="line-clamp-2 px-0.5 text-[12px] font-medium leading-tight text-ink">
+      <span className="line-clamp-2 px-0.5 text-[11px] font-medium leading-tight text-ink">
         {product.productName || "Untitled product"}
       </span>
     </button>
@@ -641,7 +641,7 @@ function ChipRail({ label, className = "", children }: { label: string; classNam
 }
 
 function ChipCount({ children }: { children: ReactNode }) {
-  return <span className="text-[11.5px] font-medium tabular-nums opacity-70">{children}</span>;
+  return <span className="text-[10.5px] font-medium tabular-nums opacity-70">{children}</span>;
 }
 
 // A filter chip, orange when on. The tap area reaches 44px above and below the chip.
@@ -662,7 +662,7 @@ function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border transition-[background-color,border-color,color,transform] duration-150 after:absolute after:inset-x-0 after:-inset-y-1.5 active:scale-[0.96] ${
-        small ? "h-7 px-3 text-[12.5px]" : "h-8 px-3 text-[13px]"
+        small ? "h-7 px-3 text-[11.5px]" : "h-8 px-3 text-xs"
       } ${
         selected
           ? "border-primary bg-tint/60 font-semibold text-ink ring-1 ring-inset ring-primary"

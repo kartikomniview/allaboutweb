@@ -603,27 +603,68 @@ export const StoreMark: React.FC<{ store: CatalogStore; className: string; sizes
     </span>
   );
 
-// Heart toggle on the product page that saves a product to the Saved tab.
-// `className` sets size and placement.
-export const SaveButton: React.FC<{ product: CatalogProduct; className?: string; iconClassName?: string }> = ({
-  product,
-  className = '',
-  iconClassName = 'h-4 w-4',
-}) => {
+// The burst when a product is saved: 8 sparks flying out in a circle, in warm colours.
+const SPARKS = Array.from({ length: 8 }, (_, i) => {
+  const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+  const distance = i % 2 ? 18 : 24;
+  return {
+    dx: `${Math.round(Math.cos(angle) * distance)}px`,
+    dy: `${Math.round(Math.sin(angle) * distance)}px`,
+    color: ['#ef4444', '#f472b6', '#f59e0b', '#fb7185'][i % 4],
+  };
+});
+
+// Heart toggle that saves a product to the Saved tab. Saving plays a little show (the
+// heart pops, a ring and sparks burst out, a small heart floats up); unsaving gives the
+// heart a quick squeeze. `className` sets size, placement and the idle look;
+// `savedClassName` is added while it's saved. (Motion lives in furniture-catalog.css and
+// is off under reduced motion.)
+export const SaveButton: React.FC<{
+  product: CatalogProduct;
+  className?: string;
+  savedClassName?: string;
+  iconClassName?: string;
+}> = ({ product, className = '', savedClassName = '', iconClassName = 'h-4 w-4' }) => {
   const { isSaved, toggleSaved } = useCatalog();
   const saved = isSaved(product.id);
+  // Bumped on every tap, so the animation replays even on quick repeat taps.
+  const [anim, setAnim] = useState<{ kind: 'save' | 'unsave'; n: number } | null>(null);
+
+  const toggle = () => {
+    toggleSaved(product.id);
+    setAnim((a) => ({ kind: saved ? 'unsave' : 'save', n: (a?.n ?? 0) + 1 }));
+  };
+
   return (
     <button
       type="button"
-      onClick={() => toggleSaved(product.id)}
+      onClick={toggle}
       aria-pressed={saved}
       aria-label={saved ? `Remove ${product.productName} from saved` : `Save ${product.productName}`}
       title={saved ? 'Remove from saved' : 'Save'}
-      className={`flex items-center justify-center rounded-full bg-white/85 backdrop-blur-sm shadow-sm transition-transform active:scale-90 ${
-        saved ? 'text-red-500' : 'text-neutral-700'
+      className={`relative flex items-center justify-center transition-colors ${
+        saved ? `text-red-500 ${savedClassName}` : 'text-neutral-700'
       } ${className}`}
     >
-      <Heart className={`${iconClassName} ${saved ? 'fill-current' : ''}`} />
+      <Heart
+        key={anim?.n ?? 0}
+        className={`${iconClassName} ${saved ? 'fill-current' : ''} ${
+          anim ? (anim.kind === 'save' ? 'fc-heart-pop' : 'fc-heart-squeeze') : ''
+        }`}
+      />
+      {anim?.kind === 'save' && (
+        <span key={anim.n} aria-hidden className="pointer-events-none absolute inset-0">
+          <span className="fc-heart-ring absolute left-1/2 top-1/2" />
+          {SPARKS.map((s, i) => (
+            <span
+              key={i}
+              className="fc-heart-spark absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
+              style={{ background: s.color, '--dx': s.dx, '--dy': s.dy } as React.CSSProperties}
+            />
+          ))}
+          <Heart className="fc-heart-float absolute left-1/2 top-1/2 h-3 w-3 fill-current text-red-500" />
+        </span>
+      )}
     </button>
   );
 };
@@ -631,9 +672,9 @@ export const SaveButton: React.FC<{ product: CatalogProduct; className?: string;
 // Desktop sections sit on a light grey page as white panels: a hairline border and a
 // soft shadow. On phones the panel styles are off and sections run edge to edge.
 export const SECTION_PANEL =
-  'md:rounded-lg md:border md:border-neutral-200 md:bg-white md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)]';
+  'md:border md:border-neutral-200 md:bg-white md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)]';
 // A section's small heading (desktop panels, Store info).
-export const SECTION_LABEL = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500';
+export const SECTION_LABEL = 'text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500';
 
 // The product grid: two columns on phones, up to five on wide screens. Phones: edge to
 // edge, two photos per row with a thin gap between them (-mx-3 undoes <main>'s px-3).
@@ -643,34 +684,25 @@ export const PRODUCT_GRID =
 const CARD_SIZES = '(min-width: 1280px) 240px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw';
 /** A card that is the full width of a phone screen (a grid with a single product). */
 export const WIDE_CARD_SIZES = '(min-width: 1280px) 240px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw';
-// Photos on a card (and dots under them); the product page shows them all.
+// Photos on a card; the product page shows them all.
 const MAX_CARD_PHOTOS = 5;
 
 // A card with several photos. Phones (touch, no hover): swipe through them; there's no
 // hover effect. Desktop: the second photo fades in while the pointer is on the card.
-// Small dots at the bottom middle show which photo is in view.
+// No dots: the photo stays clean (the product page shows how many there are).
 const CardPhotos: React.FC<{ product: CatalogProduct; images: string[]; sizes: string }> = ({ product, images, sizes }) => {
-  const [active, setActive] = useState(0);
-  const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const track = e.currentTarget;
-    if (track.clientWidth) setActive(Math.round(track.scrollLeft / track.clientWidth));
-  };
-  const dot = (i: number) => {
-    // Hovering (desktop) shows the second photo, so its dot is the lit one then.
-    const onHover = i === 0 ? 'group-hover:bg-neutral-900/30' : i === 1 ? 'group-hover:bg-neutral-900' : '';
-    return `${i === active ? 'bg-neutral-900' : 'bg-neutral-900/30'} ${onHover}`;
-  };
-
   return (
     <>
       {/* Swipeable on touch screens; fixed on the first photo on screens with a mouse
-          or trackpad ([@media(hover:hover)], the same condition Tailwind's hover: uses). */}
+          or trackpad ([@media(hover:hover)], the same condition Tailwind's hover: uses).
+          The gap keeps the next photo out of view: a card is often a fraction of a pixel
+          wide (half of a 375px screen), and without it a sliver of the next photo shows
+          at the right edge. It's only seen, as a thin grey line, mid-swipe. */}
       <div
-        onScroll={onScroll}
-        className="flex h-full overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar [@media(hover:hover)]:overflow-x-hidden"
+        className="flex h-full gap-1 overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar [@media(hover:hover)]:overflow-x-hidden"
       >
         {images.map((src, i) => (
-          <div key={src} className="relative h-full w-full shrink-0 snap-center">
+          <div key={src} className="relative h-full w-full shrink-0 snap-start snap-always">
             <Image
               src={src}
               alt={i === 0 ? product.productName : ''}
@@ -691,14 +723,6 @@ const CardPhotos: React.FC<{ product: CatalogProduct; images: string[]; sizes: s
         className="pointer-events-none absolute inset-0 hidden bg-neutral-100 opacity-0 transition-opacity duration-300 group-hover:opacity-100 [@media(hover:hover)]:block"
       >
         <Image src={images[1]} alt="" fill sizes={sizes} draggable={false} className="object-cover" />
-      </div>
-
-      {/* Same-size dots, no backing; the in-view one is dark. A thin white edge keeps
-          them visible on a dark photo. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
-        {images.map((src, i) => (
-          <span key={src} className={`h-1.5 w-1.5 rounded-full ring-1 ring-white/70 transition-colors duration-300 ${dot(i)}`} />
-        ))}
       </div>
     </>
   );
@@ -732,14 +756,14 @@ export const ProductCard: React.FC<{ product: CatalogProduct; sizes?: string }> 
 
         {/* Phones: padded in from the screen edge, with room before the next row. */}
         <div className="px-2.5 pb-3.5 pt-2 md:px-1 md:pb-0">
-          <h2 className="text-[11px] md:text-[13px] font-medium text-neutral-600 line-clamp-1 group-hover:text-neutral-900 transition-colors">
+          <h2 className="text-[10px] md:text-xs font-medium text-neutral-600 line-clamp-1 group-hover:text-neutral-900 transition-colors">
             {product.productName}
           </h2>
           {hasPrice(product) && (
             <p className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-sm md:text-[15px] font-bold text-[#111111]">{formatINR(product.price)}</span>
+              <span className="text-[13px] md:text-sm font-bold text-[#111111]">{formatINR(product.price)}</span>
               {hasDiscount && (
-                <span className="text-[10px] md:text-xs text-neutral-400 line-through">{formatINR(product.originalPrice)}</span>
+                <span className="text-[10px] md:text-[11px] text-neutral-400 line-through">{formatINR(product.originalPrice)}</span>
               )}
             </p>
           )}
@@ -749,11 +773,9 @@ export const ProductCard: React.FC<{ product: CatalogProduct; sizes?: string }> 
   );
 };
 
-// Category tile. Furniture categories have a cut-out photo that pops out over the
-// box's rim (same trick as the story highlights): larger than the box, anchored to
-// its bottom, and multiply blends its white background into the box and the page, so
-// keep transforms off this button (they'd isolate the blend and bring the white back).
-// Other categories show a product photo inside the box (`photo`), or their icon.
+// Category picker card: a small thumbnail on the left, the name on the right. Furniture
+// categories use their cut-out photo (multiply blends its white background into the grey
+// thumbnail box); others show a product photo (`photo`), or their icon. Selected: dark.
 export const CategoryBox: React.FC<{ category: string; photo?: string; active?: boolean; onClick: () => void }> = ({
   category,
   photo,
@@ -763,55 +785,47 @@ export const CategoryBox: React.FC<{ category: string; photo?: string; active?: 
   const image = findCategory(category)?.image;
 
   return (
-    <button onClick={onClick} aria-pressed={active} className="flex w-full flex-col items-center gap-1.5 group">
-      <span className="relative block w-full pt-3">
-        {/* Selected: a warmer fill and stronger shadow — no outline, which would cross the photo */}
-        <span
-          className={`block w-full aspect-square transition-[background,box-shadow] duration-200 ${
-            active
-              ? 'bg-neutral-200'
-              : 'bg-neutral-100'
-          }`}
-        />
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`group flex h-12 w-full items-center gap-2 border pl-1.5 pr-3 text-left transition-colors md:h-14 ${
+        active
+          ? 'border-neutral-900 bg-neutral-900 text-white'
+          : 'border-neutral-200 bg-white text-neutral-800 hover:border-neutral-400'
+      }`}
+    >
+      {/* Small thumbnail on the left. The cut-out photo multiplies its white background into
+          the grey box, so it stays on a light fill even when the card is selected. */}
+      <span className="relative h-9 w-9 shrink-0 overflow-hidden bg-neutral-100 md:h-11 md:w-11">
         {image ? (
           <Image
             src={image}
             alt=""
-            width={240}
-            height={240}
-            sizes="(min-width: 640px) 144px, 30vw"
-            className="absolute bottom-0 left-1/2 w-[120%] max-w-none h-auto -translate-x-1/2 mix-blend-multiply transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105 group-active:scale-95"
+            fill
+            sizes="44px"
+            className="object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-110"
           />
         ) : photo ? (
-          <span className="absolute inset-x-0 bottom-0 top-3 overflow-hidden">
-            <Image
-              src={photo}
-              alt=""
-              fill
-              sizes="(min-width: 640px) 120px, 24vw"
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          </span>
+          <Image
+            src={photo}
+            alt=""
+            fill
+            sizes="44px"
+            className="object-cover transition-transform duration-300 group-hover:scale-110"
+          />
         ) : (
-          <span className="absolute inset-x-0 bottom-0 top-3 overflow-hidden p-2">
-            <ProductPlaceholder category={category} className="w-full h-full" />
+          <span className="absolute inset-0 p-1">
+            <ProductPlaceholder category={category} className="h-full w-full" />
           </span>
         )}
       </span>
-      <span className="flex flex-col items-center gap-1">
-        <span
-          className={`text-[11px] leading-tight text-center line-clamp-2 ${
-            active ? 'font-bold text-neutral-900' : active === false ? 'font-semibold text-neutral-500' : 'font-semibold text-neutral-800'
-          }`}
-        >
-          {categoryLabel(category)}
-        </span>
-        {/* Selected marker under the label (reserved space keeps rows aligned) */}
-        {active !== undefined && (
-          <span
-            className={`h-1 rounded-full transition-all duration-200 ${active ? 'w-5 bg-neutral-900' : 'w-0 bg-transparent'}`}
-          />
-        )}
+      <span
+        className={`whitespace-nowrap text-[11px] leading-tight md:text-xs ${
+          active ? 'font-semibold' : active === false ? 'font-medium text-neutral-600' : 'font-medium'
+        }`}
+      >
+        {categoryLabel(category)}
       </span>
     </button>
   );

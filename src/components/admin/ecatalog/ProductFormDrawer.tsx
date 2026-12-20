@@ -63,6 +63,7 @@ import {
   type PickerCategory,
 } from "@/lib/taxonomy";
 import { toWebP } from "@/lib/imageToWebp";
+import { MAX_PRODUCT_COLORS, MULTICOLOUR, SIMPLE_COLORS, isLightColor, swatchBackground } from "@/lib/colors";
 import {
   detectFromFile,
   detectFromUrl,
@@ -84,11 +85,11 @@ import { useOverlay } from "./useOverlay";
 // The edit form's fields. Phones: 40px controls with 16px text (smaller text makes
 // iOS zoom in on focus). From sm up: compact, 36px with 13px text.
 const fieldBase =
-  "w-full rounded-md border border-line bg-white px-3 text-base text-ink transition placeholder:text-slate/55 hover:border-slate/35 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 sm:px-2.5 sm:text-[13px]";
+  "w-full rounded-md border border-line bg-white px-3 text-base text-ink transition placeholder:text-slate/55 hover:border-slate/35 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 sm:px-2.5 sm:text-xs";
 const inputClass = `h-10 sm:h-9 ${fieldBase}`;
 const textareaClass = `resize-y py-2 leading-relaxed ${fieldBase}`;
 
-const labelClass = "mb-1 flex items-center gap-0.5 text-xs font-semibold text-ink sm:mb-1.5 sm:text-[13px]";
+const labelClass = "mb-1 flex items-center gap-0.5 text-[11px] font-semibold text-ink sm:mb-1.5 sm:text-xs";
 
 // Numbers are kept as strings while editing so fields can be empty mid-typing.
 type FormState = Omit<ProductInput, "price" | "originalPrice" | "rating" | "reviewCount" | "keywords" | "specs"> & {
@@ -159,6 +160,24 @@ function toFormState(product: Product | null): FormState {
 }
 
 // Returns the API payload, or an error message for the first invalid field.
+/**
+ * An MRP that puts `offer` about `percent`% off, rounded to a shop-like figure (to the
+ * nearest 100, 10 or 1), keeping the discount within 15–35%.
+ */
+function mrpForDiscount(offer: number, percent: number): number {
+  const raw = offer / (1 - percent / 100);
+  const inRange = (mrp: number) => {
+    const off = ((mrp - offer) / mrp) * 100;
+    return off >= 15 && off <= 35;
+  };
+  for (const step of [100, 10, 1]) {
+    if (step * 5 > raw) continue; // rounding by 100 on a ₹300 MRP is too coarse
+    const mrp = Math.round(raw / step) * step;
+    if (mrp > offer && inRange(mrp)) return mrp;
+  }
+  return Math.round(raw);
+}
+
 function toInput(form: FormState): ProductInput | string {
   // Pricing is optional. With neither price the product shows "Price on
   // request" (stored as 0); with only an MRP, the MRP is the price.
@@ -214,12 +233,12 @@ function toInput(form: FormState): ProductInput | string {
 
 // The edit form's text levels: section title (13px on phones, 14px from sm; semibold, ink) > field value
 // (ink) > field label (12px medium, softer ink) > help text (11px, slate).
-const sectionTitleClass = "text-[13px] font-semibold sm:text-sm leading-5 tracking-[-0.01em] text-ink";
-const fieldLabelClass = "mb-1 flex min-h-4 items-center gap-0.5 text-xs font-medium text-ink/75";
+const sectionTitleClass = "text-xs font-semibold sm:text-[13px] leading-5 tracking-[-0.01em] text-ink";
+const fieldLabelClass = "mb-1 flex min-h-4 items-center gap-0.5 text-[11px] font-medium text-ink/75";
 
 /** Help text on the right of a field's label row (a counter, a short tip). */
 function LabelAside({ children }: { children: ReactNode }) {
-  return <span className="ml-auto truncate pl-3 text-[11px] font-normal text-slate">{children}</span>;
+  return <span className="ml-auto truncate pl-3 text-[10px] font-normal text-slate">{children}</span>;
 }
 
 // A card with a compact title row. Phones: full-width blocks divided by lines.
@@ -264,7 +283,7 @@ function Section({
           >
             <span className={sectionTitleClass}>{titleText}</span>
             <span className="ml-auto flex min-w-0 items-center gap-2.5">
-              {!open && summary && <span className="truncate text-[11px] text-slate">{summary}</span>}
+              {!open && summary && <span className="truncate text-[10px] text-slate">{summary}</span>}
               <ChevronDown
                 className={`h-4 w-4 shrink-0 text-slate transition-transform ${open ? "rotate-180" : ""}`}
                 aria-hidden
@@ -309,7 +328,7 @@ function Field({
         {aside && <LabelAside>{aside}</LabelAside>}
       </span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] leading-snug text-slate sm:mt-1.5 sm:text-xs">{hint}</span>}
+      {hint && <span className="mt-1 block text-[10px] leading-snug text-slate sm:mt-1.5 sm:text-[11px]">{hint}</span>}
     </label>
   );
 }
@@ -317,7 +336,7 @@ function Field({
 function MoneyInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-base text-slate sm:left-2.5 sm:text-[13px]">₹</span>
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-base text-slate sm:left-2.5 sm:text-xs">₹</span>
       <input
         type="number"
         inputMode="numeric"
@@ -369,7 +388,7 @@ function TagInput({
       {tags.map((tag, i) => (
         <span
           key={tag}
-          className={`inline-flex h-7 items-center gap-1 rounded-[5px] pl-2 pr-0.5 text-xs font-semibold ring-1 ring-inset sm:h-6 sm:pl-1.5 sm:text-[11px] ${
+          className={`inline-flex h-7 items-center gap-1 rounded-[5px] pl-2 pr-0.5 text-[11px] font-semibold ring-1 ring-inset sm:h-6 sm:pl-1.5 sm:text-[10px] ${
             badge && i === 0 ? "bg-tint text-[#c4501a] ring-primary/20" : "bg-ink/[0.04] text-ink ring-ink/10"
           }`}
         >
@@ -393,7 +412,7 @@ function TagInput({
         aria-labelledby={labelledBy}
         enterKeyHint="done"
         placeholder={tags.length ? (badge ? "Add tag…" : "Add keyword…") : "Type and press Enter"}
-        className="h-7 min-w-[7rem] flex-1 bg-transparent px-1.5 text-base text-ink placeholder:text-slate/55 focus:outline-none focus-visible:outline-none! sm:h-6 sm:px-1 sm:text-[13px]"
+        className="h-7 min-w-[7rem] flex-1 bg-transparent px-1.5 text-base text-ink placeholder:text-slate/55 focus:outline-none focus-visible:outline-none! sm:h-6 sm:px-1 sm:text-xs"
       />
     </div>
   );
@@ -408,7 +427,7 @@ function AddRowButton({ children, onClick }: { children: ReactNode; onClick: () 
       type="button"
       onClick={onClick}
       onPointerDown={ripple}
-      className="relative inline-flex h-10 items-center gap-1.5 self-start overflow-hidden rounded-md border border-dashed border-line px-3 text-xs font-semibold text-slate transition-colors hover:border-primary/50 hover:text-primary sm:h-8 sm:px-2.5"
+      className="relative inline-flex h-10 items-center gap-1.5 self-start overflow-hidden rounded-md border border-dashed border-line px-3 text-[11px] font-semibold text-slate transition-colors hover:border-primary/50 hover:text-primary sm:h-8 sm:px-2.5"
     >
       <Plus className="h-3.5 w-3.5" aria-hidden />
       {children}
@@ -928,7 +947,7 @@ function ImageManager({
   const tile = "flex flex-col overflow-hidden rounded-md border bg-white transition-shadow";
   const tileFooter = "grid grid-cols-2 gap-1.5 border-t border-line bg-paper/70 p-1.5";
   const footerBtn =
-    "inline-flex h-8 items-center justify-center gap-1.5 rounded-[7px] text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25";
+    "inline-flex h-8 items-center justify-center gap-1.5 rounded-[7px] text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/25";
   const footerBtnIdle = "bg-white text-slate ring-1 ring-inset ring-line hover:text-ink hover:ring-[#cfd4df]";
 
   return (
@@ -949,8 +968,8 @@ function ImageManager({
             <ImagePlus className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden />
           </span>
           <div>
-            <p className="text-sm font-semibold text-ink sm:text-[15px]">Add product photos</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-slate sm:mt-1 sm:text-[13px]">The first photo is used to fill in the details.</p>
+            <p className="text-[13px] font-semibold text-ink sm:text-sm">Add product photos</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate sm:mt-1 sm:text-xs">The first photo is used to fill in the details.</p>
           </div>
           {/* Touch devices: the gallery, the camera and a copied photo, as three equal tiles. */}
           <div className="grid w-full max-w-sm grid-cols-3 gap-2 sm:gap-3 [@media(pointer:fine)]:hidden">
@@ -964,7 +983,7 @@ function ImageManager({
                 type="button"
                 onClick={() => (input ? input.current?.click() : pasteFromClipboard())}
                 onPointerDown={ripple}
-                className="relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-slate/40 bg-white px-3 py-3.5 text-[13px] font-semibold sm:gap-2.5 sm:py-5 sm:text-sm text-ink shadow-[0_1px_2px_rgba(1,18,60,0.06),0_6px_16px_-6px_rgba(1,18,60,0.18)] transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-slate/60 hover:bg-paper active:scale-[0.97] active:shadow-[0_1px_2px_rgba(1,18,60,0.06)] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/15"
+                className="relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-slate/40 bg-white px-3 py-3.5 text-xs font-semibold sm:gap-2.5 sm:py-5 sm:text-[13px] text-ink shadow-[0_1px_2px_rgba(1,18,60,0.06),0_6px_16px_-6px_rgba(1,18,60,0.18)] transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-slate/60 hover:bg-paper active:scale-[0.97] active:shadow-[0_1px_2px_rgba(1,18,60,0.06)] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/15"
               >
                 <Icon className="h-7 w-7 text-primary sm:h-8 sm:w-8" strokeWidth={1.75} aria-hidden />
                 {label}
@@ -983,7 +1002,7 @@ function ImageManager({
               Upload photos
             </button>
           </div>
-          <p className="hidden text-[11px] text-slate sm:block">or drag and drop, or paste with Ctrl+V</p>
+          <p className="hidden text-[10px] text-slate sm:block">or drag and drop, or paste with Ctrl+V</p>
         </div>
       ) : empty ? (
         <div
@@ -1006,13 +1025,13 @@ function ImageManager({
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-primary shadow-[0_1px_2px_rgba(1,18,60,0.08)] ring-1 ring-line">
             <ImagePlus className="h-4 w-4" aria-hidden />
           </span>
-          <p className="text-[13px] text-ink">
+          <p className="text-xs text-ink">
             <span className="font-semibold text-primary">Upload images</span>, drag and drop, or paste with{" "}
-            <kbd className="rounded border border-line bg-white px-1 py-px font-sans text-[11px] font-semibold">Ctrl</kbd>
+            <kbd className="rounded border border-line bg-white px-1 py-px font-sans text-[10px] font-semibold">Ctrl</kbd>
             +
-            <kbd className="rounded border border-line bg-white px-1 py-px font-sans text-[11px] font-semibold">V</kbd>
+            <kbd className="rounded border border-line bg-white px-1 py-px font-sans text-[10px] font-semibold">V</kbd>
           </p>
-          <p className="max-w-xs text-[11px] leading-snug text-slate">
+          <p className="max-w-xs text-[10px] leading-snug text-slate">
             {canUpload
               ? "JPG, PNG, WebP or AVIF · converted to WebP and resized automatically"
               : "The name, category and details are filled in automatically from the first photo."}
@@ -1053,7 +1072,7 @@ function ImageManager({
                     draggable={false}
                   />
                   {isCover && (
-                    <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] sm:bottom-2 sm:left-2 sm:px-2.5 sm:py-1 font-semibold text-ink shadow-sm">
+                    <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] sm:bottom-2 sm:left-2 sm:px-2.5 sm:py-1 font-semibold text-ink shadow-sm">
                       <Star className="h-3 w-3 fill-primary text-primary" aria-hidden />
                       Cover
                     </span>
@@ -1062,7 +1081,7 @@ function ImageManager({
                     <div className="pointer-events-none absolute inset-x-2 top-12 flex justify-center">
                       <span
                         key={flash.id}
-                        className="admin-pop-in inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md"
+                        className="admin-pop-in inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow-md"
                       >
                         <CircleCheck className="h-3.5 w-3.5" aria-hidden />
                         {flash.text}
@@ -1115,7 +1134,7 @@ function ImageManager({
                     {/* eslint-disable-next-line @next/next/no-img-element -- local preview while waiting */}
                     <img src={item.preview} alt="" className="h-full w-full object-cover opacity-40" />
                     <div className="absolute inset-0 grid place-items-center bg-white/60 p-3 text-center">
-                      <p className="line-clamp-3 text-[11px] font-medium leading-snug text-slate">
+                      <p className="line-clamp-3 text-[10px] font-medium leading-snug text-slate">
                         {canUpload ? "Details added. Tap Upload." : "Add the product details to upload this photo."}
                       </p>
                     </div>
@@ -1151,7 +1170,7 @@ function ImageManager({
                 <img src={item.preview} alt="" className={`h-full w-full object-cover ${item.error ? "opacity-30" : "opacity-60"}`} />
                 {item.error ? (
                   <div className="absolute inset-0 grid place-items-center bg-white/70 p-3 text-center">
-                    <p className="line-clamp-3 text-[11px] font-medium leading-snug text-red-700" title={item.error}>
+                    <p className="line-clamp-3 text-[10px] font-medium leading-snug text-red-700" title={item.error}>
                       {item.error}
                     </p>
                   </div>
@@ -1180,7 +1199,7 @@ function ImageManager({
               ) : (
                 <div className="flex items-center gap-2 border-t border-line bg-paper/70 p-1.5">
                   {item.detecting || item.converting ? (
-                    <p className="flex h-8 flex-1 items-center px-1.5 text-[11px] font-semibold text-slate">
+                    <p className="flex h-8 flex-1 items-center px-1.5 text-[10px] font-semibold text-slate">
                       {item.detecting ? "Detecting product…" : "Optimizing…"}
                     </p>
                   ) : (
@@ -1193,7 +1212,7 @@ function ImageManager({
                       >
                         <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(item.progress, 0.04) * 100}%` }} />
                       </div>
-                      <span className="w-8 text-right text-[11px] font-semibold tabular-nums text-slate">
+                      <span className="w-8 text-right text-[10px] font-semibold tabular-nums text-slate">
                         {Math.round(item.progress * 100)}%
                       </span>
                     </div>
@@ -1214,7 +1233,7 @@ function ImageManager({
               }`}
             >
               <Plus className="h-5 w-5" aria-hidden />
-              <span className="text-[11px] font-medium">Add more</span>
+              <span className="text-[10px] font-medium">Add more</span>
             </button>
           )}
           {slotsLeft > 0 && (
@@ -1224,21 +1243,21 @@ function ImageManager({
               className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line bg-white text-center text-slate/80 transition-colors hover:border-slate/40 hover:text-ink [@media(pointer:fine)]:hidden"
             >
               <ClipboardPaste className="h-5 w-5" aria-hidden />
-              <span className="text-[11px] font-medium">Paste</span>
+              <span className="text-[10px] font-medium">Paste</span>
             </button>
           )}
         </div>
       )}
 
       {pasteNote && (
-        <p role="status" className="admin-fade-in flex items-start gap-1.5 rounded-[7px] bg-paper px-2.5 py-2 text-[12px] leading-snug text-slate ring-1 ring-inset ring-line">
+        <p role="status" className="admin-fade-in flex items-start gap-1.5 rounded-[7px] bg-paper px-2.5 py-2 text-[11px] leading-snug text-slate ring-1 ring-inset ring-line">
           <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
           {pasteNote}
         </p>
       )}
       {pasteBox && (
         <div className="admin-fade-in">
-          <p className="mb-1.5 text-[12px] font-semibold text-ink">Long-press the box below, then tap Paste</p>
+          <p className="mb-1.5 text-[11px] font-semibold text-ink">Long-press the box below, then tap Paste</p>
           <div
             contentEditable
             suppressContentEditableWarning
@@ -1246,16 +1265,16 @@ function ImageManager({
             role="textbox"
             aria-label="Paste a copied photo here"
             onInput={(e) => (e.currentTarget.textContent = "")}
-            className="grid h-20 place-items-center rounded-md border-2 border-dashed border-primary/45 bg-tint/40 text-[12px] text-primary caret-transparent focus:outline-none"
+            className="grid h-20 place-items-center rounded-md border-2 border-dashed border-primary/45 bg-tint/40 text-[11px] text-primary caret-transparent focus:outline-none"
           />
-          <button type="button" onClick={() => setPasteBox(false)} className="mt-1 h-9 text-[12px] font-semibold text-slate hover:text-ink">
+          <button type="button" onClick={() => setPasteBox(false)} className="mt-1 h-9 text-[11px] font-semibold text-slate hover:text-ink">
             Cancel
           </button>
         </div>
       )}
 
       {rejected.length > 0 && (
-        <div className="flex items-start gap-1.5 rounded-[7px] bg-red-50 px-2.5 py-2 text-[11px] leading-snug text-red-700 ring-1 ring-inset ring-red-600/15">
+        <div className="flex items-start gap-1.5 rounded-[7px] bg-red-50 px-2.5 py-2 text-[10px] leading-snug text-red-700 ring-1 ring-inset ring-red-600/15">
           <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
           <div className="flex-1">
             {rejected.map((r) => (
@@ -1268,7 +1287,7 @@ function ImageManager({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] leading-snug">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] leading-snug">
         {!empty && (
           <p className="text-slate">
             Drag <GripVertical className="inline h-3.5 w-3.5 align-[-2px] text-ink" aria-hidden /> to reorder. The{" "}
@@ -1400,8 +1419,8 @@ function OneOrManyDialog({
           {selected && <span className="admin-pop-check h-2.5 w-2.5 rounded-full bg-primary" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold text-ink">{title}</span>
-          <span className="mt-0.5 block text-[13px] leading-snug text-slate">{text}</span>
+          <span className="block text-sm font-semibold text-ink">{title}</span>
+          <span className="mt-0.5 block text-xs leading-snug text-slate">{text}</span>
         </span>
         <span
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-md transition-colors ${
@@ -1438,10 +1457,10 @@ function OneOrManyDialog({
               ))}
             </span>
             <div className="min-w-0">
-              <h2 id="one-or-many-title" className="text-base font-bold leading-snug text-ink">
+              <h2 id="one-or-many-title" className="text-[15px] font-bold leading-snug text-ink">
                 One product, or different products?
               </h2>
-              <p className="text-[13px] text-slate">You picked {count} photos.</p>
+              <p className="text-xs text-slate">You picked {count} photos.</p>
             </div>
           </div>
           <div role="radiogroup" aria-labelledby="one-or-many-title" className="flex flex-col gap-2.5">
@@ -1461,7 +1480,7 @@ function OneOrManyDialog({
           >
             Continue
           </button>
-          <button type="button" onClick={onClose} className="mt-1 h-11 w-full text-[13px] font-semibold text-slate hover:text-ink">
+          <button type="button" onClick={onClose} className="mt-1 h-11 w-full text-xs font-semibold text-slate hover:text-ink">
             Cancel
           </button>
         </div>
@@ -1507,12 +1526,12 @@ function DetectFailedDialog({
             </span>
           )}
           <div className="min-w-0">
-            <h2 id="detect-failed-title" className="text-[15px] font-semibold text-ink sm:text-base">
+            <h2 id="detect-failed-title" className="text-sm font-semibold text-ink sm:text-[15px]">
               Couldn&apos;t detect the product
             </h2>
             <div id="detect-failed-text">
-              <p className="mt-0.5 text-[13px] leading-relaxed text-slate sm:mt-1 sm:text-sm">{message}</p>
-              <p className="mt-1.5 text-xs leading-snug text-slate">
+              <p className="mt-0.5 text-xs leading-relaxed text-slate sm:mt-1 sm:text-[13px]">{message}</p>
+              <p className="mt-1.5 text-[11px] leading-snug text-slate">
                 Try again, or upload another photo: the whole product on a plain background works best.
               </p>
             </div>
@@ -1523,7 +1542,7 @@ function DetectFailedDialog({
           <button
             type="button"
             onClick={onClose}
-            className="h-11 text-[13px] font-semibold text-slate hover:text-ink sm:mr-auto sm:h-auto"
+            className="h-11 text-xs font-semibold text-slate hover:text-ink sm:mr-auto sm:h-auto"
           >
             Fill in the details myself
           </button>
@@ -1544,7 +1563,7 @@ function DetectFailedDialog({
 /* ---------- Details detected from a photo ---------- */
 
 const DETECTED_FIELDS = ["productName", "description", "dimensions"] as const;
-const DETECTED_LISTS = ["keywords", "specs", "tags", "highlights"] as const;
+const DETECTED_LISTS = ["keywords", "specs", "colors", "tags", "highlights"] as const;
 
 // "fill-empty" (automatic, on the first photo) only fills what the admin left
 // empty; "replace" (Re-detect) overwrites with everything detected.
@@ -1651,7 +1670,7 @@ function pushStep(n: number) {
 function AutoDetectedBadge({ show }: { show: boolean }) {
   if (!show) return null;
   return (
-    <span className="admin-pop-check ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+    <span className="admin-pop-check ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
       <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
       Auto-detected
     </span>
@@ -1703,10 +1722,10 @@ function CategoryMismatchDialog({
               <TriangleAlert className="h-5 w-5" aria-hidden />
             </span>
             <div className="min-w-0">
-              <h2 id="mismatch-title" className="text-[15px] font-semibold text-ink sm:text-base">
+              <h2 id="mismatch-title" className="text-sm font-semibold text-ink sm:text-[15px]">
                 Category doesn&apos;t match
               </h2>
-              <p id="mismatch-text" className="mt-0.5 text-[13px] leading-relaxed text-slate sm:mt-1 sm:text-sm">
+              <p id="mismatch-text" className="mt-0.5 text-xs leading-relaxed text-slate sm:mt-1 sm:text-[13px]">
                 <span className="font-semibold text-ink">{productName}</span>
                 {productType ? ` looks like a ${productType}, which isn't` : " isn't"} one of your {storeLabel} categories. Choose the
                 right category, or type a new one.
@@ -1715,7 +1734,7 @@ function CategoryMismatchDialog({
           </div>
           {children}
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] font-medium text-red-700">
+            <p role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-700">
               <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
               {error}
             </p>
@@ -1759,9 +1778,9 @@ function RedetectButton({
       title={title}
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-tint font-semibold whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(252,108,38,0.18)] ring-1 ring-inset ring-primary/45 transition-[background-color,box-shadow,transform] hover:bg-primary/15 hover:ring-primary active:scale-[0.98] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${
         compact
-          ? "h-10 gap-1.5 px-3 text-[13px] sm:h-8 sm:px-2.5 sm:text-xs"
+          ? "h-10 gap-1.5 px-3 text-xs sm:h-8 sm:px-2.5 sm:text-[11px]"
           : // The Add product card: small on phones, beside the card's title.
-            "h-8 gap-1.5 px-2.5 text-xs sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
+            "h-8 gap-1.5 px-2.5 text-[11px] sm:h-10 sm:gap-2 sm:px-4 sm:text-[13px]"
       } ${className}`}
     >
       <Zap
@@ -1820,11 +1839,11 @@ function RedetectDialog({
               <Zap className="h-5 w-5" aria-hidden />
             </span>
             <div className="min-w-0">
-              <h2 id="redetect-title" className="text-[15px] font-semibold text-ink sm:text-base">
+              <h2 id="redetect-title" className="text-sm font-semibold text-ink sm:text-[15px]">
                 Re-detect from photo
               </h2>
               {/* Phones: the title alone keeps the sheet short. */}
-              <p id="redetect-text" className="hidden text-slate sm:mt-1 sm:block sm:text-sm sm:leading-relaxed">
+              <p id="redetect-text" className="hidden text-slate sm:mt-1 sm:block sm:text-[13px] sm:leading-relaxed">
                 AI reads the cover photo again and fills in the name and details. If it got the category wrong, choose the
                 right one.
               </p>
@@ -1839,12 +1858,12 @@ function RedetectDialog({
                   type="button"
                   onClick={() => setCategory("")}
                   disabled={busy}
-                  className="ml-auto text-xs font-semibold text-primary hover:underline disabled:opacity-50"
+                  className="ml-auto text-[11px] font-semibold text-primary hover:underline disabled:opacity-50"
                 >
                   Let AI choose
                 </button>
               ) : (
-                <span className="ml-auto text-xs font-normal text-slate">Optional</span>
+                <span className="ml-auto text-[11px] font-normal text-slate">Optional</span>
               )}
             </span>
             <CategoryCombobox
@@ -1858,11 +1877,11 @@ function RedetectDialog({
               disabled={busy}
             />
           </div>
-          <p className="text-xs leading-snug text-slate">
-            Replaces the name, description, specs, tags, highlights and search keywords. Prices and photos stay as they are.
+          <p className="text-[11px] leading-snug text-slate">
+            Replaces the name, description, specs, colours, tags, highlights and search keywords. Prices and photos stay as they are.
           </p>
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] font-medium text-red-700">
+            <p role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-700">
               <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
               {error}
             </p>
@@ -1962,6 +1981,10 @@ export default function ProductFormDrawer({
   // A field shows "Auto-detected" while its value is still the one AI put in.
   const isAutoFilled = (key: "productName" | "categoryName" | "subcategoryName") =>
     !!autoFilled[key] && form[key] === autoFilled[key];
+  // The colours AI put in ("Red|Gold"), so they show "Auto-detected" until the owner changes them.
+  const [autoColors, setAutoColors] = useState("");
+  const colorNames = (colors: ProductColor[]) => colors.map((c) => c.name).join("|");
+  const colorsFromPhoto = !!autoColors && colorNames(form.colors) === autoColors;
   const liveUrl = useLiveCatalogUrl();
   // Phones: while a field is being filled the keyboard takes half the screen, so the
   // button footer steps aside (the keyboard's Next / Go key moves on). It stays when
@@ -2006,6 +2029,7 @@ export default function ProductFormDrawer({
       categoryName: filled("categoryName"),
       subcategoryName: filled("subcategoryName"),
     });
+    setAutoColors(d.colors.length && colorNames(next.colors) === colorNames(d.colors) ? colorNames(d.colors) : "");
     if (isCategoryMismatch(d)) {
       setDetectNote({
         kind: "outside",
@@ -2256,6 +2280,24 @@ export default function ProductFormDrawer({
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
+  // The MRP follows the offer price at a discount picked once per form (15–35%), so a
+  // product shows a saving without extra typing. Typing an MRP stops it; emptying the
+  // MRP lets it follow again. A product that already has an MRP keeps it.
+  const [autoDiscount] = useState(() => 15 + Math.floor(Math.random() * 21));
+  const [mrpAuto, setMrpAuto] = useState(() => !initial.originalPrice.trim());
+  const setOfferPrice = (value: string) => {
+    const offer = Number(value);
+    setForm((f) => ({
+      ...f,
+      price: value,
+      ...(mrpAuto && { originalPrice: value.trim() && offer > 0 ? String(mrpForDiscount(offer, autoDiscount)) : "" }),
+    }));
+  };
+  const setMrp = (value: string) => {
+    setMrpAuto(!value.trim());
+    set("originalPrice", value);
+  };
+
   // Picker options: the store's categories (see pickerCategories), grouped by
   // business type; the store's own ones are listed under "Your categories".
   const toOption = (c: PickerCategory, group = c.group): ComboOption => ({
@@ -2308,6 +2350,16 @@ export default function ProductFormDrawer({
 
   const updateColor = (i: number, patch: Partial<ProductColor>) =>
     set("colors", form.colors.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  // A simple colour on or off; a new one goes last (the first is the main colour). At
+  // most MAX_PRODUCT_COLORS; Multicolour stands alone (it already means "many colours").
+  const toggleColor = (c: ProductColor) => {
+    if (form.colors.some((x) => x.name === c.name)) return set("colors", form.colors.filter((x) => x.name !== c.name));
+    if (c.name === MULTICOLOUR) return set("colors", [{ ...c }]);
+    const rest = form.colors.filter((x) => x.name !== MULTICOLOUR);
+    if (rest.length < MAX_PRODUCT_COLORS) set("colors", [...rest, { ...c }]);
+  };
+  const colorsFull = form.colors.length >= MAX_PRODUCT_COLORS;
+  const isSimpleColor = (c: ProductColor) => SIMPLE_COLORS.some((s) => s.name === c.name);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -2498,9 +2550,9 @@ export default function ProductFormDrawer({
             <look.Icon className="h-[18px] w-[18px]" aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-ink">{title}</p>
+            <p className="text-xs font-semibold text-ink">{title}</p>
             {/* Phones: just the title, so the card stays small. */}
-            <p className="mt-0.5 hidden text-xs leading-relaxed text-slate sm:block">{text}</p>
+            <p className="mt-0.5 hidden text-[11px] leading-relaxed text-slate sm:block">{text}</p>
           </div>
         </div>
         {redetectButton()}
@@ -2532,7 +2584,7 @@ export default function ProductFormDrawer({
               {detectNote && (
                 <p
                   role="status"
-                  className={`admin-fade-in flex items-start gap-2 rounded-md py-1 pl-3 pr-1 text-xs leading-snug ring-1 ring-inset ${
+                  className={`admin-fade-in flex items-start gap-2 rounded-md py-1 pl-3 pr-1 text-[11px] leading-snug ring-1 ring-inset ${
                     detectNote.kind === "ok"
                       ? "bg-emerald-50 text-emerald-800 ring-emerald-600/15"
                       : detectNote.kind === "outside"
@@ -2673,7 +2725,7 @@ export default function ProductFormDrawer({
             <Section
               title="Price & stock"
               action={
-                <span aria-live="polite" className="text-xs">
+                <span aria-live="polite" className="text-[11px]">
                   {off > 0 && (
                     <span className="admin-fade-in inline-flex h-6 items-center rounded-full bg-emerald-50 px-2.5 font-semibold tabular-nums text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
                       {off}% off
@@ -2684,10 +2736,10 @@ export default function ProductFormDrawer({
             >
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <Field label="Offer price">
-                  <MoneyInput value={form.price} onChange={(v) => set("price", v)} placeholder="On request" />
+                  <MoneyInput value={form.price} onChange={setOfferPrice} placeholder="On request" />
                 </Field>
                 <Field label="MRP">
-                  <MoneyInput value={form.originalPrice} onChange={(v) => set("originalPrice", v)} placeholder="Optional" />
+                  <MoneyInput value={form.originalPrice} onChange={setMrp} placeholder="Optional" />
                 </Field>
                 <Field label="Stock status" className="col-span-2 sm:col-span-1">
                   <input
@@ -2766,6 +2818,48 @@ export default function ProductFormDrawer({
             </Section>
   );
 
+  // The simple colours as tap-to-pick swatches (the names shoppers filter by). The
+  // number on a picked one is its order: 1 is the main colour.
+  const colorPicker = (
+    <div role="group" aria-label="Colours" className="flex flex-wrap gap-1.5 sm:gap-2">
+      {SIMPLE_COLORS.map((c) => {
+        const order = form.colors.findIndex((x) => x.name === c.name);
+        const on = order >= 0;
+        // Two colours picked: the others wait until one is removed (Multicolour can
+        // still replace them; a Multicolour pick is replaced by the next colour).
+        const blocked = !on && colorsFull && c.name !== MULTICOLOUR && !form.colors.some((x) => x.name === MULTICOLOUR);
+        return (
+          <button
+            key={c.name}
+            type="button"
+            aria-pressed={on}
+            disabled={blocked}
+            onClick={() => {
+              hapticTick();
+              toggleColor(c);
+            }}
+            onPointerDown={ripple}
+            className={`relative inline-flex h-9 items-center gap-1.5 overflow-hidden rounded-md border pl-1.5 pr-2.5 text-xs transition-[color,background-color,border-color,opacity] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 ${
+              on ? "border-primary bg-tint font-semibold text-ink" : "border-line bg-white font-medium text-ink hover:border-slate/35"
+            }`}
+          >
+            <span
+              className="grid h-6 w-6 shrink-0 place-items-center rounded-full ring-1 ring-inset ring-ink/15"
+              style={{ background: swatchBackground(c) }}
+            >
+              {on && (
+                <span className={`text-[10px] font-bold tabular-nums ${isLightColor(c.hex) && c.name !== "Multicolour" ? "text-ink" : "text-white"}`}>
+                  {order + 1}
+                </span>
+              )}
+            </span>
+            {c.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const coloursSection = (
             <Section
               title="Colours"
@@ -2777,7 +2871,7 @@ export default function ProductFormDrawer({
                       <span
                         key={i}
                         className="h-3.5 w-3.5 rounded-full ring-1 ring-inset ring-ink/15"
-                        style={{ backgroundColor: c.hex }}
+                        style={{ background: swatchBackground(c) }}
                       />
                     ))}
                     <span className="ml-1">{form.colors.length}</span>
@@ -2787,7 +2881,13 @@ export default function ProductFormDrawer({
                 )
               }
             >
-              {form.colors.map((c, i) => (
+              <p className="text-[11px] leading-snug text-slate">
+                Tap 1 or 2 colours, main colour first (Multicolour for 3 or more). Shoppers filter your catalog by these.
+              </p>
+              {colorPicker}
+              {/* Colours with their own names (added before, e.g. "Warm Cream"): kept and
+                  editable. The store's filter groups each one under the closest simple colour. */}
+              {form.colors.map((c, i) => isSimpleColor(c) ? null : (
                 <div key={i} className="flex items-center gap-2">
                   <label
                     className="relative h-11 w-11 shrink-0 cursor-pointer overflow-hidden rounded-md ring-1 ring-inset ring-ink/15 sm:h-9 sm:w-9"
@@ -2809,7 +2909,7 @@ export default function ProductFormDrawer({
                     placeholder="Colour name, e.g. Teak Brown"
                     aria-label={`Colour ${i + 1} name`}
                   />
-                  <span className="hidden w-16 shrink-0 font-mono text-[11px] uppercase text-slate sm:inline">{c.hex}</span>
+                  <span className="hidden w-16 shrink-0 font-mono text-[10px] uppercase text-slate sm:inline">{c.hex}</span>
                   <button
                     type="button"
                     onClick={() => set("colors", form.colors.filter((_, j) => j !== i))}
@@ -2820,9 +2920,11 @@ export default function ProductFormDrawer({
                   </button>
                 </div>
               ))}
-              <AddRowButton onClick={() => set("colors", [...form.colors, { name: "", hex: "#B87C4C" }])}>
-                Add colour
-              </AddRowButton>
+              {!colorsFull && (
+                <AddRowButton onClick={() => set("colors", [...form.colors, { name: "", hex: "#B87C4C" }])}>
+                  Add a colour with its own name
+                </AddRowButton>
+              )}
             </Section>
   );
 
@@ -2834,7 +2936,7 @@ export default function ProductFormDrawer({
             >
               {form.highlights.map((h, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="w-4 shrink-0 text-right text-[11px] font-semibold tabular-nums text-slate">{i + 1}</span>
+                  <span className="w-4 shrink-0 text-right text-[10px] font-semibold tabular-nums text-slate">{i + 1}</span>
                   <input
                     value={h}
                     onChange={(e) => set("highlights", form.highlights.map((x, j) => (j === i ? e.target.value : x)))}
@@ -2903,11 +3005,11 @@ export default function ProductFormDrawer({
         {/* Header */}
         <header className="flex shrink-0 items-center gap-2 border-b border-line bg-white pl-4 pr-2 pt-[env(safe-area-inset-top)] sm:gap-3 sm:pr-3 sm:pt-0">
           <div className="min-w-0 flex-1 py-2.5">
-            <p className="text-[11px] font-medium leading-none text-slate">
+            <p className="text-[10px] font-medium leading-none text-slate">
               {product ? "Edit product" : "New product"}
               {product && <span className="ml-1.5 hidden font-mono text-slate/70 sm:inline">#{product.id}</span>}
             </p>
-            <h2 id="product-form-title" className="mt-1 truncate text-[15px] font-semibold leading-tight text-ink">
+            <h2 id="product-form-title" className="mt-1 truncate text-sm font-semibold leading-tight text-ink">
               {form.productName.trim() || (product ? "Untitled product" : "Untitled")}
             </h2>
           </div>
@@ -2917,7 +3019,7 @@ export default function ProductFormDrawer({
             className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md border border-line px-2.5"
             title={form.isActive ? "Visible in the catalog" : "Saved, but customers won't see it"}
           >
-            <span className={`text-xs font-semibold ${form.isActive ? "text-emerald-700" : "text-slate"}`}>
+            <span className={`text-[11px] font-semibold ${form.isActive ? "text-emerald-700" : "text-slate"}`}>
               {form.isActive ? "Published" : "Hidden"}
             </span>
             <input
@@ -2956,7 +3058,7 @@ export default function ProductFormDrawer({
             {error && (
               <p
                 role="alert"
-                className="admin-fade-in mb-2 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-red-700"
+                className="admin-fade-in mb-2 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
               >
                 <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
                 {error}
@@ -2977,7 +3079,7 @@ export default function ProductFormDrawer({
               )}
               <div className="flex flex-1 items-center gap-2 sm:ml-auto sm:flex-none">
                 {dirty && !saving && (
-                  <span className="hidden items-center gap-1.5 text-[11px] font-medium text-slate sm:inline-flex">
+                  <span className="hidden items-center gap-1.5 text-[10px] font-medium text-slate sm:inline-flex">
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
                     Unsaved changes
                   </span>
@@ -3008,7 +3110,7 @@ export default function ProductFormDrawer({
   const needsIdentity = detectTried && !detecting && !isCompleteFolder(form);
   const bigInput =
     "h-11 w-full rounded-md border border-line bg-white px-3.5 text-base text-ink transition-[border-color,box-shadow] sm:h-12 placeholder:text-slate/55 hover:border-slate/35 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15";
-  const bigLabel = "mb-1 block text-xs font-semibold text-ink sm:mb-1.5 sm:text-[13px]";
+  const bigLabel = "mb-1 block text-[11px] font-semibold text-ink sm:mb-1.5 sm:text-xs";
 
   // The AI's progress on the first photo.
   const aiStatus = detectNote?.kind === "ok" && form.productName.trim() ? (
@@ -3017,15 +3119,15 @@ export default function ProductFormDrawer({
         <Zap className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-ink">Filled in by AI</p>
-        <p className="mt-0.5 truncate text-sm font-medium text-ink">{form.productName}</p>
+        <p className="text-xs font-semibold text-ink">Filled in by AI</p>
+        <p className="mt-0.5 truncate text-[13px] font-medium text-ink">{form.productName}</p>
         {form.categoryName && (
-          <p className="mt-0.5 truncate text-xs text-slate">
+          <p className="mt-0.5 truncate text-[11px] text-slate">
             {categoryLabel(form.categoryName)}
             {form.subcategoryName && ` › ${subcategoryLabel(form.subcategoryName)}`}
           </p>
         )}
-        <p className="mt-1.5 text-xs text-slate">You can check and change everything in the next steps.</p>
+        <p className="mt-1.5 text-[11px] text-slate">You can check and change everything in the next steps.</p>
       </div>
     </div>
   ) : detectNote?.kind === "outside" ? (
@@ -3034,8 +3136,8 @@ export default function ProductFormDrawer({
         <Info className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-ink">Not in your categories</p>
-        <p className="mt-0.5 text-xs text-slate">{detectNote.text}</p>
+        <p className="text-xs font-semibold text-ink">Not in your categories</p>
+        <p className="mt-0.5 text-[11px] text-slate">{detectNote.text}</p>
       </div>
     </div>
   ) : detectNote?.kind === "error" ? (
@@ -3044,12 +3146,12 @@ export default function ProductFormDrawer({
         <Info className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-ink">Couldn&apos;t read this photo</p>
-        <p className="mt-0.5 text-xs text-slate">{detectNote.text} Fill in what it is below, then tap Upload on the photo.</p>
+        <p className="text-xs font-semibold text-ink">Couldn&apos;t read this photo</p>
+        <p className="mt-0.5 text-[11px] text-slate">{detectNote.text} Fill in what it is below, then tap Upload on the photo.</p>
       </div>
     </div>
   ) : form.images.length === 0 ? (
-    <p className="flex items-start gap-2 rounded-md bg-paper px-3 py-2.5 text-[11px] leading-relaxed text-slate sm:px-3.5 sm:py-3 sm:text-xs">
+    <p className="flex items-start gap-2 rounded-md bg-paper px-3 py-2.5 text-[10px] leading-relaxed text-slate sm:px-3.5 sm:py-3 sm:text-[11px]">
       <Zap className="mt-px h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
       Tip: a clear photo of the whole product on a plain background gives the best results.
     </p>
@@ -3074,6 +3176,14 @@ export default function ProductFormDrawer({
             />
           </label>
           {categoryPickers}
+          <div className="min-w-0">
+            <span className={`${bigLabel} flex items-center`}>
+              Colours
+              <AutoDetectedBadge show={colorsFromPhoto} />
+              <span className="ml-auto text-[11px] font-normal text-slate">1 or 2, main colour first</span>
+            </span>
+            {colorPicker}
+          </div>
     </>
   );
 
@@ -3090,8 +3200,8 @@ export default function ProductFormDrawer({
                   inputMode="numeric"
                   min={0}
                   value={form.price}
-                  onChange={(e) => set("price", e.target.value)}
-                  className={`${bigInput} pl-8 text-base font-semibold tabular-nums sm:text-lg`}
+                  onChange={(e) => setOfferPrice(e.target.value)}
+                  className={`${bigInput} pl-8 text-base font-semibold tabular-nums sm:text-[17px]`}
                   placeholder="0"
                   enterKeyHint="next"
                 />
@@ -3106,8 +3216,8 @@ export default function ProductFormDrawer({
                   inputMode="numeric"
                   min={0}
                   value={form.originalPrice}
-                  onChange={(e) => set("originalPrice", e.target.value)}
-                  className={`${bigInput} pl-8 text-base tabular-nums sm:text-lg`}
+                  onChange={(e) => setMrp(e.target.value)}
+                  className={`${bigInput} pl-8 text-base tabular-nums sm:text-[17px]`}
                   placeholder="0"
                   enterKeyHint="done"
                 />
@@ -3116,7 +3226,7 @@ export default function ProductFormDrawer({
           </div>
           <div
             aria-live="polite"
-            className={`flex items-center gap-2 rounded-md px-3 py-2.5 text-[13px] sm:gap-2.5 sm:px-3.5 sm:py-3 sm:text-sm ${
+            className={`flex items-center gap-2 rounded-md px-3 py-2.5 text-xs sm:gap-2.5 sm:px-3.5 sm:py-3 sm:text-[13px] ${
               off > 0 ? "bg-emerald-50 text-emerald-800" : "bg-paper text-slate"
             }`}
           >
@@ -3124,6 +3234,7 @@ export default function ProductFormDrawer({
             {off > 0 ? (
               <span>
                 Customers see <span className="font-bold">{off}% off</span>
+                {mrpAuto && <span className="text-emerald-700/80">. We filled in the MRP; change it if you like.</span>}
               </span>
             ) : !form.price.trim() && !form.originalPrice.trim() ? (
               <span>No price: customers see no price and can ask on WhatsApp.</span>
@@ -3149,12 +3260,12 @@ export default function ProductFormDrawer({
                 <button
                   type="button"
                   onClick={() => changeCategory("")}
-                  className="ml-auto text-xs font-semibold text-primary hover:underline"
+                  className="ml-auto text-[11px] font-semibold text-primary hover:underline"
                 >
                   Let AI choose
                 </button>
               ) : (
-                <span className="ml-auto text-xs font-normal text-slate">Optional</span>
+                <span className="ml-auto text-[11px] font-normal text-slate">Optional</span>
               )}
             </span>
             <CategoryCombobox
@@ -3166,7 +3277,7 @@ export default function ProductFormDrawer({
               placeholder="Let AI choose"
               searchPlaceholder="Search or type a new category"
             />
-            <p className="mt-1.5 text-xs leading-snug text-slate">
+            <p className="mt-1.5 text-[11px] leading-snug text-slate">
               {form.categoryName
                 ? `AI reads the photo as ${categoryLabel(form.categoryName)} and fills in the rest.`
                 : "Know the category? Choose it, and AI reads the photo as that kind of product."}
@@ -3176,7 +3287,7 @@ export default function ProductFormDrawer({
         {!quick && aiStatus}
         {step === 0 && needsIdentity && !quick && (
           <div className="admin-fade-in flex flex-col gap-3 rounded-md border border-line p-3 sm:gap-4 sm:p-4">
-            <p className="text-[13px] font-semibold text-ink">What is this product?</p>
+            <p className="text-xs font-semibold text-ink">What is this product?</p>
             <label className="block">
               <span className={bigLabel}>Product name</span>
               <input
@@ -3199,8 +3310,8 @@ export default function ProductFormDrawer({
             {redetectCard("ok", "Filled in from your photo", REDETECT_PROMPT)}
             {detailsFields}
             <div className="flex flex-col gap-3 sm:gap-4">
-              <p className="flex items-baseline gap-2 text-sm font-semibold text-ink sm:text-[15px]">
-                Price <span className="text-xs font-normal text-slate">Optional</span>
+              <p className="flex items-baseline gap-2 text-[13px] font-semibold text-ink sm:text-sm">
+                Price <span className="text-[11px] font-normal text-slate">Optional</span>
               </p>
               {priceFields}
             </div>
@@ -3241,7 +3352,7 @@ export default function ProductFormDrawer({
             >
               {step > 0 && !created ? <ArrowLeft className="h-5 w-5" aria-hidden /> : <X className="h-5 w-5" aria-hidden />}
             </button>
-            <h2 id="product-form-title" className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold text-ink">
+            <h2 id="product-form-title" className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-ink">
               {created ? "Product added" : "Add product"}
             </h2>
             {step > 0 && !created ? (
@@ -3288,8 +3399,8 @@ export default function ProductFormDrawer({
               </span>
             )}
             <div className="admin-fade-in">
-              <p className="text-base font-bold text-ink sm:text-lg">{created.productName}</p>
-              <p className="mt-1 text-sm text-slate">
+              <p className="text-[15px] font-bold text-ink sm:text-[17px]">{created.productName}</p>
+              <p className="mt-1 text-[13px] text-slate">
                 {created.isActive ? "is now in your catalog." : "is saved as hidden."}
               </p>
             </div>
@@ -3309,7 +3420,7 @@ export default function ProductFormDrawer({
                   View in catalog
                 </a>
               )}
-              <button type="button" onClick={exit} className="h-11 text-sm font-semibold text-slate hover:text-ink">
+              <button type="button" onClick={exit} className="h-11 text-[13px] font-semibold text-slate hover:text-ink">
                 Done
               </button>
             </div>
@@ -3317,11 +3428,11 @@ export default function ProductFormDrawer({
   ) : (
           <div className="flex-1 overflow-y-auto bg-white px-4 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-5">
             <div key={`title-${step}`} className={`${stepAnim} mb-4 sm:mb-5`}>
-              <h3 className="text-lg font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[1.25rem]">
+              <h3 className="text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-lg">
                 {quick ? "Review & add" : WIZARD_STEPS[step].title}
               </h3>
               {/* "Review & add" on phones: the title alone (the AI card below says the same). */}
-              <p className={`mt-0.5 text-[13px] leading-relaxed text-slate sm:mt-1 sm:block sm:text-sm ${quick ? "hidden" : ""}`}>
+              <p className={`mt-0.5 text-xs leading-relaxed text-slate sm:mt-1 sm:block sm:text-[13px] ${quick ? "hidden" : ""}`}>
                 {quick ? "AI filled in the details from your photo. Check them, add a price if you like, and you're done." : WIZARD_STEPS[step].subtitle}
               </p>
             </div>
@@ -3345,7 +3456,7 @@ export default function ProductFormDrawer({
             {error && (
               <p
                 role="alert"
-                className="admin-fade-in mb-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] font-medium text-red-700"
+                className="admin-fade-in mb-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
               >
                 <Info className="mt-px h-4 w-4 shrink-0" aria-hidden />
                 {error}
@@ -3448,8 +3559,8 @@ export default function ProductFormDrawer({
                 </span>
               </span>
               <div className="max-w-xs">
-                <p className="text-[15px] font-semibold text-ink sm:text-base">Reading your photo…</p>
-                <p className="mt-0.5 text-[13px] leading-relaxed text-slate sm:mt-1 sm:text-sm">
+                <p className="text-sm font-semibold text-ink sm:text-[15px]">Reading your photo…</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate sm:mt-1 sm:text-[13px]">
                   {ownerCategory(form)
                     ? `AI is reading it as ${categoryLabel(form.categoryName)} and finding the name and details. This takes a few seconds.`
                     : "AI is finding the name, category and details. This takes a few seconds."}

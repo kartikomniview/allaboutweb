@@ -49,10 +49,10 @@ export default function ConfirmDialog({
             <TriangleAlert className="h-5 w-5" aria-hidden />
           </span>
           <div className="min-w-0">
-            <h2 id="confirm-title" className="text-base font-semibold text-ink">
+            <h2 id="confirm-title" className="text-[15px] font-semibold text-ink">
               {title}
             </h2>
-            <div className="mt-1.5 text-sm leading-relaxed text-slate">{children}</div>
+            <div className="mt-1.5 text-[13px] leading-relaxed text-slate">{children}</div>
             {requireText && (
               <form
                 className="mt-4"
@@ -61,7 +61,7 @@ export default function ConfirmDialog({
                   if (typedOk && !busy) onConfirm();
                 }}
               >
-                <label htmlFor="confirm-text" className="mb-1.5 block text-[13px] font-semibold text-ink">
+                <label htmlFor="confirm-text" className="mb-1.5 block text-xs font-semibold text-ink">
                   Type <span className="rounded-sm bg-paper px-1 font-mono text-red-700">{requireText}</span> to confirm
                 </label>
                 <input
@@ -79,7 +79,7 @@ export default function ConfirmDialog({
               </form>
             )}
             {error && (
-              <p role="alert" className="mt-3 rounded-btn bg-red-50 px-3 py-2 text-[13px] font-medium text-red-700">
+              <p role="alert" className="mt-3 rounded-btn bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
                 {error}
               </p>
             )}

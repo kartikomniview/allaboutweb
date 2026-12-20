@@ -70,7 +70,7 @@ export default function BusinessTypePicker({
             )}
             <span
               className={`flex items-center font-semibold leading-tight ${
-                compact ? "min-h-9 px-1.5 py-1 text-[11px]" : "min-h-[2.75rem] px-2 py-1.5 text-[12.5px]"
+                compact ? "min-h-9 px-1.5 py-1 text-[10px]" : "min-h-[2.75rem] px-2 py-1.5 text-[11.5px]"
               } ${
                 on ? "text-ink" : "text-ink/80"
               }`}

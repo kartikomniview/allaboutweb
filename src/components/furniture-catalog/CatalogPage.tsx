@@ -1,12 +1,48 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { ArrowLeft, Check, SlidersHorizontal } from "lucide-react";
-import { WHATSAPP_MESSAGES } from "./data";
+import {
+  Archive,
+  ArrowLeft,
+  BedDouble,
+  Check,
+  ChevronDown,
+  DoorClosed,
+  IndianRupee,
+  Layers,
+  LayoutGrid,
+  Package,
+  Palette,
+  Rows3,
+  Ruler,
+  Settings2,
+  Shapes,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sofa,
+  Square,
+  SwatchBook,
+  Tag,
+  Users,
+  Weight,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { WHATSAPP_MESSAGES, formatINR } from "./data";
 import { categoryLabel, findCategory, sortCategoryNames, subcategoryLabel } from "@/lib/taxonomy";
+import { swatchBackground } from "@/lib/colors";
 import CatalogFilterSheet from "./CatalogFilterSheet";
-import { EMPTY_REFINE, activeRefineCount, applyRefine, filterOptions, type RefineFilters } from "./filters";
+import QuickFilterSheet, { type QuickOption } from "./QuickFilterSheet";
+import {
+  EMPTY_REFINE,
+  activeRefineCount,
+  applyRefine,
+  filterOptions,
+  priceBuckets,
+  toggleKey,
+  type RefineFilters,
+} from "./filters";
 import ProductGrid from "./ProductGrid";
 import { CategoryBox, ProductPlaceholder, SECTION_PANEL, WhatsAppIcon, useCatalog } from "./shared";
 
@@ -55,7 +91,7 @@ function SubcategoryChip({
       onClick={onClick}
       aria-pressed={active}
       title={subcategoryLabel(name)}
-      className={`relative flex h-11 w-[140px] shrink-0 items-center pl-[62px] pr-2 text-left text-[11px] leading-tight transition-colors active:scale-95 ${
+      className={`relative flex h-11 w-[140px] shrink-0 items-center pl-[62px] pr-2 text-left text-[10px] leading-tight transition-colors active:scale-95 ${
         active ? chipActive : chipIdle
       }`}
     >
@@ -91,6 +127,82 @@ function SubcategoryChip({
     </button>
   );
 }
+
+// "Under â‚¹10,000", "â‚¹10,000 â€“ â‚¹20,000", "â‚¹40,000+".
+const priceLabel = (min: number | null, max: number | null) =>
+  min !== null && max !== null ? `${formatINR(min)} â€“ ${formatINR(max)}` : max !== null ? `Under ${formatINR(max)}` : `${formatINR(min ?? 0)}+`;
+
+// An icon for a spec chip, guessed from the spec's name ("Material", "Seating", "Size"â€¦).
+function specIcon(label: string): LucideIcon {
+  // Checked in order: "Frame material" is a frame, "Upholstery fabric" is upholstery.
+  const l = label.toLowerCase();
+  if (/door|shutter/.test(l)) return DoorClosed;
+  if (/drawer/.test(l)) return Archive;
+  if (/shel(f|ves)|rack|tier/.test(l)) return Rows3;
+  if (/frame|structure|body/.test(l)) return Square;
+  if (/upholster|cushion|padding|foam/.test(l)) return Sofa;
+  if (/finish|polish|paint|coat|laminate/.test(l)) return SwatchBook;
+  if (/colou?r|shade/.test(l)) return Palette;
+  if (/shape|style|design/.test(l)) return Shapes;
+  if (/storage/.test(l)) return Package;
+  if (/bed|mattress/.test(l)) return BedDouble;
+  if (/recline|mechanism|adjust/.test(l)) return Settings2;
+  if (/material|fabric|wood|cloth|leather|texture/.test(l)) return Layers;
+  if (/size|dimension|width|length|height|depth/.test(l)) return Ruler;
+  if (/seat|seater|capacity|person|people/.test(l)) return Users;
+  if (/warranty|guarantee/.test(l)) return ShieldCheck;
+  if (/weight|load/.test(l)) return Weight;
+  return Tag;
+}
+
+// The colour chip's lead: the picked colours' swatches, overlapped, or a colour wheel.
+function ColourLead({ swatches, active }: { swatches: string[]; active: boolean }) {
+  const ring = active ? "ring-white/70" : "ring-black/15";
+  if (!swatches.length) {
+    return (
+      <span
+        className={`h-3.5 w-3.5 shrink-0 rounded-full ring-1 ${ring}`}
+        style={{ background: "conic-gradient(#D32F2F, #F57C00, #FBC02D, #388E3C, #1976D2, #7B1FA2, #D32F2F)" }}
+        aria-hidden
+      />
+    );
+  }
+  return (
+    <span className="flex shrink-0 items-center" aria-hidden>
+      {swatches.slice(0, 3).map((bg, i) => (
+        <span key={i} className={`h-3.5 w-3.5 rounded-full ring-1 ${ring} ${i ? "-ml-1.5" : ""}`} style={{ background: bg }} />
+      ))}
+    </span>
+  );
+}
+
+// A quick filter chip: what it filters, or what's picked in it. Opens its QuickFilterSheet.
+// `lead` is a small visual before the text: an icon or colour swatches.
+function QuickChip({ label, active, onClick, lead }: { label: string; active: boolean; onClick: () => void; lead?: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className={`inline-flex h-7 min-w-[88px] shrink-0 items-center gap-1.5 text-[11px] ring-1 ring-inset transition-colors active:scale-95 md:text-xs ${
+        lead ? "pl-2.5 pr-3" : "pl-4 pr-3"
+      } ${
+        active
+          ? "bg-neutral-900 font-semibold text-white ring-neutral-900"
+          : "bg-[#f0f0f0] font-medium text-neutral-800 ring-neutral-300 shadow-[0_1px_1px_rgba(0,0,0,0.06)] hover:bg-neutral-200 hover:ring-neutral-400"
+      }`}
+    >
+      {lead}
+      <span className="max-w-[150px] flex-1 truncate text-left">{label}</span>
+      <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
+    </button>
+  );
+}
+
+// A lucide icon sized for a quick chip.
+const chipIcon = (Icon: LucideIcon, active: boolean) => (
+  <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? "" : "text-neutral-500"}`} strokeWidth={2.25} aria-hidden />
+);
 
 // The Products tab: a back button, a title saying what's shown, "Filter & sort", then the
 // products. Opened from a collection on the Catalog tab (its category and product type are
@@ -152,8 +264,92 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
     [products, category, subCategory],
   );
   const options = useMemo(() => filterOptions(collection), [collection]);
-  const hasOptions = !!options.price || options.specs.length > 0;
+  const hasOptions = !!options.price || options.types.length > 0 || options.colors.length > 0 || options.specs.length > 0;
   const shown = useMemo(() => applyRefine(collection, refine), [collection, refine]);
+  const setRefine = (next: RefineFilters) => setRefineState({ view, refine: next });
+
+  // Quick filter chips under the title, once a category is chosen: Type, Colour, Price and the two most common specs.
+  // Type is left out while the product-type chips are on screen (they do the same).
+  const buckets = useMemo(() => priceBuckets(collection), [collection]);
+  const [quick, setQuick] = useState<string | null>(null);
+  const showTypeChip = options.types.length > 1 && subCategories.length === 0;
+  const quickSpecs = options.specs.slice(0, 2);
+  // Only inside a category: "All products" spans every category, so it has none.
+  const hasQuick =
+    !!category && (showTypeChip || options.colors.length > 0 || buckets.length > 0 || quickSpecs.length > 0);
+  const priceOn = refine.minPrice !== null || refine.maxPrice !== null;
+  const pickedLabel = (labels: string[], name: string) =>
+    labels.length === 0 ? name : labels.length === 1 ? labels[0] : `${name} (${labels.length})`;
+
+  // The open quick sheet's title and choices, and what tapping one does.
+  const quickSheet = (() => {
+    if (quick === "type") {
+      return {
+        title: "Type",
+        multiple: true,
+        options: options.types.map((t): QuickOption => ({
+          key: t.key,
+          label: subcategoryLabel(t.label),
+          count: t.count,
+          on: refine.types.includes(t.key),
+        })),
+        pick: (k: string) => setRefine({ ...refine, types: toggleKey(refine.types, k) }),
+        clear: () => setRefine({ ...refine, types: [] }),
+      };
+    }
+    if (quick === "colour") {
+      return {
+        title: "Colour",
+        multiple: true,
+        options: options.colors.map((c): QuickOption => ({
+          key: c.key,
+          label: c.label,
+          count: c.count,
+          on: refine.colors.includes(c.key),
+          swatch: swatchBackground({ name: c.label, hex: c.hex }),
+        })),
+        pick: (k: string) => setRefine({ ...refine, colors: toggleKey(refine.colors, k) }),
+        clear: () => setRefine({ ...refine, colors: [] }),
+      };
+    }
+    if (quick === "price") {
+      const anyKey = "any";
+      return {
+        title: "Price",
+        multiple: false,
+        options: [
+          { key: anyKey, label: "Any price", on: !priceOn },
+          ...buckets.map((b): QuickOption => ({
+            key: b.key,
+            label: priceLabel(b.min, b.max),
+            count: b.count,
+            on: refine.minPrice === b.min && refine.maxPrice === b.max,
+          })),
+        ],
+        pick: (k: string) => {
+          const b = buckets.find((x) => x.key === k);
+          setRefine({ ...refine, minPrice: b?.min ?? null, maxPrice: b?.max ?? null });
+          setQuick(null);
+        },
+        clear: () => {
+          setRefine({ ...refine, minPrice: null, maxPrice: null });
+          setQuick(null);
+        },
+      };
+    }
+    const spec = quick?.startsWith("spec:") ? options.specs.find((s) => `spec:${s.key}` === quick) : undefined;
+    if (spec) {
+      const selected = refine.specs[spec.key] ?? [];
+      return {
+        title: spec.label,
+        multiple: true,
+        options: spec.values.map((v): QuickOption => ({ key: v.key, label: v.label, count: v.count, on: selected.includes(v.key) })),
+        pick: (k: string) => setRefine({ ...refine, specs: { ...refine.specs, [spec.key]: toggleKey(selected, k) } }),
+        clear: () => setRefine({ ...refine, specs: { ...refine.specs, [spec.key]: [] } }),
+      };
+    }
+    return null;
+  })();
 
   // Only a few products: more to look at under them. A product type shows the rest of its
   // category first; then (or for a whole category) products from the other categories.
@@ -171,8 +367,8 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
   if (!products.length) {
     return (
       <div className="border border-neutral-200 bg-white p-6 text-center md:mx-auto md:my-10 md:max-w-md">
-        <p className="text-xs font-semibold text-neutral-800">No products yet.</p>
-        <p className="mt-1 text-[11px] text-neutral-500">Check back soon, or message us on WhatsApp.</p>
+        <p className="text-[11px] font-semibold text-neutral-800">No products yet.</p>
+        <p className="mt-1 text-[10px] text-neutral-500">Check back soon, or message us on WhatsApp.</p>
       </div>
     );
   }
@@ -187,14 +383,14 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
           type="button"
           onClick={backToCatalog}
           aria-label="Back"
-          className="-ml-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-neutral-900 transition-colors hover:bg-neutral-100 active:bg-neutral-200"
+          className="-ml-1.5 grid h-11 w-11 shrink-0 place-items-center text-neutral-900 transition-colors hover:bg-neutral-100 active:bg-neutral-200"
         >
           <ArrowLeft className="h-5 w-5" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[17px] font-bold leading-tight text-[#111111] md:text-xl">{title}</h1>
-          <p className="mt-0.5 truncate text-[11px] text-neutral-500 md:text-[13px]">
-            {subCategory && category ? `${categoryLabel(category)} · ` : ""}
+          <h1 className="truncate text-base font-bold leading-tight text-[#111111] md:text-lg">{title}</h1>
+          <p className="mt-0.5 truncate text-[10px] text-neutral-500 md:text-xs">
+            {subCategory && category ? `${categoryLabel(category)} Â· ` : ""}
             {items(shown.length)}
           </p>
         </div>
@@ -202,10 +398,10 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
-            className={`inline-flex h-10 shrink-0 items-center gap-1.5 px-3 text-[12px] font-semibold ring-1 ring-inset transition-colors md:text-[13px] ${
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 px-4 text-[11px] font-semibold ring-1 ring-inset transition-colors active:scale-95 md:text-xs ${
               refineCount > 0
                 ? "bg-neutral-900 text-white ring-neutral-900"
-                : "bg-white text-neutral-800 ring-neutral-200 hover:ring-neutral-400"
+                : "bg-[#f0f0f0] text-neutral-800 ring-neutral-300 shadow-[0_1px_1px_rgba(0,0,0,0.06)] hover:bg-neutral-200 hover:ring-neutral-400"
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
@@ -214,12 +410,76 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
         )}
       </div>
 
+      {/* Quick filters: one tap opens a short list for Type, Price or a spec. */}
+      {hasQuick && (
+        <div
+          role="toolbar"
+          aria-label="Quick filters"
+          className="-mx-3 flex gap-2 overflow-x-auto px-3 py-0.5 no-scrollbar md:mx-0 md:flex-wrap md:overflow-visible md:px-5 md:pt-4"
+        >
+          {showTypeChip && (
+            <QuickChip
+              label={pickedLabel(refine.types.map(subcategoryLabel), "Type")}
+              active={refine.types.length > 0}
+              onClick={() => setQuick("type")}
+              lead={chipIcon(LayoutGrid, refine.types.length > 0)}
+            />
+          )}
+          {options.colors.length > 0 && (
+            <QuickChip
+              label={pickedLabel(refine.colors, "Colour")}
+              active={refine.colors.length > 0}
+              onClick={() => setQuick("colour")}
+              lead={
+                <ColourLead
+                  active={refine.colors.length > 0}
+                  swatches={options.colors
+                    .filter((c) => refine.colors.includes(c.key))
+                    .map((c) => swatchBackground({ name: c.label, hex: c.hex }))}
+                />
+              }
+            />
+          )}
+          {buckets.length > 0 && (
+            <QuickChip
+              label={priceOn ? priceLabel(refine.minPrice, refine.maxPrice) : "Price"}
+              active={priceOn}
+              onClick={() => setQuick("price")}
+              lead={chipIcon(IndianRupee, priceOn)}
+            />
+          )}
+          {quickSpecs.map((spec) => {
+            const selected = refine.specs[spec.key] ?? [];
+            const labels = spec.values.filter((v) => selected.includes(v.key)).map((v) => v.label);
+            return (
+              <QuickChip
+                key={spec.key}
+                label={pickedLabel(labels, spec.label)}
+                active={labels.length > 0}
+                onClick={() => setQuick(`spec:${spec.key}`)}
+                lead={chipIcon(specIcon(spec.label), labels.length > 0)}
+              />
+            );
+          })}
+          {refineCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setRefine(EMPTY_REFINE)}
+              className="inline-flex h-7 shrink-0 items-center gap-1 px-2.5 text-[11px] font-semibold text-neutral-600 transition-colors hover:text-neutral-900 md:text-xs"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Every product: category boxes, then the picked category's product types */}
       {browsing && categories.length > 1 && (
         <div className="md:px-5 md:pt-4">
-          <div className="-mx-3 flex gap-4 overflow-x-auto px-3 pb-1 no-scrollbar md:mx-0 md:gap-6 md:px-0">
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 no-scrollbar md:mx-0 md:flex-wrap md:gap-2.5 md:px-0">
             {categories.map((cat) => (
-              <div key={cat} className="w-[21%] min-w-[76px] shrink-0 md:w-[120px]">
+              <div key={cat} className="shrink-0">
                 <CategoryBox
                   category={cat}
                   photo={categoryPhotos.get(cat)}
@@ -249,11 +509,11 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
 
       {shown.length === 0 ? (
         <div className="space-y-2 border border-neutral-200 bg-white p-6 text-center md:border-0 md:py-14">
-          <p className="text-xs font-semibold text-neutral-800 md:text-sm">No products match these filters.</p>
+          <p className="text-[11px] font-semibold text-neutral-800 md:text-[13px]">No products match these filters.</p>
           <button
             type="button"
             onClick={() => setRefineState({ view, refine: EMPTY_REFINE })}
-            className="bg-neutral-900 px-4 py-2 text-xs font-semibold text-white"
+            className="bg-neutral-900 px-4 py-2 text-[11px] font-semibold text-white"
           >
             Clear filters
           </button>
@@ -276,8 +536,8 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
               <WhatsAppIcon className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold text-neutral-900">Looking for more {title.toLowerCase()}?</span>
-              <span className="block text-[11px] leading-snug text-neutral-500">
+              <span className="block text-xs font-semibold text-neutral-900">Looking for more {title.toLowerCase()}?</span>
+              <span className="block text-[10px] leading-snug text-neutral-500">
                 Ask us on WhatsApp: we can share more designs and sizes.
               </span>
             </span>
@@ -285,7 +545,7 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
 
           {related.length > 0 && (
             <div className="mt-3 md:mt-0 md:border-t md:border-neutral-100 md:pt-4">
-              <h2 className="px-0.5 text-[15px] font-bold text-[#111111] md:px-5 md:text-base">{relatedTitle}</h2>
+              <h2 className="px-0.5 text-sm font-bold text-[#111111] md:px-5 md:text-[15px]">{relatedTitle}</h2>
               <ProductGrid products={related} listKey={`related|${view}`} className="mt-2.5 md:mt-3 md:p-5 md:pt-0" />
             </div>
           )}
@@ -302,6 +562,18 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
             setSheetOpen(false);
           }}
           onClose={() => setSheetOpen(false)}
+        />
+      )}
+
+      {quickSheet && (
+        <QuickFilterSheet
+          title={quickSheet.title}
+          options={quickSheet.options}
+          multiple={quickSheet.multiple}
+          resultCount={shown.length}
+          onPick={quickSheet.pick}
+          onClear={quickSheet.clear}
+          onClose={() => setQuick(null)}
         />
       )}
     </section>

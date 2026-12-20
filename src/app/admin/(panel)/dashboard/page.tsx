@@ -75,13 +75,13 @@ function Stat({
       className="relative flex flex-col gap-2 overflow-hidden rounded-lg border border-line bg-white p-4 transition-colors hover:bg-paper/60 active:scale-[0.98]"
     >
       <Icon className="h-4 w-4 text-slate" aria-hidden />
-      <span className="text-2xl font-bold tabular-nums tracking-[-0.02em] text-ink">
+      <span className="text-[22px] font-bold tabular-nums tracking-[-0.02em] text-ink">
         {value === null ? (
           <Skeleton className="h-7 w-10" />
         ) : (
           <>
             {value}
-            {of != null && <span className="text-sm font-semibold text-slate"> / {of}</span>}
+            {of != null && <span className="text-[13px] font-semibold text-slate"> / {of}</span>}
           </>
         )}
       </span>
@@ -93,7 +93,7 @@ function Stat({
           />
         </span>
       )}
-      <span className="text-xs font-medium text-slate">{label}</span>
+      <span className="text-[11px] font-medium text-slate">{label}</span>
     </Link>
   );
 }
@@ -257,8 +257,8 @@ export default function AdminDashboardPage() {
       <header className="admin-fade-in flex items-end justify-between gap-4">
         <div className="min-w-0">
           {/* Smaller on phones, where the top bar already shows the store name. */}
-          <p className="text-xs text-slate sm:text-sm">Welcome back</p>
-          <h1 className="truncate text-lg font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[1.5rem] sm:tracking-[-0.025em]">
+          <p className="text-[11px] text-slate sm:text-[13px]">Welcome back</p>
+          <h1 className="truncate text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[22px] sm:tracking-[-0.025em]">
             {storeName}
           </h1>
         </div>
@@ -289,7 +289,7 @@ export default function AdminDashboardPage() {
                     />
                   </span>
                   <span className="hidden sm:block">
-                    <StoreLogo logo={details.logo} name={details.name} className="h-10 w-10 text-base" />
+                    <StoreLogo logo={details.logo} name={details.name} className="h-10 w-10 text-[15px]" />
                   </span>
                 </>
               ) : (
@@ -298,7 +298,7 @@ export default function AdminDashboardPage() {
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-slate">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
                   Your live store is
                 </p>
@@ -307,7 +307,7 @@ export default function AdminDashboardPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={liveUrl}
-                  className="block truncate text-sm font-semibold text-ink hover:text-primary hover:underline sm:text-[15px]"
+                  className="block truncate text-[13px] font-semibold text-ink hover:text-primary hover:underline sm:text-sm"
                 >
                   {link}
                 </a>
@@ -327,7 +327,7 @@ export default function AdminDashboardPage() {
               </Button>
             </div>
             {logoError && (
-              <p role="alert" className="admin-fade-in mt-2 text-[13px] font-medium text-red-600 sm:hidden">
+              <p role="alert" className="admin-fade-in mt-2 text-xs font-medium text-red-600 sm:hidden">
                 {logoError}
               </p>
             )}
@@ -337,13 +337,13 @@ export default function AdminDashboardPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onPointerDown={ripple}
-                className={buttonClass("secondary", "md", "h-12! w-full text-[15px]!")}
+                className={buttonClass("secondary", "md", "h-12! w-full text-sm!")}
               >
                 View your store
                 <ArrowUpRight className="h-[18px] w-[18px] text-slate" aria-hidden />
               </a>
               {/* The share panel: the whole store, a category or chosen products. */}
-              <Button variant="share" onClick={shareLink} className="h-12! w-full text-[15px]!">
+              <Button variant="share" onClick={shareLink} className="h-12! w-full text-sm!">
                 <Share2 className="h-[18px] w-[18px]" aria-hidden />
                 Share your store items
               </Button>
@@ -365,7 +365,7 @@ export default function AdminDashboardPage() {
             <Stat label="Published" value={published} icon={Eye} href="/admin/ecatalog" />
             <Stat label="Hidden" value={hidden} icon={EyeOff} href="/admin/ecatalog" />
           </section>
-          {productsError && <p className="-mt-2 hidden text-xs text-slate sm:block">Product counts are unavailable right now.</p>}
+          {productsError && <p className="-mt-2 hidden text-[11px] text-slate sm:block">Product counts are unavailable right now.</p>}
           {total !== null && <ProductLimitNotice state={limitState(total, user.store.productLimit)} storeName={storeName} />}
         </div>
 
@@ -377,8 +377,8 @@ export default function AdminDashboardPage() {
             <Card className="admin-fade-in overflow-hidden">
               <div className="p-3.5 pb-3 sm:p-4 sm:pb-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-[15px] font-semibold text-ink">Get your store ready</h2>
-                  <span className="text-xs font-medium tabular-nums text-slate">
+                  <h2 className="text-sm font-semibold text-ink">Get your store ready</h2>
+                  <span className="text-[11px] font-medium tabular-nums text-slate">
                     {doneCount} of {tasks.length} done
                   </span>
                 </div>
@@ -404,7 +404,7 @@ export default function AdminDashboardPage() {
                       >
                         {task.done ? <Check className="h-4 w-4" strokeWidth={3} /> : <Icon className="h-4 w-4" />}
                       </span>
-                      <span className={`text-[11px] font-semibold leading-none ${task.done ? "text-slate" : "text-ink"}`}>
+                      <span className={`text-[10px] font-semibold leading-none ${task.done ? "text-slate" : "text-ink"}`}>
                         {task.short}
                       </span>
                     </span>
@@ -419,13 +419,13 @@ export default function AdminDashboardPage() {
                         {task.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className={`block text-sm font-semibold ${task.done ? "text-slate line-through" : "text-ink"}`}>
+                        <span className={`block text-[13px] font-semibold ${task.done ? "text-slate line-through" : "text-ink"}`}>
                           {task.title}
                         </span>
-                        {!task.done && <span className="block text-xs text-slate">{task.text}</span>}
+                        {!task.done && <span className="block text-[11px] text-slate">{task.text}</span>}
                       </span>
                       {!task.done && (
-                        <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-primary">
+                        <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary">
                           {task.cta}
                           <ChevronRight className="h-4 w-4" aria-hidden />
                         </span>
@@ -464,9 +464,9 @@ export default function AdminDashboardPage() {
           {/* Recent products */}
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-3">
-              <h2 className="text-[15px] font-semibold text-ink">Recent products</h2>
+              <h2 className="text-sm font-semibold text-ink">Recent products</h2>
               {!!recent?.length && (
-                <Link href="/admin/ecatalog" className="text-[13px] font-semibold text-primary hover:underline">
+                <Link href="/admin/ecatalog" className="text-xs font-semibold text-primary hover:underline">
                   View all
                 </Link>
               )}
@@ -513,8 +513,8 @@ export default function AdminDashboardPage() {
                           </span>
                         )}
                       </span>
-                      <span className="block truncate px-0.5 text-xs font-semibold text-ink">{p.productName}</span>
-                      <span className="-mt-1 block truncate px-0.5 text-[11px] tabular-nums text-slate">{formatPrice(p.price)}</span>
+                      <span className="block truncate px-0.5 text-[11px] font-semibold text-ink">{p.productName}</span>
+                      <span className="-mt-1 block truncate px-0.5 text-[10px] tabular-nums text-slate">{formatPrice(p.price)}</span>
                     </Link>
                   </li>
                 ))}
@@ -529,8 +529,8 @@ export default function AdminDashboardPage() {
                     >
                       <ProductThumb product={p} className="h-11 w-11" rounded="rounded-md" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-ink">{p.productName}</span>
-                        <span className="block truncate text-xs text-slate">
+                        <span className="block truncate text-[13px] font-semibold text-ink">{p.productName}</span>
+                        <span className="block truncate text-[11px] text-slate">
                           {[categoryLabel(p.categoryName), formatPrice(p.price)].filter(Boolean).join(" · ")}
                         </span>
                       </span>
@@ -547,8 +547,8 @@ export default function AdminDashboardPage() {
                   <Package className="h-5 w-5" aria-hidden />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-ink">No products yet</p>
-                  <p className="mt-0.5 text-xs text-slate">Add your first product: it takes about a minute.</p>
+                  <p className="text-[13px] font-semibold text-ink">No products yet</p>
+                  <p className="mt-0.5 text-[11px] text-slate">Add your first product: it takes about a minute.</p>
                 </div>
                 <Link href="/admin/ecatalog/new" className={`${buttonClass("primary")} hidden lg:inline-flex`}>
                   <Plus className="h-4 w-4" aria-hidden />

@@ -3445,10 +3445,15 @@ export const WHATSAPP_MESSAGES = {
   general: (store: string) =>
     `${hello(store)}\nI saw your catalog. Please share your latest products and prices.`,
 
-  // "Get best price" on a product: short, just the name and the link to its page
-  // (WhatsApp previews it with the product's photo, from the page's share tags).
+  // "Get best price" on a product: the name, its price, the link to its page (WhatsApp
+  // previews it with the product's photo, from the page's share tags), then the ask.
+  // Each part on its own line, with blank lines between the parts.
   product: (store: string, p: CatalogProduct, url: string) =>
-    `${hello(store)}\nInterested in this item:\n\n${bold(p.productName)}\n${url}`,
+    `${hello(store)}\nI'm interested in this item:\n\n` +
+    `🛍️ ${bold(p.productName)}\n` +
+    (hasPrice(p) ? `💰 Price: ${formatINR(p.price)}\n` : '') +
+    `🔗 ${url}\n\n` +
+    italic('Please share your best price and the delivery time to my area.'),
 
   searchNotFound: (store: string, query: string) =>
     `${hello(store)}\nI was searching for ${bold(query)} in your catalog but couldn't find it.\n\n` +

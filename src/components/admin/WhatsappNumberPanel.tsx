@@ -108,8 +108,8 @@ export default function WhatsappNumberPanel({
           <WhatsAppIcon className="h-[18px] w-[18px]" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-slate">Number on your catalog</p>
-          <p className={`text-sm font-semibold tabular-nums ${live ? "text-ink" : "text-slate"}`}>{live || "Not added yet"}</p>
+          <p className="text-[10px] font-medium text-slate">Number on your catalog</p>
+          <p className={`text-[13px] font-semibold tabular-nums ${live ? "text-ink" : "text-slate"}`}>{live || "Not added yet"}</p>
         </div>
       </div>
 
@@ -119,7 +119,7 @@ export default function WhatsappNumberPanel({
           className={`flex flex-col gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 sm:flex-row sm:items-center ${sent ? "admin-pop-in" : ""}`}
         >
           <Clock className="hidden h-4 w-4 shrink-0 text-amber-600 sm:block" aria-hidden />
-          <div className="min-w-0 flex-1 text-xs leading-relaxed text-amber-900">
+          <div className="min-w-0 flex-1 text-[11px] leading-relaxed text-amber-900">
             <p className="font-semibold">
               <span className="tabular-nums">{formatWhatsapp(request.number)}</span> is waiting for approval
             </p>
@@ -151,7 +151,7 @@ export default function WhatsappNumberPanel({
       )}
 
       {request?.status === "rejected" && (
-        <div className="flex gap-2.5 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-800">
+        <div className="flex gap-2.5 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-[11px] leading-relaxed text-red-800">
           <XCircle className="mt-px h-4 w-4 shrink-0 text-red-600" aria-hidden />
           <div className="min-w-0">
             <p className="font-semibold">
@@ -214,13 +214,13 @@ export default function WhatsappNumberPanel({
       )}
 
       {error && (
-        <p role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+        <p role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-medium text-red-700">
           <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
           {error}
         </p>
       )}
 
-      <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate">
+      <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-slate">
         <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" aria-hidden />
         To keep enquiries safe, Catalog24 checks every number before it goes live on your catalog.
       </p>

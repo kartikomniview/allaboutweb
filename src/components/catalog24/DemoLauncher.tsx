@@ -98,7 +98,7 @@ export default function DemoLauncher({
         <button
           type="button"
           onClick={open}
-          className="inline-flex h-10 items-center gap-2 rounded-md border border-line bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_1px_2px_rgba(1,18,60,0.06)] transition-colors hover:bg-paper active:scale-[0.98] sm:hidden"
+          className="inline-flex h-10 items-center gap-2 rounded-md border border-line bg-white px-4 text-xs font-semibold text-ink shadow-[0_1px_2px_rgba(1,18,60,0.06)] transition-colors hover:bg-paper active:scale-[0.98] sm:hidden"
         >
           <Play className="h-3.5 w-3.5 fill-current text-primary" aria-hidden />
           Try the live demo
@@ -157,7 +157,7 @@ export default function DemoLauncher({
                 ref={closeButtonRef}
                 type="button"
                 onClick={close}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-btn border border-white/30 px-3 py-2 text-[0.8125rem] font-semibold text-white transition hover:bg-white/10 sm:w-36 sm:flex-none"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-btn border border-white/30 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10 sm:w-36 sm:flex-none"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 Close
@@ -166,7 +166,7 @@ export default function DemoLauncher({
                 href={fullDemoHref}
                 variant="white"
                 size="sm"
-                className="flex-1 gap-1.5 whitespace-nowrap px-3! text-[0.8125rem]! sm:w-36 sm:flex-none"
+                className="flex-1 gap-1.5 whitespace-nowrap px-3! text-xs! sm:w-36 sm:flex-none"
               >
                 View full demo
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

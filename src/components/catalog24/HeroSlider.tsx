@@ -188,8 +188,8 @@ export default function HeroSlider() {
                 <Icon className="h-4 w-4" />
               </span>
               <span>
-                <span className="block text-[11px] font-semibold leading-4 text-ink sm:text-xs">{title}</span>
-                <span className="block text-[10px] leading-4 text-slate sm:text-[11px]">{text}</span>
+                <span className="block text-[10px] font-semibold leading-4 text-ink sm:text-[11px]">{title}</span>
+                <span className="block text-[10px] leading-4 text-slate sm:text-[10px]">{text}</span>
               </span>
             </div>
           ))

@@ -80,7 +80,7 @@ export default function BusinessShowcase({ businesses }: { businesses: ShowcaseB
               {/* Keeps the label readable on any photo */}
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
               <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 px-2.5 py-2 sm:px-3 sm:py-2.5">
-                <span className="text-xs font-semibold leading-tight text-white sm:text-sm lg:text-[15px]">{business.label}</span>
+                <span className="text-[11px] font-semibold leading-tight text-white sm:text-[13px] lg:text-sm">{business.label}</span>
                 <span
                   aria-hidden
                   className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors group-hover:bg-white group-hover:text-ink sm:h-7 sm:w-7"
@@ -107,8 +107,8 @@ export default function BusinessShowcase({ businesses }: { businesses: ShowcaseB
               <Image src={selected.image} alt="" fill sizes="(min-width: 640px) 448px, 100vw" className="object-cover" />
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 px-5 pb-4 sm:px-6">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">Catalog24 for</p>
-                <h2 id={titleId} className="mt-0.5 text-2xl font-bold tracking-[-0.02em] text-white">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/75">Catalog24 for</p>
+                <h2 id={titleId} className="mt-0.5 text-[22px] font-bold tracking-[-0.02em] text-white">
                   {selected.label}
                 </h2>
               </div>
@@ -123,14 +123,14 @@ export default function BusinessShowcase({ businesses }: { businesses: ShowcaseB
             </div>
 
             <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-6 sm:pt-5">
-              <p className="text-sm leading-6 text-slate">
+              <p className="text-[13px] leading-6 text-slate">
                 Show your {selected.label.toLowerCase()} products in one link. Add each one with a photo, AI fills in the
                 details, and customers enquire on WhatsApp.
               </p>
 
               {shown.length > 0 && (
                 <>
-                  <p className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  <p className="mt-4 flex items-center gap-1.5 text-[11px] font-semibold text-ink">
                     <span className="grid h-4 w-4 place-items-center rounded-full bg-emerald-100 text-emerald-700">
                       <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden />
                     </span>
@@ -138,12 +138,12 @@ export default function BusinessShowcase({ businesses }: { businesses: ShowcaseB
                   </p>
                   <ul className="mt-2 flex flex-wrap gap-1.5">
                     {shown.map((category) => (
-                      <li key={category} className="rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-inset ring-line">
+                      <li key={category} className="rounded-full bg-paper px-2.5 py-1 text-[11px] font-medium text-ink ring-1 ring-inset ring-line">
                         {category}
                       </li>
                     ))}
                     {extra > 0 && (
-                      <li className="rounded-full px-1.5 py-1 text-xs font-medium text-slate">+{extra} more</li>
+                      <li className="rounded-full px-1.5 py-1 text-[11px] font-medium text-slate">+{extra} more</li>
                     )}
                   </ul>
                 </>
@@ -151,12 +151,12 @@ export default function BusinessShowcase({ businesses }: { businesses: ShowcaseB
 
               <Link
                 href={selected.registerHref}
-                className="group mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-button px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(20,62,59,0.8)] transition-colors hover:bg-button-hover"
+                className="group mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-button px-6 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(20,62,59,0.8)] transition-colors hover:bg-button-hover"
               >
                 Create your store
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
               </Link>
-              <p className="mt-2.5 text-center text-xs text-slate">Ready in 2 minutes. No app to install.</p>
+              <p className="mt-2.5 text-center text-[11px] text-slate">Ready in 2 minutes. No app to install.</p>
             </div>
           </div>
         )}

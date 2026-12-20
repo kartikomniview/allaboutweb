@@ -3,8 +3,8 @@ import { HttpError } from "./http.mjs";
 import { isStoreImageUrl } from "./storage.mjs";
 
 // Product details detected from a photo with Claude (vision). Used by the admin
-// product form to fill in the name, category, subcategory, description, size, specs, tags
-// and search keywords, for any kind of product (furniture, decor, lighting,
+// product form to fill in the name, category, subcategory, description, size, specs,
+// colours (1 or 2 simple names, see COLORS), tags and search keywords, for any kind of product (furniture, decor, lighting,
 // flooring, curtains, fabrics, electronics...).
 //
 // The category and subcategory are always chosen from the list the website sends
@@ -25,6 +25,35 @@ const MAX_KEYWORDS = 15;
 const MAX_SPECS = 6;
 const MAX_TAGS = 3;
 const MAX_HIGHLIGHTS = 4;
+const MAX_COLORS = 2;
+
+// The simple colour names a product can have: what Indian shoppers filter by. A copy of
+// SIMPLE_COLORS in the website's src/lib/colors.ts (change both together); the hex is
+// the swatch the store shows.
+const COLORS = [
+  ["Red", "#D32F2F"],
+  ["Maroon", "#7B1E2B"],
+  ["Pink", "#E91E78"],
+  ["Orange", "#F57C00"],
+  ["Yellow", "#FBC02D"],
+  ["Mustard", "#C9A227"],
+  ["Green", "#2E7D32"],
+  ["Olive", "#6B7A2E"],
+  ["Blue", "#1E63D6"],
+  ["Navy Blue", "#1B2A5A"],
+  ["Sky Blue", "#5DADE2"],
+  ["Purple", "#6A1B9A"],
+  ["Brown", "#6D4C30"],
+  ["Beige", "#D8C3A0"],
+  ["Cream", "#F3E9D2"],
+  ["White", "#FFFFFF"],
+  ["Grey", "#8A8F98"],
+  ["Black", "#1A1A1A"],
+  ["Gold", "#C8A13A"],
+  ["Silver", "#BFC4C9"],
+  ["Multicolour", "#808080"],
+];
+const COLOR_HEX = new Map(COLORS.map(([name, hex]) => [name.toLowerCase(), { name, hex }]));
 
 const bad = (message) => new HttpError(400, "BAD_REQUEST", message);
 
@@ -117,6 +146,7 @@ Look at the product photo and describe the main product in it.
 - description: 1 to 2 plain, friendly sentences for shoppers, at most 300 characters. Describe only what is visible: no prices, warranty or delivery claims.
 - dimensions: only if a size is printed on the product or its packaging; otherwise an empty string. Never guess a size.
 - specs: 2 to 6 short label/value pairs that matter for this kind of product and are visible or clearly implied, e.g. Wood: Sheesham, Seating: 3 Seater, Bulb: LED, Mount: Ceiling, Pattern: Floral, Opacity: Sheer, Screen: 55 inch, Metal: 22K Gold, Size: UK 8, Frame: Rimless, Finish: Chrome. Labels are 1 or 2 words. No Colour or Material labels. No prices, warranty or delivery.
+- colors: the colours of the product itself, most prominent first: 1 colour, or 2 when a second colour clearly stands out (e.g. a sofa with contrast cushions, a two-tone saree). Never more than 2. Only from the allowed names (simple names Indian shoppers filter by, e.g. "Maroon", "Navy Blue", "Mustard", "Beige"); pick the closest one for any shade (teak or walnut wood is Brown, ivory is Cream, charcoal is Grey, brass is Gold, chrome or steel is Silver). Ignore the background, walls, floor, props and packaging. A product with 3 or more distinct colours, or a busy print, is just ["Multicolour"]. An empty list only if the colour truly can't be seen.
 - tags: 1 to 3 short descriptive labels for the product card, e.g. "Handcrafted", "Modern", "Space Saver", "Festive". No price or offer claims like "Hot Deal" or "Best Price".
 - highlights: 2 to 4 short selling points, each at most 60 characters, based only on what is visible.
 - keywords: 8 to 15 lowercase search terms a shopper might type to find this product, each 1 to 3 words. Cover the product type and its synonyms, including common Indian names (e.g. "almirah", "diwan", "jhoomar", "parda", "dari"), the room it suits, style, visible colours, material and visible features. Only what the photo supports; no brand names unless visible on the product.`;
@@ -153,6 +183,7 @@ const schemaFor = (categories) => ({
         additionalProperties: false,
       },
     },
+    colors: { type: "array", items: { type: "string", enum: COLORS.map(([name]) => name) } },
     tags: { type: "array", items: { type: "string" } },
     highlights: { type: "array", items: { type: "string" } },
     keywords: { type: "array", items: { type: "string" } },
@@ -166,6 +197,7 @@ const schemaFor = (categories) => ({
     "description",
     "dimensions",
     "specs",
+    "colors",
     "tags",
     "highlights",
     "keywords",
@@ -211,6 +243,18 @@ function hintedPick(raw, category) {
   return { categoryName: category.name, subcategoryName: sub ?? "" };
 }
 
+// The detected colours as { name, hex } from COLORS: known names only, no repeats, at
+// most MAX_COLORS. Multicolour stands alone (it already says "many colours").
+function colorsFrom(value) {
+  const out = [];
+  for (const item of list(value)) {
+    const color = typeof item === "string" ? COLOR_HEX.get(item.trim().toLowerCase()) : undefined;
+    if (color && !out.some((c) => c.name === color.name)) out.push(color);
+  }
+  const multi = out.find((c) => c.name === "Multicolour");
+  return multi ? [multi] : out.slice(0, MAX_COLORS);
+}
+
 // Maps the category onto the store's list and keeps every field inside the
 // product limits (validateProduct). `hinted`: the category the owner chose
 // (hintedCategory), which the answer always keeps.
@@ -241,6 +285,7 @@ export function clean(raw, categories, hinted = null) {
     description: clip(raw.description, 2000),
     dimensions: clip(raw.dimensions, 200),
     specs: specs.slice(0, MAX_SPECS),
+    colors: colorsFrom(raw.colors),
     tags: strings(raw.tags, 40, MAX_TAGS),
     highlights: strings(raw.highlights, 200, MAX_HIGHLIGHTS),
     keywords: strings(

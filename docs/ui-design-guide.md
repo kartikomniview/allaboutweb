@@ -68,13 +68,15 @@ Don't use `rounded-xl`/`2xl`/`3xl`, `rounded-btn` (10px), `rounded-card` (16px) 
 
 | Use | Classes |
 |---|---|
-| Screen title | `text-[1.375rem] font-bold leading-tight tracking-[-0.025em] text-ink` |
-| Subtitle / help | `text-sm leading-relaxed text-slate` |
-| Field label | `text-[13px] font-semibold text-ink` (`authLabelClass`) |
-| Input text | `text-base` (16px, so iOS doesn't zoom on focus; never smaller on inputs) |
-| Button | `text-[15px] font-semibold` |
-| Small print | `text-xs` / `text-[11px] text-slate/80` |
-| Field error | `text-[13px] font-medium text-red-600` (`authFieldErrorClass`) |
+| Screen title | `text-[20px] font-bold leading-tight tracking-[-0.025em] text-ink` |
+| Subtitle / help | `text-[13px] leading-relaxed text-slate` |
+| Field label | `text-xs font-semibold text-ink` (`authLabelClass`) |
+| Input text | `text-base` (16px, so iOS doesn't zoom on focus; never smaller on inputs, even though the rest of the type is a step smaller) |
+| Button | `text-sm font-semibold` |
+| Small print | `text-[11px]` / `text-[10px] text-slate/80` |
+| Field error | `text-xs font-medium text-red-600` (`authFieldErrorClass`) |
+
+Catalog24's type runs one step under Tailwind's defaults (Dec 2026): 11–18px sizes are 1px smaller, larger headings about 8% smaller, and 10px is the floor. Match the sizes around you rather than reaching for `text-sm`/`text-base`.
 
 Titles are **left-aligned** (the app convention); only small print and the links under a button are centred.
 
@@ -144,7 +146,7 @@ Import the shared classes from `@/components/admin/AuthLayout`. Don't restyle ea
 
 | Export | What it is |
 |---|---|
-| `authInputClass` | 48px input, 6px corners, a primary focus ring, red when `aria-invalid`. Leaves room for a left icon. |
+| `authInputClass` | 48px input, 6px corners, a `slate/35` border (darker than `line`, so fields stand out), a primary focus ring, red when `aria-invalid`. Leaves room for a left icon. |
 | `authInputIconClass` | An 18px icon inside an input (put the input in a `relative` wrapper) |
 | `authLabelClass` | Field label |
 | `authFieldErrorClass` | Error text under a field (fades in) |
@@ -215,6 +217,7 @@ All motion lives in `admin.css`. The global `prefers-reduced-motion` rule in `gl
 | Press | `active:scale-[0.98]` (cards `0.97`) | 150ms |
 | Screen enter | `admin-fade-in` / `admin-pop-in` | 200–220ms |
 | Step forward / back | `admin-step-in-right` / `admin-step-in-left` (via `AuthLayout` `contentKey` + `contentClassName`) | 220ms |
+| Button bar appears (step can go on) | `admin-slide-up` (via `AuthActions` `className`) | 280ms |
 | Field problem | `flagField(inputEl)`: focus plus `admin-shake` | 300ms |
 | Confirmation tick | `admin-pop-check` | 240ms |
 | Selection haptic | `hapticTick()` (Android; iOS ignores it) | 8ms |

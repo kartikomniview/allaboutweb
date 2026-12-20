@@ -14,7 +14,6 @@ import {
   Star,
   Trees,
   Truck,
-  X,
 } from 'lucide-react';
 import { specsOf, type CatalogProduct } from '@/lib/adminProducts';
 import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
@@ -55,26 +54,26 @@ function SimilarProducts({ product }: { product: CatalogProduct }) {
   const sameKind = similar[0].categoryName === product.categoryName;
 
   return (
-    <section aria-label="Similar products" className="-mx-4 border-t border-neutral-100 pt-4 md:-mx-8 md:pt-5">
-      <h2 className="px-4 text-[14px] font-bold text-[#111111] md:px-8 md:text-base">
+    <section aria-label="Similar products" className="-mx-4 border-t border-neutral-100 pt-4 md:mx-0 md:pt-6">
+      <h2 className="px-4 text-[13px] font-bold text-[#111111] md:px-0 md:text-[15px]">
         {sameKind ? 'Similar products' : 'You may also like'}
       </h2>
-      <ul className="mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-1 no-scrollbar md:scroll-px-8 md:px-8">
+      <ul className="mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-1 no-scrollbar md:mt-3 md:gap-4 md:scroll-px-0 md:px-0">
         {similar.map((p) => {
           const photo = p.mainImageUrl || p.images[0];
           return (
-            <li key={p.id} className="w-[38%] shrink-0 snap-start md:w-[30%]">
+            <li key={p.id} className="w-[38%] shrink-0 snap-start md:w-[calc((100%-5*1rem)/6)]">
               <Link href={href(productSubPath(p.id))} scroll={false} replace={embedded} className="group block">
                 <span className="relative block aspect-square overflow-hidden bg-neutral-100">
                   {photo ? (
-                    <Image src={photo} alt="" fill sizes="(min-width: 768px) 160px, 38vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <Image src={photo} alt="" fill sizes="(min-width: 768px) 200px, 38vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
                   ) : (
                     <ProductVisual product={p} sizes="160px" />
                   )}
                 </span>
-                <span className="mt-1.5 line-clamp-1 text-[11px] font-medium text-neutral-600 md:text-[12px]">{p.productName}</span>
+                <span className="mt-1.5 line-clamp-1 text-[10px] font-medium text-neutral-600 md:text-[11px]">{p.productName}</span>
                 {hasPrice(p) && (
-                  <span className="block text-[13px] font-bold tabular-nums text-[#111111]">{formatINR(p.price)}</span>
+                  <span className="block text-xs font-bold tabular-nums text-[#111111]">{formatINR(p.price)}</span>
                 )}
               </Link>
             </li>
@@ -85,8 +84,11 @@ function SimilarProducts({ product }: { product: CatalogProduct }) {
   );
 }
 
-// Full-screen product page. It renders on top of the catalog (which stays mounted
-// underneath), so "back" returns to the same tab and scroll position.
+// The product page: a page of its own on phones and desktop, not a dialog. It covers the
+// catalog (which stays mounted underneath), so "back" returns to the same tab and scroll
+// position. Desktop: a top bar (back, where it sits, share), the photos on the left
+// (they stay in view while the page scrolls), the details and the WhatsApp button on
+// the right, then similar products across the full width.
 export default function ProductDetail({ product }: { product: CatalogProduct }) {
   const { store, whatsAppUrl, closeProduct: goBack, onWhatsAppLinkClick } = useCatalog();
 
@@ -146,37 +148,92 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
     setActiveImage(idx);
   };
 
-  // Desktop arrows (phones swipe). Wraps around at either end.
-  const stepImage = (delta: number) => {
+  // Slides the gallery to a photo (the thumbnails and the desktop arrows).
+  const showImage = (idx: number) => {
     const track = galleryRef.current;
-    if (!track) return;
-    const next = (activeImage + delta + images.length) % images.length;
-    track.scrollTo({ left: next * track.clientWidth, behavior: 'smooth' });
+    track?.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' });
   };
 
+  // Desktop arrows (phones swipe). Wraps around at either end.
+  const stepImage = (delta: number) => showImage((activeImage + delta + images.length) % images.length);
+
+  // Keep the photo in view's thumbnail visible in the strip. Scrolls only the strip
+  // sideways (scrollIntoView could also scroll the page).
+  const thumbsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = thumbsRef.current;
+    const thumb = strip?.children[activeImage] as HTMLElement | undefined;
+    if (!strip || !thumb) return;
+    const left = thumb.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft) strip.scrollTo({ left: left - 16, behavior: 'smooth' });
+    else if (left + thumb.offsetWidth > strip.scrollLeft + strip.clientWidth)
+      strip.scrollTo({ left: left + thumb.offsetWidth - strip.clientWidth + 16, behavior: 'smooth' });
+  }, [activeImage]);
+
   const iconButton =
-    'flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur-sm text-neutral-800 shadow-sm active:scale-90 transition-transform hover:bg-white';
+    'flex h-8 w-8 md:h-10 md:w-10 items-center justify-center bg-white/85 backdrop-blur-sm text-neutral-800 shadow-sm active:scale-90 transition-transform hover:bg-white';
   const arrowButton =
-    'absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-800 shadow-md transition hover:bg-white active:scale-95 md:flex';
+    'absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center bg-white/90 text-neutral-800 shadow-md transition hover:bg-white active:scale-95 md:flex';
+
+  // "Get best price": opens WhatsApp with the product's name, price and link.
+  const whatsAppHref = whatsAppUrl(
+    // The store's public address (the same on the server and in the browser).
+    WHATSAPP_MESSAGES.product(store.name, product, `${storeUrlFor(store.slug)}${productSubPath(product.id)}`),
+  );
+  const whatsAppButton =
+    'flex h-11 shrink-0 items-center justify-center gap-1.5 bg-[#25D366] px-5 text-[10px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855] md:h-12 md:flex-1 md:gap-2 md:text-[11px]';
+  const saveButtonClass =
+    'h-11 w-11 shrink-0 border border-neutral-200 bg-white hover:border-neutral-400 active:scale-90 md:h-12 md:w-12';
 
   return (
-    // Phones: a full-screen page. Desktop: a two-column dialog over the catalog;
-    // clicking outside it closes it.
-    <div
-      className="fixed inset-0 z-50 flex justify-center bg-black/40 md:items-center md:p-6"
-      onClick={(e) => e.target === e.currentTarget && goBack()}
-    >
+    // Phones: the page is a column with its own scroll and a sticky footer. Desktop: the
+    // whole page scrolls under a sticky top bar.
+    <div className="fixed inset-0 z-50 flex flex-col bg-white md:block md:overflow-y-auto md:overscroll-contain">
+      {/* Desktop top bar */}
+      <header className="sticky top-0 z-20 hidden border-b border-neutral-200 bg-white/95 backdrop-blur md:block">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-6">
+          <button
+            type="button"
+            onClick={goBack}
+            className="-ml-2 inline-flex h-9 shrink-0 items-center gap-1.5 px-2 text-[13px] font-semibold text-neutral-800 transition-colors hover:bg-neutral-100"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Back
+          </button>
+          <span className="h-5 w-px shrink-0 bg-neutral-200" aria-hidden />
+          <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-neutral-500">
+            <span className="truncate">{categoryLabel(product.categoryName)}</span>
+            {product.subcategoryName && (
+              <>
+                <ChevronRight className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="truncate">{subcategoryLabel(product.subcategoryName)}</span>
+              </>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={share}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 px-3 text-[13px] font-medium text-neutral-700 transition-colors hover:bg-neutral-100"
+          >
+            <Share2 className="h-4 w-4" aria-hidden />
+            Share
+          </button>
+        </div>
+      </header>
+
       <section
         aria-label={product.productName}
-        className="fc-page-enter relative flex h-full w-full flex-col bg-white md:grid md:h-[min(88vh,780px)] md:max-w-5xl md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)_auto] md:overflow-hidden md:rounded-lg md:shadow-2xl"
+        className="fc-page-enter relative flex min-h-0 w-full flex-1 flex-col bg-white md:mx-auto md:grid md:max-w-6xl md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start md:gap-x-10 md:px-6 md:py-8"
       >
-        {/* One scrolling column on phones; on desktop `contents` lets the photos fill
-            the left column while the details scroll on the right. */}
+        {/* One scrolling column on phones; on desktop `contents` puts its parts on the grid. */}
         <div className="flex-1 overflow-y-auto overscroll-contain md:contents">
           {/* Photo gallery — swipe when there is more than one image; tap to open full screen.
               Capped at ~55% of the screen height so the name and price show without scrolling.
               Photos are contained (never cropped) on the light grey background. */}
-          <div ref={heroRef} className="relative aspect-square max-h-[55svh] w-full bg-neutral-100 md:row-span-2 md:aspect-auto md:h-full md:max-h-none">
+          {/* Photos, then a strip of thumbnails when there's more than one. On desktop the
+              two stay in view (sticky under the top bar) while the details scroll. */}
+          <div className="md:sticky md:top-[5.5rem]">
+          <div ref={heroRef} className="relative aspect-square max-h-[55svh] w-full bg-neutral-100 md:max-h-[70vh]">
             {images.length > 0 ? (
               <div
                 ref={galleryRef}
@@ -208,21 +265,14 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
               <ProductVisual product={product} sizes="(min-width: 768px) 560px, 100vw" />
             )}
 
-            <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2.5 md:p-4">
+            {/* Phones: back and share over the photo (desktop has them in the top bar) */}
+            <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2.5 md:hidden">
               <button onClick={goBack} className={iconButton} aria-label="Back">
-                <ArrowLeft className="h-4 w-4 md:hidden" />
-                <X className="hidden h-[18px] w-[18px] md:block" />
+                <ArrowLeft className="h-4 w-4" />
               </button>
-              <div className="flex items-center gap-2">
-                <SaveButton
-                  product={product}
-                  className="h-8 w-8 md:h-10 md:w-10 text-neutral-800"
-                  iconClassName="h-3.5 w-3.5 md:h-4 md:w-4"
-                />
-                <button onClick={share} className={iconButton} aria-label="Share product">
-                  <Share2 className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                </button>
-              </div>
+              <button onClick={share} className={iconButton} aria-label="Share product">
+                <Share2 className="h-3.5 w-3.5 md:h-4 md:w-4" />
+              </button>
             </div>
 
             {images.length > 1 && (
@@ -236,25 +286,40 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
               </>
             )}
 
-            {images.length > 1 && (
-              // Same dots as the product cards: equal circles, the photo in view is dark.
-              <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5">
-                {images.map((src, idx) => (
-                  <span
-                    key={src}
-                    className={`h-1.5 w-1.5 rounded-full ring-1 ring-white/70 transition-colors duration-300 ${
-                      idx === activeImage ? 'bg-neutral-900' : 'bg-neutral-900/30'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
           </div>
 
-          <div className="space-y-3.5 px-4 pt-3.5 pb-5 md:space-y-5 md:overflow-y-auto md:overscroll-contain md:px-8 md:pt-8 md:pb-6">
+          {images.length > 1 && (
+            // Thumbnails: the photo in view has a dark outline; a tap slides to that photo.
+            <div
+              ref={thumbsRef}
+              className="flex gap-2 overflow-x-auto px-4 pt-2.5 no-scrollbar md:px-0 md:pt-3"
+            >
+              {images.map((src, idx) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => showImage(idx)}
+                  aria-label={`Show photo ${idx + 1} of ${images.length}`}
+                  aria-current={idx === activeImage}
+                  // The outline is drawn on ::after, over the photo (an inset ring on the
+                  // button itself would sit under it).
+                  className={`relative h-12 w-12 shrink-0 overflow-hidden bg-neutral-100 transition after:pointer-events-none after:absolute after:inset-0 after:ring-inset md:h-16 md:w-16 ${
+                    idx === activeImage
+                      ? 'after:ring-2 after:ring-neutral-900'
+                      : 'opacity-70 after:ring-1 after:ring-neutral-200 hover:opacity-100'
+                  }`}
+                >
+                  <Image src={src} alt="" fill sizes="64px" draggable={false} className="object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+          </div>
+
+          <div className="space-y-3.5 px-4 pt-3.5 pb-5 md:space-y-5 md:p-0">
             {/* Type, rating, name & price */}
             <div>
-              <p className="flex min-w-0 items-center gap-1.5 text-[10px] font-medium text-neutral-500 md:text-[11px]">
+              <p className="flex min-w-0 items-center gap-1.5 text-[10px] font-medium text-neutral-500 md:text-[10px]">
                 <span className="truncate font-semibold uppercase tracking-[0.06em] text-primary">
                   {product.subcategoryName ? subcategoryLabel(product.subcategoryName) : categoryLabel(product.categoryName)}
                 </span>
@@ -267,17 +332,17 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
                   </>
                 )}
               </p>
-              <h1 className="mt-1 text-[15px] font-semibold leading-snug break-words text-[#111111] md:mt-2 md:text-2xl md:font-bold md:leading-tight">
+              <h1 className="mt-1 text-sm font-semibold leading-snug break-words text-[#111111] md:mt-2 md:text-[22px] md:font-bold md:leading-tight">
                 {product.productName}
               </h1>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums md:mt-3">
                 {hasPrice(product) && (
-                  <span className="text-lg font-bold text-[#111111] md:text-[28px]">{formatINR(product.price)}</span>
+                  <span className="text-[17px] font-bold text-[#111111] md:text-[26px]">{formatINR(product.price)}</span>
                 )}
                 {discount > 0 && (
                   <>
-                    <span className="text-xs text-neutral-400 line-through md:text-sm">{formatINR(product.originalPrice)}</span>
-                    <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 md:px-2 md:text-xs">
+                    <span className="text-[11px] text-neutral-400 line-through md:text-[13px]">{formatINR(product.originalPrice)}</span>
+                    <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 md:px-2 md:text-[11px]">
                       {discount}% off
                     </span>
                   </>
@@ -287,7 +352,7 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
 
             {/* Desktop has room for the description (phones keep to the short rows below) */}
             {product.description && (
-              <p className="hidden whitespace-pre-line text-sm leading-relaxed text-neutral-600 md:block">
+              <p className="hidden whitespace-pre-line text-[13px] leading-relaxed text-neutral-600 md:block">
                 {product.description}
               </p>
             )}
@@ -295,9 +360,9 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
             {/* Key details — one short row each. Long values (sizes, fabric blends) wrap
                 instead of being cut off on narrow phones. */}
             {details.length > 0 && (
-              <dl className="divide-y divide-neutral-100 rounded-md border border-neutral-200 bg-white px-3 md:px-4">
+              <dl className="divide-y divide-neutral-100 border border-neutral-200 bg-white px-3 md:px-4">
                 {details.map(({ icon: Icon, label, value }, i) => (
-                  <div key={`${label}-${i}`} className="flex items-start gap-2.5 py-2 text-[11px] leading-snug md:gap-3 md:py-2.5 md:text-[13px]">
+                  <div key={`${label}-${i}`} className="flex items-start gap-2.5 py-2 text-[10px] leading-snug md:gap-3 md:py-2.5 md:text-xs">
                     <Icon className="mt-px h-3.5 w-3.5 shrink-0 text-neutral-500 md:h-4 md:w-4" />
                     <dt className="w-[72px] shrink-0 truncate text-neutral-500 md:w-24">{label}</dt>
                     <dd className="min-w-0 flex-1 break-words font-medium text-neutral-800">{value}</dd>
@@ -310,7 +375,7 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
             {highlights.length > 0 && (
               <ul className="space-y-1.5">
                 {highlights.map((highlight) => (
-                  <li key={highlight} className="flex items-start gap-2 text-[11px] leading-snug text-neutral-700 md:text-[13px]">
+                  <li key={highlight} className="flex items-start gap-2 text-[10px] leading-snug text-neutral-700 md:text-xs">
                     <span className="mt-px flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-emerald-50">
                       <Check className="h-2 w-2 text-emerald-600" strokeWidth={3} />
                     </span>
@@ -320,31 +385,47 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
               </ul>
             )}
 
+            {/* Desktop: the main action sits with the details (phones have the sticky footer) */}
+            <div className="hidden gap-3 md:flex">
+              <a href={whatsAppHref} onClick={onWhatsAppLinkClick} target="_blank" rel="noopener noreferrer" className={whatsAppButton}>
+                <WhatsAppIcon className="h-4 w-4" />
+                Get best price
+              </a>
+              <SaveButton
+                product={product}
+                className={saveButtonClass}
+                savedClassName="border-red-200 bg-red-50 hover:border-red-300"
+                iconClassName="h-5 w-5"
+              />
+            </div>
+
             {/* Store promises (the demo's sample furniture promises) */}
             {store.isDemo && (
               <div className="grid grid-cols-3 gap-2 text-center">
                 {TRUST_POINTS.map(({ icon: Icon, title }) => (
-                  <div key={title} className="rounded-md bg-neutral-100 px-1.5 py-2.5">
+                  <div key={title} className="bg-neutral-100 px-1.5 py-2.5">
                     <Icon className="mx-auto h-4 w-4 text-neutral-600" />
                     <p className="mt-1 text-[10px] font-semibold leading-tight text-neutral-800">{title}</p>
                   </div>
                 ))}
               </div>
             )}
+          </div>
 
+          {/* Similar products: after the details on phones, across both columns on desktop */}
+          <div className="px-4 pb-5 md:col-span-2 md:px-0 md:pb-0 md:pt-6">
             <SimilarProducts product={product} />
           </div>
         </div>
 
-        {/* Sticky footer: name & price on the left, WhatsApp on the right.
-            Flat buttons of one height with barely-rounded (4px) corners. On desktop it
-            sits under the details, and the WhatsApp button takes the width. */}
-        <div className="flex items-center gap-2 border-t border-neutral-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:gap-3 md:px-8 md:py-4">
-          <div className="min-w-0 flex-1 pr-1 md:hidden">
+        {/* Phones: sticky footer with name & price on the left, WhatsApp and the save heart
+            on the right. Flat buttons of one height with square corners. */}
+        <div className="flex items-center gap-2 border-t border-neutral-200 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+          <div className="min-w-0 flex-1 pr-1">
             <p className="truncate text-[10px] text-neutral-500">{product.productName}</p>
             <p className="flex min-w-0 items-baseline gap-1.5 tabular-nums">
               {hasPrice(product) && (
-                <span className="shrink-0 text-[15px] font-bold leading-tight text-[#111111]">{formatINR(product.price)}</span>
+                <span className="shrink-0 text-sm font-bold leading-tight text-[#111111]">{formatINR(product.price)}</span>
               )}
               {discount > 0 && (
                 <>
@@ -354,21 +435,18 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
               )}
             </p>
           </div>
-          {/* The main action. Kept 44px tall: the main tap target on the page. (Saving is the
-              heart at the top of the photos.) */}
-          <a
-            href={whatsAppUrl(
-              // The store's public address (the same on the server and in the browser).
-              WHATSAPP_MESSAGES.product(store.name, product, `${storeUrlFor(store.slug)}${productSubPath(product.id)}`),
-            )}
-            onClick={onWhatsAppLinkClick}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[4px] bg-[#25D366] px-5 text-[11px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855] md:h-12 md:flex-1 md:gap-2 md:text-[12px]"
-          >
+          {/* The main action. Kept 44px tall: the main tap target on the page. Saving is the
+              heart to its right. */}
+          <a href={whatsAppHref} onClick={onWhatsAppLinkClick} target="_blank" rel="noopener noreferrer" className={whatsAppButton}>
             <WhatsAppIcon className="h-4 w-4" />
             Get best price
           </a>
+          <SaveButton
+            product={product}
+            className={saveButtonClass}
+            savedClassName="border-red-200 bg-red-50 hover:border-red-300"
+            iconClassName="h-5 w-5"
+          />
         </div>
       </section>
 

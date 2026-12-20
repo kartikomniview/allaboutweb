@@ -226,8 +226,8 @@ export default function CategoryCombobox({
         disabled={disabled}
         onClick={() => (open ? close() : openPanel())}
         onKeyDown={onButtonKeyDown}
-        className={`flex w-full items-center gap-2 rounded-md border bg-white pl-2 pr-2.5 text-left text-base transition hover:border-slate/35 focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60 sm:pl-1.5 sm:pr-2 ${
-          compact ? "h-10 sm:h-9 sm:text-[13px]" : "h-11 sm:h-10 sm:text-sm"
+        className={`flex w-full items-center gap-2 rounded-md border bg-white pl-2 pr-2.5 text-left text-[15px] transition hover:border-slate/35 focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60 sm:pl-1.5 sm:pr-2 ${
+          compact ? "h-10 sm:h-9 sm:text-xs" : "h-11 sm:h-10 sm:text-[13px]"
         } ${
           open ? "border-primary ring-[3px] ring-primary/15" : "border-line focus:border-primary"
         }`}
@@ -263,12 +263,12 @@ export default function CategoryCombobox({
                 }}
                 onKeyDown={onSearchKeyDown}
                 placeholder={searchPlaceholder}
-                className="h-8 w-full rounded-[6px] bg-paper pl-7 pr-2 text-base text-ink placeholder:text-slate/60 focus:outline-none sm:text-[13px]"
+                className="h-8 w-full rounded-[6px] bg-paper pl-7 pr-2 text-base text-ink placeholder:text-slate/60 focus:outline-none sm:text-xs"
               />
             </div>
             <ul ref={listRef} id={listId} role="listbox" aria-labelledby={labelledBy} className="min-h-0 overflow-y-auto p-1">
               {entries.length === 0 && (
-                <li role="presentation" className="px-2 py-3 text-center text-[12px] text-slate">
+                <li role="presentation" className="px-2 py-3 text-center text-[11px] text-slate">
                   No matches
                 </li>
               )}
@@ -279,7 +279,7 @@ export default function CategoryCombobox({
                 const header = group && group !== prevGroup && (
                   <li
                     role="presentation"
-                    className="px-2 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate/80"
+                    className="px-2 pb-1 pt-2 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-slate/80"
                   >
                     {group}
                   </li>
@@ -295,7 +295,7 @@ export default function CategoryCombobox({
                       aria-selected={false}
                       onPointerEnter={() => setActive(i)}
                       onClick={() => pick(entry)}
-                      className={`mt-1 flex cursor-pointer items-center gap-2.5 rounded-[6px] border-t border-line px-1.5 py-2 text-[13px] font-semibold text-primary ${
+                      className={`mt-1 flex cursor-pointer items-center gap-2.5 rounded-[6px] border-t border-line px-1.5 py-2 text-xs font-semibold text-primary ${
                         i === active ? "bg-tint" : ""
                       }`}
                     >
@@ -321,14 +321,14 @@ export default function CategoryCombobox({
                     aria-selected={isSelected}
                     onPointerEnter={() => setActive(i)}
                     onClick={() => pick(entry)}
-                    className={`flex cursor-pointer items-center gap-2.5 rounded-[6px] px-1.5 py-1.5 text-[13px] ${
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-[6px] px-1.5 py-1.5 text-xs ${
                       i === active ? "bg-paper" : ""
                     } ${isSelected ? "font-semibold text-ink" : "text-ink/85"}`}
                   >
                     <Thumb src={option.image} icon={option.icon} size="md" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{option.label}</span>
-                      {note && <span className="block truncate text-[11px] font-normal text-slate">{note}</span>}
+                      {note && <span className="block truncate text-[10px] font-normal text-slate">{note}</span>}
                     </span>
                     {isSelected && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
                   </li>

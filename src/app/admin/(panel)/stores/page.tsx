@@ -64,7 +64,7 @@ function Switch({
     <label className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 ${disabled ? "opacity-60" : ""}`}>
       {/* Fixed width, so the columns line up whether it says Active or Off */}
       <span
-        className={`hidden w-10 text-right text-xs font-semibold sm:inline-block ${checked ? "text-emerald-700" : "text-slate"}`}
+        className={`hidden w-10 text-right text-[11px] font-semibold sm:inline-block ${checked ? "text-emerald-700" : "text-slate"}`}
       >
         {checked ? "Active" : "Off"}
       </span>
@@ -87,10 +87,10 @@ function Switch({
 
 // The settings panel of an open row: white blocks, each with a small heading.
 const sectionClass = "rounded-md border border-line bg-white p-3.5";
-const sectionTitleClass = "block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate";
-const sectionHelpClass = "mt-0.5 text-xs text-slate";
+const sectionTitleClass = "block text-[10px] font-semibold uppercase tracking-[0.08em] text-slate";
+const sectionHelpClass = "mt-0.5 text-[11px] text-slate";
 const panelInputClass =
-  "h-10 rounded-md border border-line bg-white px-3 text-base text-ink placeholder:text-slate/55 transition-[border-color,box-shadow] hover:border-slate/35 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 sm:text-sm";
+  "h-10 rounded-md border border-line bg-white px-3 text-base text-ink placeholder:text-slate/55 transition-[border-color,box-shadow] hover:border-slate/35 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 sm:text-[13px]";
 
 // "12 of 20" with a thin usage bar (none when unlimited).
 function ProductUsage({ store, className = "" }: { store: ManagedStore; className?: string }) {
@@ -98,7 +98,7 @@ function ProductUsage({ store, className = "" }: { store: ManagedStore; classNam
   const full = store.productLimit !== null && store.productCount >= store.productLimit;
   return (
     <div className={className}>
-      <p className={`text-[13px] font-semibold tabular-nums ${full ? "text-red-600" : "text-ink"}`}>
+      <p className={`text-xs font-semibold tabular-nums ${full ? "text-red-600" : "text-ink"}`}>
         {store.productCount}
         <span className="font-medium text-slate">
           {store.productLimit === null ? " · unlimited" : ` of ${store.productLimit}`}
@@ -235,7 +235,7 @@ function StoreRow({
         }`}
       >
         <span
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-md text-sm font-bold uppercase ${
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-md text-[13px] font-bold uppercase ${
             store.active ? "bg-tint text-primary" : "bg-ink/[0.06] text-slate"
           }`}
           aria-hidden
@@ -245,7 +245,7 @@ function StoreRow({
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <p className="truncate text-[15px] font-semibold text-ink">{store.name}</p>
+            <p className="truncate text-sm font-semibold text-ink">{store.name}</p>
             {!store.active && <Badge tone="danger">Off</Badge>}
             {pendingRequest && <Badge tone="brand">WhatsApp request</Badge>}
           </div>
@@ -253,14 +253,14 @@ function StoreRow({
             href={link}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center gap-1 text-[13px] font-medium text-primary hover:underline"
+            className="inline-flex max-w-full items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
             <span className="truncate">{link.replace(/^https?:\/\//, "")}</span>
             <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
           </a>
-          {store.email && <p className="truncate text-xs text-slate">{store.email}</p>}
+          {store.email && <p className="truncate text-[11px] text-slate">{store.email}</p>}
           {/* Phones: the counts under the name (columns on larger screens) */}
-          <p className="mt-0.5 text-xs tabular-nums text-slate sm:hidden">
+          <p className="mt-0.5 text-[11px] tabular-nums text-slate sm:hidden">
             {store.productCount}
             {store.productLimit === null ? "" : `/${store.productLimit}`} products
             {typeof store.userCount === "number" && ` · ${plural(store.userCount, "user")}`}
@@ -268,7 +268,7 @@ function StoreRow({
         </div>
 
         <ProductUsage store={store} className="hidden w-32 shrink-0 sm:block" />
-        <p className="hidden w-14 shrink-0 text-center text-[13px] font-semibold tabular-nums text-ink sm:block">
+        <p className="hidden w-14 shrink-0 text-center text-xs font-semibold tabular-nums text-ink sm:block">
           {store.userCount ?? "–"}
         </p>
 
@@ -303,11 +303,11 @@ function StoreRow({
               (pendingRequest ? (
                 <section className="rounded-md border border-amber-200 bg-amber-50 p-3.5 md:col-span-2">
                   <h3 className={`${sectionTitleClass} text-amber-800`}>WhatsApp request</h3>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-amber-950">
+                  <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-amber-950">
                     <Clock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
                     <span className="tabular-nums">{formatWhatsapp(pendingRequest.number)}</span>
                   </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-amber-900/90">
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-amber-900/90">
                     Requested {formatRelative(pendingRequest.requestedAt).toLowerCase()}.{" "}
                     {liveWhatsapp ? `It would replace ${liveWhatsapp}.` : "The store has no number yet."} Check
                     it&apos;s the owner&apos;s before approving.
@@ -388,7 +388,7 @@ function StoreRow({
                     </Button>
                   </div>
                   {request?.status === "rejected" && (
-                    <p className="mt-2 text-xs text-slate">
+                    <p className="mt-2 text-[11px] text-slate">
                       Rejected request: <span className="tabular-nums">{formatWhatsapp(request.number)}</span>
                       {request.reason ? ` (${request.reason})` : ""}
                     </p>
@@ -418,7 +418,7 @@ function StoreRow({
                   aria-invalid={!limitValid}
                   className={`${panelInputClass} w-24 tabular-nums disabled:bg-paper aria-[invalid=true]:border-red-500`}
                 />
-                <label className="flex min-h-10 flex-1 cursor-pointer select-none items-center gap-2 text-[13px] text-ink/80">
+                <label className="flex min-h-10 flex-1 cursor-pointer select-none items-center gap-2 text-xs text-ink/80">
                   <input
                     type="checkbox"
                     checked={unlimited}
@@ -443,7 +443,7 @@ function StoreRow({
 
           {/* Store details and the account actions */}
           <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate">
+            <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-slate">
               <div className="flex gap-1">
                 <dt>Link name</dt>
                 <dd className="font-semibold text-ink">{store.slug}</dd>
@@ -473,7 +473,7 @@ function StoreRow({
               </Button>
             </div>
           </div>
-          {deleteBlocked && <p className="mt-2 text-xs text-slate sm:text-right">{deleteBlocked}</p>}
+          {deleteBlocked && <p className="mt-2 text-[11px] text-slate sm:text-right">{deleteBlocked}</p>}
         </div>
       )}
     </li>
@@ -620,8 +620,8 @@ export default function AllStoresPage() {
     return (
       <Card className="mx-auto mt-6 flex max-w-sm flex-col items-center gap-3 p-6 text-center">
         <ShieldAlert className="h-6 w-6 text-slate" aria-hidden />
-        <p className="text-sm font-semibold text-ink">Not available</p>
-        <p className="text-xs text-slate">This page is only for Catalog24 admins.</p>
+        <p className="text-[13px] font-semibold text-ink">Not available</p>
+        <p className="text-[11px] text-slate">This page is only for Catalog24 admins.</p>
       </Card>
     );
   }
@@ -630,8 +630,8 @@ export default function AllStoresPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       <header className="admin-fade-in flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-ink">All stores</h1>
-          <p className="mt-0.5 text-sm text-slate">
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.025em] text-ink">All stores</h1>
+          <p className="mt-0.5 text-[13px] text-slate">
             {stores
               ? `${counts.all} stores · ${counts.active} active · ${counts.inactive} off`
               : "Product limits and on/off for every store"}
@@ -688,14 +688,14 @@ export default function AllStoresPage() {
                 role="tab"
                 aria-selected={filter === key}
                 onClick={() => setFilter(key)}
-                className={`flex h-9 items-center justify-center gap-1.5 rounded-[4px] px-2 text-[13px] font-semibold capitalize transition-colors sm:px-3 ${
+                className={`flex h-9 items-center justify-center gap-1.5 rounded-[4px] px-2 text-xs font-semibold capitalize transition-colors sm:px-3 ${
                   filter === key
                     ? "bg-white text-ink shadow-[0_1px_2px_rgba(1,18,60,0.12)]"
                     : "text-slate hover:text-ink"
                 }`}
               >
                 {key === "inactive" ? "Off" : key}
-                <span className={`text-[11px] tabular-nums ${filter === key ? "text-primary" : "text-slate/80"}`}>
+                <span className={`text-[10px] tabular-nums ${filter === key ? "text-primary" : "text-slate/80"}`}>
                   {stores ? counts[key] : "–"}
                 </span>
               </button>
@@ -720,7 +720,7 @@ export default function AllStoresPage() {
                   onClick={() => setTypeFilter(id)}
                   onPointerDown={ripple}
                   aria-pressed={selected}
-                  className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-md border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors sm:h-7 sm:gap-1 sm:px-2.5 sm:text-xs ${
+                  className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-md border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-7 sm:gap-1 sm:px-2.5 sm:text-[11px] ${
                     selected
                       ? "border-ink bg-ink text-white"
                       : count === 0
@@ -730,7 +730,7 @@ export default function AllStoresPage() {
                 >
                   {label}
                   <span
-                    className={`text-[11px] tabular-nums sm:text-[10px] ${selected ? "text-white/70" : "text-slate/80"}`}
+                    className={`text-[10px] tabular-nums sm:text-[10px] ${selected ? "text-white/70" : "text-slate/80"}`}
                   >
                     {count}
                   </span>
@@ -746,7 +746,7 @@ export default function AllStoresPage() {
         <button
           type="button"
           onClick={() => setFilter("requests")}
-          className="admin-fade-in flex min-h-11 items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-left text-[13px] text-amber-900 transition-colors hover:bg-amber-100"
+          className="admin-fade-in flex min-h-11 items-center gap-3 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-left text-xs text-amber-900 transition-colors hover:bg-amber-100"
         >
           <WhatsAppIcon className="h-5 w-5 shrink-0 text-whatsapp" />
           <span className="min-w-0 flex-1">
@@ -766,7 +766,7 @@ export default function AllStoresPage() {
       {loadError ? (
         <Card className="flex flex-col items-center gap-3 p-8 text-center">
           <TriangleAlert className="h-6 w-6 text-red-600" aria-hidden />
-          <p className="text-sm text-slate">{loadError}</p>
+          <p className="text-[13px] text-slate">{loadError}</p>
           <Button onClick={load}>Try again</Button>
         </Card>
       ) : stores === null ? (
@@ -786,7 +786,7 @@ export default function AllStoresPage() {
           </ul>
         </Card>
       ) : visible.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-slate">
+        <Card className="p-8 text-center text-[13px] text-slate">
           {filter === "requests" && !query.trim()
             ? "No WhatsApp numbers are waiting for approval."
             : "No stores match."}
@@ -796,7 +796,7 @@ export default function AllStoresPage() {
           {/* Column headings (larger screens) */}
           <div
             aria-hidden
-            className="hidden items-center gap-3 border-b border-line bg-paper/60 py-2 pl-4 pr-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate sm:flex"
+            className="hidden items-center gap-3 border-b border-line bg-paper/60 py-2 pl-4 pr-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate sm:flex"
           >
             <span className="flex-1 pl-[3.25rem]">Store</span>
             <span className="w-32">Products</span>
@@ -894,7 +894,7 @@ export default function AllStoresPage() {
         <div
           key={toast.id}
           role="status"
-          className="admin-pop-in fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-[120] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-line bg-white py-3 pl-3.5 pr-4 text-sm font-medium text-ink shadow-[0_12px_32px_-12px_rgba(1,18,60,0.3)] sm:right-6 lg:bottom-6"
+          className="admin-pop-in fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-[120] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-line bg-white py-3 pl-3.5 pr-4 text-[13px] font-medium text-ink shadow-[0_12px_32px_-12px_rgba(1,18,60,0.3)] sm:right-6 lg:bottom-6"
         >
           {toast.tone === "ok" ? (
             <CircleCheck className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden />

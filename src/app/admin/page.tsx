@@ -170,7 +170,7 @@ export default function AdminLoginPage() {
               {!email.includes("@") && (
                 <span
                   id="admin-email-domain"
-                  className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[15px] text-slate"
+                  className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate"
                 >
                   @{LOGIN_DOMAIN}
                 </span>
@@ -229,7 +229,7 @@ export default function AdminLoginPage() {
               </p>
             ) : (
               capsLock && (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-amber-700">
                   <TriangleAlert className="h-3.5 w-3.5" aria-hidden />
                   Caps Lock is on
                 </p>
@@ -238,7 +238,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div className="-my-1.5 flex items-center justify-between gap-3">
-            <label className="flex min-h-11 min-w-0 cursor-pointer select-none items-center gap-3 text-sm text-ink/80">
+            <label className="flex min-h-11 min-w-0 cursor-pointer select-none items-center gap-3 text-[13px] text-ink/80">
               <input
                 type="checkbox"
                 checked={remember}
@@ -256,7 +256,7 @@ export default function AdminLoginPage() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-sm font-semibold text-primary hover:underline focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/20"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-[13px] font-semibold text-primary hover:underline focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/20"
             >
               Forgot password?
             </a>
@@ -267,7 +267,7 @@ export default function AdminLoginPage() {
           {error && (
             <div
               role="alert"
-              className="admin-fade-in mb-3 flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] font-medium text-red-700"
+              className="admin-fade-in mb-3 flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-700"
             >
               <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
               <span>{error}</span>

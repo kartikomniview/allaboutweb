@@ -119,14 +119,14 @@ export default function GoogleSignInButton({
           <div aria-hidden className="absolute inset-0 animate-pulse rounded-md border border-line bg-paper" />
         )}
         {busy && (
-          <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm font-semibold text-ink" role="status">
+          <div className="absolute inset-0 flex items-center justify-center gap-2 text-[13px] font-semibold text-ink" role="status">
             <Spinner className="h-4 w-4 text-primary" />
             Signing in…
           </div>
         )}
       </div>
       {state === "error" && (
-        <p className="mt-1.5 text-center text-xs text-slate">Couldn&apos;t load Google sign-in. Check your connection and reload.</p>
+        <p className="mt-1.5 text-center text-[11px] text-slate">Couldn&apos;t load Google sign-in. Check your connection and reload.</p>
       )}
     </div>
   );

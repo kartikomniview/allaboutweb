@@ -9,14 +9,14 @@ export default function StoreUnavailable({ name }: { name: string }) {
         <Store className="h-7 w-7" aria-hidden />
       </span>
       <div className="max-w-sm">
-        <h1 className="text-xl font-bold text-neutral-900">{name}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+        <h1 className="text-lg font-bold text-neutral-900">{name}</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-neutral-600">
           This store is currently unavailable. Please check back later.
         </p>
       </div>
       <a
         href={CATALOG_SITE_URL}
-        className="inline-flex h-11 items-center rounded-md border border-neutral-200 px-5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
+        className="inline-flex h-11 items-center border border-neutral-200 px-5 text-[13px] font-semibold text-neutral-800 transition-colors hover:bg-neutral-50"
       >
         Visit Catalog24
       </a>

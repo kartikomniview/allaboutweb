@@ -28,7 +28,7 @@ export default function PasswordStrength({ password }: { password: string }) {
           />
         ))}
       </div>
-      <span className={`w-12 text-right text-xs font-semibold ${STRENGTH[strength].text}`}>{STRENGTH[strength].label}</span>
+      <span className={`w-12 text-right text-[11px] font-semibold ${STRENGTH[strength].text}`}>{STRENGTH[strength].label}</span>
     </div>
   );
 }

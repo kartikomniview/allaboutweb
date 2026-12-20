@@ -372,6 +372,14 @@ When a photo is added to a new product, the admin form fills in the name, catego
 
 If the key is missing or invalid, the admin form shows "Photo detection is not set up". You can then still fill in the name, category and subcategory by hand and click **Retry** on the photo.
 
+### Adding colour detection to an existing deployment
+
+Photo detection (on upload and on **Re-detect**) also returns the product's colours: 1 or 2 simple names such as Maroon, Navy Blue or Beige, or Multicolour. The store's Colour filter uses them. The list of names is `COLORS` in `src/detect.mjs`, and it must match `SIMPLE_COLORS` in the website's `src/lib/colors.ts`.
+
+1. Run `npm run package` and upload `lambda.zip` to the `aaw-admin-auth` function. Nothing else changes: there are no new routes or environment variables.
+
+Until the new zip is uploaded, detection works as before but returns no colours.
+
 ### Adding Google sign-in to an existing deployment
 
 "Continue with Google" on the login page and on the last step of registration. The website gets an ID token from Google Identity Services, and the Lambda checks it itself, so the Firebase web SDK isn't needed. A Google login costs the same as an email/password login in Firebase: free up to 3,000 users signing in a day on the Spark plan, and up to 50,000 a month on Blaze.

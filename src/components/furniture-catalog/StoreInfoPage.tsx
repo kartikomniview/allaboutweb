@@ -16,7 +16,7 @@ const formatCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace
 // On desktop they also get the soft shadow of the catalog's section panels. Square corners.
 const panel =
   "border border-neutral-200 bg-white md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)]";
-const sectionLabel = "text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500";
+const sectionLabel = "text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500";
 
 // The "WhatsApp" tab (/app/catalog/furniture/help): a compact store profile —
 // welcome banner (cover photo, name, tagline), rating, quick actions, contact rows,
@@ -76,10 +76,10 @@ export default function StoreInfoPage() {
           {/* Darker towards the bottom, so the white text reads on any photo */}
           <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
           <div className="relative px-4 pb-14 pt-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">Welcome to</p>
-            <h1 className="mt-0.5 text-[22px] font-bold leading-tight text-white md:text-[26px]">{store.name}</h1>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/75">Welcome to</p>
+            <h1 className="mt-0.5 text-xl font-bold leading-tight text-white md:text-2xl">{store.name}</h1>
             {store.tagline && (
-              <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/85">{store.tagline}</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-snug text-white/85">{store.tagline}</p>
             )}
           </div>
         </div>
@@ -87,10 +87,10 @@ export default function StoreInfoPage() {
         <div className="px-4 pb-4">
           <div className="flex items-end justify-between gap-3">
             <span className="relative -mt-12 shrink-0 rounded-md bg-white ring-4 ring-white md:-mt-14">
-              <StoreMark store={store} sizes="(min-width: 768px) 112px, 96px" className="h-24 w-24 rounded-md text-4xl md:h-28 md:w-28" />
+              <StoreMark store={store} sizes="(min-width: 768px) 112px, 96px" className="h-24 w-24 rounded-md text-[33px] md:h-28 md:w-28" />
             </span>
             {store.rating !== null && (
-              <span className="mb-0.5 flex items-center gap-1 rounded-[4px] border border-neutral-200 px-2 py-1 text-xs tabular-nums">
+              <span className="mb-0.5 flex items-center gap-1 border border-neutral-200 px-2 py-1 text-[11px] tabular-nums">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 <span className="font-semibold text-[#111111]">{store.rating}</span>
                 {store.reviewCount !== null && (
@@ -101,12 +101,12 @@ export default function StoreInfoPage() {
           </div>
 
           {/* The name is in the banner above; here, what kind of store it is */}
-          {subtitle && <p className="mt-3 text-[13px] text-neutral-600">{subtitle}</p>}
+          {subtitle && <p className="mt-3 text-xs text-neutral-600">{subtitle}</p>}
 
           {/* Primary action, then the secondary ones as a row of outlined buttons */}
           <button
             onClick={() => openWhatsApp(whatsAppUrl())}
-            className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[4px] bg-[#25D366] text-[12px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855]"
+            className="mt-4 flex h-11 w-full items-center justify-center gap-2 bg-[#25D366] text-[11px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855]"
           >
             <WhatsAppIcon className="h-4 w-4" />
             Chat on WhatsApp
@@ -118,7 +118,7 @@ export default function StoreInfoPage() {
           >
             {actions.map(({ label, icon: Icon, onClick, href, external }) => {
               const itemClass =
-                "flex h-10 items-center justify-center gap-1.5 rounded-[4px] border border-neutral-200 text-[12px] font-medium text-[#111111] transition-colors hover:bg-neutral-50";
+                "flex h-10 items-center justify-center gap-1.5 border border-neutral-200 text-[11px] font-medium text-[#111111] transition-colors hover:bg-neutral-50";
               const content = (
                 <>
                   <Icon className="h-4 w-4 text-neutral-500" />
@@ -155,8 +155,8 @@ export default function StoreInfoPage() {
               <>
                 <Icon className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] text-neutral-500">{label}</span>
-                  <span className={`block text-[13px] leading-snug text-[#111111] ${href ? "truncate" : ""}`}>{value}</span>
+                  <span className="block text-[10px] text-neutral-500">{label}</span>
+                  <span className={`block text-xs leading-snug text-[#111111] ${href ? "truncate" : ""}`}>{value}</span>
                 </span>
                 {href && <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-neutral-300" />}
               </>
@@ -185,7 +185,7 @@ export default function StoreInfoPage() {
         {TRUST_POINTS.map(({ icon: Icon, title, subtitle }) => (
           <div key={title} className="px-2 py-3 text-center">
             <Icon className="mx-auto h-5 w-5 text-neutral-600" strokeWidth={1.75} />
-            <p className="mt-1.5 text-[11px] font-semibold leading-tight text-[#111111]">{title}</p>
+            <p className="mt-1.5 text-[10px] font-semibold leading-tight text-[#111111]">{title}</p>
             <p className="mt-0.5 text-[10px] leading-tight text-neutral-500">{subtitle}</p>
           </div>
         ))}
@@ -197,11 +197,11 @@ export default function StoreInfoPage() {
         <div className="mt-1 divide-y divide-neutral-100">
           {FAQS.map((item) => (
             <details key={item.q} className="group px-3.5 py-3">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-medium text-[#111111] [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-medium text-[#111111] [&::-webkit-details-marker]:hidden">
                 {item.q}
                 <ChevronDown className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-open:rotate-180" />
               </summary>
-              <p className="pt-2 text-xs leading-relaxed text-neutral-600">{item.a}</p>
+              <p className="pt-2 text-[11px] leading-relaxed text-neutral-600">{item.a}</p>
             </details>
           ))}
         </div>

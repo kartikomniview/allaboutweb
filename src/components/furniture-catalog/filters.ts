@@ -1,9 +1,10 @@
-// The catalog's refine filters (sort, price, specs). The options
+// The catalog's refine filters (sort, price, type, colour, specs). The options
 // are built from the products themselves, so every store gets filters that fit
 // what it sells: a furniture store sees Wood, a lighting store sees Bulb, etc.
 // Pure functions, no React: easy to test.
 
 import type { CatalogProduct, ProductSpec } from '@/lib/adminProducts';
+import { SIMPLE_COLORS, colorFamily } from '@/lib/colors';
 
 export type SortOrder = 'featured' | 'price-asc' | 'price-desc';
 
@@ -11,6 +12,10 @@ export type RefineFilters = {
   sort: SortOrder;
   minPrice: number | null;
   maxPrice: number | null;
+  /** Product types (subcategory names); any of them matches. */
+  types: string[];
+  /** Simple colour names (src/lib/colors.ts); a product in any of them matches. */
+  colors: string[];
   /** Lower-cased spec label -> lower-cased values (any of them matches). */
   specs: Record<string, string[]>;
 };
@@ -19,8 +24,15 @@ export const EMPTY_REFINE: RefineFilters = {
   sort: 'featured',
   minPrice: null,
   maxPrice: null,
+  types: [],
+  colors: [],
   specs: {},
 };
+
+/** The simple colours a product comes in ("Warm Cream" counts as Cream), without repeats. */
+export const productColorNames = (p: CatalogProduct): string[] => [
+  ...new Set((p.colors ?? []).map((c) => colorFamily(c).name)),
+];
 
 export type FilterOption = { key: string; label: string; count: number };
 export type SpecFilter = { key: string; label: string; values: FilterOption[] };
@@ -28,8 +40,17 @@ export type SpecFilter = { key: string; label: string; values: FilterOption[] };
 export type FilterOptions = {
   /** Lowest and highest price among priced products; null when fewer than 2 prices differ. */
   price: { min: number; max: number } | null;
+  /** Product types (subcategories), most common first; empty unless there are at least 2. */
+  types: FilterOption[];
+  /** Simple colours with their swatch, in the palette's order; empty unless they tell products apart. */
+  colors: ColorOption[];
   specs: SpecFilter[];
 };
+
+export type ColorOption = FilterOption & { hex: string };
+
+/** A ready-made price range for the quick filter ("Under ₹10,000", "₹10,000 – ₹20,000", "₹40,000+"). */
+export type PriceBucket = { key: string; min: number | null; max: number | null; count: number };
 
 const MAX_SPEC_LABELS = 5;
 const MAX_SPEC_VALUES = 8;
@@ -78,10 +99,63 @@ export function filterOptions(products: CatalogProduct[]): FilterOptions {
     .slice(0, MAX_SPEC_LABELS)
     .map(({ key: k, label, values }) => ({ key: k, label, values: values.slice(0, MAX_SPEC_VALUES) }));
 
+  const types = tally(products.map((p) => ({ key: p.subcategoryName, label: p.subcategoryName })));
+
+  // Colours: how many products come in each, in the palette's order (warm to cool,
+  // then neutrals). Offered only when it narrows the list.
+  const colorCounts = new Map<string, number>();
+  let coloured = 0;
+  for (const p of products) {
+    const names = productColorNames(p);
+    if (names.length) coloured += 1;
+    for (const name of names) colorCounts.set(name, (colorCounts.get(name) ?? 0) + 1);
+  }
+  const colors = SIMPLE_COLORS.filter((c) => colorCounts.has(c.name)).map((c) => ({
+    key: c.name,
+    label: c.name,
+    hex: c.hex,
+    count: colorCounts.get(c.name) ?? 0,
+  }));
+
   return {
     price: prices.length >= 2 && min < max ? { min, max } : null,
+    types: types.length > 1 ? types : [],
+    colors: coloured >= 2 && (colors.length > 1 || coloured < products.length) ? colors : [],
     specs,
   };
+}
+
+/**
+ * About four price ranges with round edges, spread over these products' prices. Only
+ * ranges that hold at least one product are returned; none when the prices don't differ.
+ */
+export function priceBuckets(products: CatalogProduct[]): PriceBucket[] {
+  const prices = products.map((p) => p.price).filter((n) => n > 0);
+  if (prices.length < 2) return [];
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  if (min === max) return [];
+
+  // A round step (1, 2, 2.5 or 5 times a power of ten) that splits the range into about 4.
+  const raw = (max - min) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= raw) ?? raw);
+  const cuts: number[] = [];
+  for (let c = Math.ceil(min / step) * step; c < max; c += step) cuts.push(Math.round(c));
+  if (!cuts.length) return [];
+
+  const ranges: { min: number | null; max: number | null }[] = [
+    { min: null, max: cuts[0] },
+    ...cuts.slice(1).map((c, i) => ({ min: cuts[i], max: c })),
+    { min: cuts[cuts.length - 1], max: null },
+  ];
+  return ranges
+    .map((r) => ({
+      ...r,
+      key: `${r.min ?? ''}-${r.max ?? ''}`,
+      count: prices.filter((p) => (r.min === null || p >= r.min) && (r.max === null || p <= r.max)).length,
+    }))
+    .filter((r) => r.count > 0);
 }
 
 /** How many refine filters are on (the sort counts too when it isn't the default). */
@@ -89,6 +163,8 @@ export function activeRefineCount(f: RefineFilters): number {
   return (
     (f.sort !== 'featured' ? 1 : 0) +
     (f.minPrice !== null || f.maxPrice !== null ? 1 : 0) +
+    f.types.length +
+    f.colors.length +
     Object.values(f.specs).reduce((n, values) => n + values.length, 0)
   );
 }
@@ -103,6 +179,8 @@ export function applyRefine(products: CatalogProduct[], f: RefineFilters): Catal
     if (priced && (p.price <= 0 || (f.minPrice !== null && p.price < f.minPrice) || (f.maxPrice !== null && p.price > f.maxPrice))) {
       return false;
     }
+    if (f.types.length && !f.types.includes(p.subcategoryName)) return false;
+    if (f.colors.length && !productColorNames(p).some((c) => f.colors.includes(c))) return false;
     for (const [label, values] of specFilters) {
       const spec = specsOf(p).find((s) => key(s.label) === label);
       if (!spec || !values.includes(key(spec.value))) return false;

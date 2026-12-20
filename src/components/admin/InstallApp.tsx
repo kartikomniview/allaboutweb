@@ -178,11 +178,11 @@ function InstallDialog({ ios, onSkip, onInstall }: { ios: boolean; onSkip: () =>
           <AppIcon className="mx-auto h-[72px] w-[72px] rounded-lg shadow-[0_8px_20px_-8px_rgba(1,18,60,0.35)]" />
           <h2
             id="install-app-title"
-            className="mt-5 text-[1.375rem] font-bold leading-tight tracking-[-0.025em] text-ink"
+            className="mt-5 text-xl font-bold leading-tight tracking-[-0.025em] text-ink"
           >
             Install the Catalog24 app
           </h2>
-          <p id="install-app-text" className="mt-2 text-sm leading-relaxed text-slate">
+          <p id="install-app-text" className="mt-2 text-[13px] leading-relaxed text-slate">
             {ios
               ? "Add it to your home screen to manage your store like any other app."
               : "Manage your store from your home screen, like any other app."}
@@ -190,12 +190,12 @@ function InstallDialog({ ios, onSkip, onInstall }: { ios: boolean; onSkip: () =>
         </div>
 
         {ios ? (
-          <ol className="mt-6 flex flex-col gap-3 rounded-md bg-paper p-4 text-sm text-ink">
+          <ol className="mt-6 flex flex-col gap-3 rounded-md bg-paper p-4 text-[13px] text-ink">
             <Step n={1}>
               <span>
                 Tap <Share className="inline h-4 w-4 align-[-3px] text-primary" aria-label="Share" />{" "}
                 <span className="font-semibold">Share</span> in the browser bar
-                <span className="block text-xs text-slate">On newer iPhones, tap ••• first</span>
+                <span className="block text-[11px] text-slate">On newer iPhones, tap ••• first</span>
               </span>
             </Step>
             <Step n={2}>
@@ -212,7 +212,7 @@ function InstallDialog({ ios, onSkip, onInstall }: { ios: boolean; onSkip: () =>
           </ol>
         ) : (
           <>
-            <ul className="mt-6 flex flex-col gap-3 text-sm text-ink">
+            <ul className="mt-6 flex flex-col gap-3 text-[13px] text-ink">
               <Benefit icon={<Smartphone className="h-[18px] w-[18px]" aria-hidden />}>
                 Opens in one tap from your home screen
               </Benefit>
@@ -233,7 +233,7 @@ function InstallDialog({ ios, onSkip, onInstall }: { ios: boolean; onSkip: () =>
         <button
           type="button"
           onClick={onSkip}
-          className="mx-auto mt-3 flex min-h-11 items-center rounded-sm px-4 text-[13px] font-medium text-slate hover:text-ink hover:underline focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/20"
+          className="mx-auto mt-3 flex min-h-11 items-center rounded-sm px-4 text-xs font-medium text-slate hover:text-ink hover:underline focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/20"
         >
           Skip for now
         </button>
@@ -245,7 +245,7 @@ function InstallDialog({ ios, onSkip, onInstall }: { ios: boolean; onSkip: () =>
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-xs font-bold ring-1 ring-line">
+      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-[11px] font-bold ring-1 ring-line">
         {n}
       </span>
       {children}

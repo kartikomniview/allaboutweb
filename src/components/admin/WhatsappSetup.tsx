@@ -79,8 +79,8 @@ export default function WhatsappSetup({
           <Check className="h-8 w-8" strokeWidth={2.5} aria-hidden />
         </span>
         <div className="admin-fade-in">
-          <p className="text-lg font-bold text-ink">WhatsApp number added</p>
-          <p className="mt-1 text-sm text-slate">
+          <p className="text-[17px] font-bold text-ink">WhatsApp number added</p>
+          <p className="mt-1 text-[13px] text-slate">
             <span className="font-semibold tabular-nums text-ink">{formatWhatsapp(sent)}</span> goes live once Catalog24 checks it
           </p>
         </div>
@@ -96,7 +96,7 @@ export default function WhatsappSetup({
       <form onSubmit={submit} noValidate className={authFormClass}>
         <div className="flex flex-col gap-5">
           {rejected && (
-            <div className="admin-fade-in flex gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] leading-relaxed text-red-800">
+            <div className="admin-fade-in flex gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-xs leading-relaxed text-red-800">
               <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden />
               <div className="min-w-0">
                 <p className="font-semibold">
@@ -140,7 +140,7 @@ export default function WhatsappSetup({
                 {fieldError}
               </p>
             ) : (
-              <p id="whatsapp-number-help" className="mt-1.5 text-xs text-slate">
+              <p id="whatsapp-number-help" className="mt-1.5 text-[11px] text-slate">
                 Your 10-digit mobile number. For a number outside India, start with its country code.
               </p>
             )}
@@ -151,7 +151,7 @@ export default function WhatsappSetup({
           {error && (
             <div
               role="alert"
-              className="admin-fade-in mb-3 flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] font-medium text-red-700"
+              className="admin-fade-in mb-3 flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-700"
             >
               <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
               <span>{error}</span>
@@ -167,11 +167,11 @@ export default function WhatsappSetup({
               "Continue"
             )}
           </button>
-          <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[11px] leading-relaxed text-slate/80">
+          <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[10px] leading-relaxed text-slate/80">
             <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" aria-hidden />
             Catalog24 checks every number before it goes live.
           </p>
-          <p className="mt-2 text-center text-[13px] text-slate">
+          <p className="mt-2 text-center text-xs text-slate">
             Logged in as <span className="font-semibold text-ink">{loginNameOf(email)}</span> ·{" "}
             <button
               type="button"

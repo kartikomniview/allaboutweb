@@ -40,7 +40,7 @@ export default function EditSheet({
       {error && (
         <p
           role="alert"
-          className="admin-fade-in mb-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] font-medium text-red-700"
+          className="admin-fade-in mb-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
         >
           <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
           {error}
@@ -74,10 +74,10 @@ export default function EditSheet({
         <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" aria-hidden />
         <header className="flex shrink-0 items-center gap-2 pb-1 pl-4 pr-2 pt-1 sm:pl-6 sm:pt-3">
           <div className="min-w-0 flex-1">
-            <h2 id="edit-sheet-title" className="truncate text-[17px] font-bold tracking-[-0.01em] text-ink">
+            <h2 id="edit-sheet-title" className="truncate text-base font-bold tracking-[-0.01em] text-ink">
               {title}
             </h2>
-            {subtitle && <p className="text-[13px] leading-snug text-slate">{subtitle}</p>}
+            {subtitle && <p className="text-xs leading-snug text-slate">{subtitle}</p>}
           </div>
           <button
             type="button"

@@ -130,7 +130,7 @@ function Group({ id, title, aside, children }: { id: string; title: string; asid
   return (
     <section aria-labelledby={id} className="admin-fade-in">
       <div className="flex min-h-6 items-end justify-between gap-2 px-1 pb-1.5">
-        <h2 id={id} className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate">
+        <h2 id={id} className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate">
           {title}
         </h2>
         {aside}
@@ -175,17 +175,17 @@ function Row({
     >
       {icon}
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] leading-4 text-slate">{label}</span>
+        <span className="block text-[11px] leading-4 text-slate">{label}</span>
         {value ? (
           <span
-            className={`mt-0.5 block text-[15px] leading-snug ${multiline ? "line-clamp-2" : "truncate"} ${
+            className={`mt-0.5 block text-sm leading-snug ${multiline ? "line-clamp-2" : "truncate"} ${
               muted ? "text-slate" : "font-medium text-ink"
             }`}
           >
             {value}
           </span>
         ) : (
-          <span className="mt-0.5 block truncate text-[15px] font-medium leading-snug text-primary">{empty}</span>
+          <span className="mt-0.5 block truncate text-sm font-medium leading-snug text-primary">{empty}</span>
         )}
       </span>
       {trailing}
@@ -283,8 +283,8 @@ export default function StoreSettingsPage() {
           <div className="mb-1 hidden sm:block">
             <Breadcrumbs items={[{ label: "Dashboard", href: "/admin/dashboard" }, { label: "Store settings" }]} />
           </div>
-          <h1 className="truncate text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-xl">Store settings</h1>
-          <p className="mt-0.5 text-xs text-slate sm:text-[13px]">What customers see on your store. Tap a detail to change it.</p>
+          <h1 className="truncate text-base font-bold leading-tight tracking-[-0.02em] text-ink sm:text-lg">Store settings</h1>
+          <p className="mt-0.5 text-[11px] text-slate sm:text-xs">What customers see on your store. Tap a detail to change it.</p>
         </div>
         <a href={liveUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "touch", "px-3!")}>
           View store
@@ -293,7 +293,7 @@ export default function StoreSettingsPage() {
       </header>
 
       {loadError ? (
-        <Card className="flex items-start gap-2 p-3 text-[13px] text-red-700">
+        <Card className="flex items-start gap-2 p-3 text-xs text-red-700">
           <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
           {loadError}
         </Card>
@@ -354,7 +354,7 @@ export default function StoreSettingsPage() {
             />
           </Group>
 
-          <Group id="group-contact" title="Contact" aside={<span className="text-[11px] font-medium text-slate">Optional</span>}>
+          <Group id="group-contact" title="Contact" aside={<span className="text-[10px] font-medium text-slate">Optional</span>}>
             {textRow("phone")}
             {textRow("email")}
             {textRow("hours")}
@@ -383,7 +383,7 @@ export default function StoreSettingsPage() {
       {toast && (
         <p
           role="status"
-          className="admin-pop-in fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[120] mx-auto flex max-w-sm items-center gap-2 rounded-md bg-ink px-3.5 py-3 text-[13px] font-medium text-white shadow-lg lg:bottom-6"
+          className="admin-pop-in fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[120] mx-auto flex max-w-sm items-center gap-2 rounded-md bg-ink px-3.5 py-3 text-xs font-medium text-white shadow-lg lg:bottom-6"
         >
           <CircleCheck className="admin-pop-check h-4 w-4 shrink-0 text-emerald-400" aria-hidden />
           {toast}
@@ -517,7 +517,7 @@ function TextSheet({
           </p>
         ) : (
           hint && (
-            <p id={`${id}-hint`} className="mt-1.5 text-[13px] leading-snug text-slate">
+            <p id={`${id}-hint`} className="mt-1.5 text-xs leading-snug text-slate">
               {hint}
             </p>
           )

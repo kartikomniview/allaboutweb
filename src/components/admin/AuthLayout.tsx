@@ -19,22 +19,26 @@ import { ripple } from "./ripple";
 // <AuthActions> at its end.
 
 export const authInputClass =
-  "h-12 w-full rounded-md border border-line bg-white pl-11 pr-3.5 text-base text-ink transition-[border-color,box-shadow] placeholder:text-slate/55 hover:border-slate/35 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/15";
+  "h-12 w-full rounded-md border border-slate/35 bg-white pl-11 pr-3.5 text-base text-ink transition-[border-color,box-shadow] placeholder:text-slate/55 hover:border-slate/60 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/15";
 
 /** Icon inside an auth input (the input needs `authInputClass`, which leaves room for it). */
 export const authInputIconClass =
   "pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate/55";
 
-export const authLabelClass = "mb-1.5 block text-[13px] font-semibold text-ink";
+export const authLabelClass = "mb-1.5 block text-xs font-semibold text-ink";
 
 /** Error text under a field. */
-export const authFieldErrorClass = "admin-fade-in mt-1.5 text-[13px] font-medium text-red-600";
+export const authFieldErrorClass = "admin-fade-in mt-1.5 text-xs font-medium text-red-600";
 
 export const authButtonClass =
-  "relative inline-flex h-12 w-full select-none items-center justify-center gap-2 overflow-hidden rounded-md bg-button px-6 text-[15px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-button-hover active:scale-[0.98] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-button/30 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
+  "relative inline-flex h-12 w-full select-none items-center justify-center gap-2 overflow-hidden rounded-md bg-button px-6 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-button-hover active:scale-[0.98] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-button/30 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
 
 export const authSecondaryButtonClass =
-  "relative inline-flex h-12 select-none items-center justify-center gap-2 overflow-hidden rounded-md border border-line bg-white px-5 text-[15px] font-semibold text-ink transition-[background-color,border-color,transform] duration-150 hover:border-slate/35 hover:bg-paper active:scale-[0.98] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/15 disabled:opacity-60";
+  "relative inline-flex h-12 select-none items-center justify-center gap-2 overflow-hidden rounded-md border border-line bg-white px-5 text-sm font-semibold text-ink transition-[background-color,border-color,transform] duration-150 hover:border-slate/35 hover:bg-paper active:scale-[0.98] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/15 disabled:opacity-60";
+
+/** Outline button in the main button colour: the way to the other screen (login ↔ register). */
+export const authOutlineButtonClass =
+  "relative inline-flex h-12 w-full select-none items-center justify-center gap-2 overflow-hidden rounded-md border-[1.5px] border-button bg-white px-5 text-sm font-semibold text-button transition-[background-color,transform] duration-150 hover:bg-button/[0.05] active:scale-[0.98] focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-button/20";
 
 /** The page's <form>: grows to fill the screen so <AuthActions> can sit at the bottom. */
 export const authFormClass = "flex flex-1 flex-col";
@@ -56,7 +60,7 @@ function Logo({ href }: { href?: string }) {
  */
 export function AuthSupportLink({ prompt, message }: { prompt: string; message: string }) {
   return (
-    <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 text-center text-sm font-medium text-ink/80">
+    <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 text-center text-[13px] font-medium text-ink/80">
       {prompt}
       <a
         href={whatsappUrl(message)}
@@ -74,7 +78,7 @@ export function AuthSupportLink({ prompt, message }: { prompt: string; message: 
 /** A thin line with a word in the middle ("or"), between Google sign-in and the form. */
 export function AuthDivider({ label = "or", className = "my-5" }: { label?: string; className?: string }) {
   return (
-    <p className={`${className} flex items-center gap-3 text-xs font-medium text-slate before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line`}>
+    <p className={`${className} flex items-center gap-3 text-[11px] font-medium text-slate before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line`}>
       {label}
     </p>
   );
@@ -98,7 +102,11 @@ export function AuthSwitchLink({
   return (
     <>
       <AuthDivider label={prompt} className="mb-3 mt-4" />
-      <Link href={href} onPointerDown={ripple} className={`${authSecondaryButtonClass} w-full`}>
+      <Link
+        href={href}
+        onPointerDown={ripple}
+        className={authOutlineButtonClass}
+      >
         {icon}
         {label}
       </Link>
@@ -121,7 +129,7 @@ export function AuthProgress({ current, total, label }: { current: number; total
           </span>
         ))}
       </div>
-      <p className="mt-2 text-xs font-medium text-slate">
+      <p className="mt-2 text-[11px] font-medium text-slate">
         Step {current + 1} of {total}
         {label && <span className="text-slate/70"> · {label}</span>}
       </p>
@@ -153,14 +161,14 @@ export function useTyping() {
   return typing;
 }
 
-export function AuthActions({ children }: { children: ReactNode }) {
+export function AuthActions({ children, className = "" }: { children: ReactNode; className?: string }) {
   // While typing on a phone the keyboard shrinks the screen; a pinned bar would
   // ride up over the field being filled, so it drops back to the end of the form.
   const typing = useTyping();
   return (
     <>
       <div className="min-h-6 flex-1 sm:min-h-0 sm:flex-none" aria-hidden />
-      <div className={`${typing ? "relative" : "sticky bottom-0"} z-10 -mx-5 border-t border-line bg-white/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none`}>
+      <div className={`${className} ${typing ? "relative" : "sticky bottom-0"} z-10 -mx-5 border-t border-line bg-white/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none`}>
         {children}
       </div>
     </>
@@ -247,8 +255,8 @@ export default function AuthLayout({
           {progress && <div className="mb-6">{progress}</div>}
           <div key={contentKey} className={`flex flex-1 flex-col ${contentClassName}`}>
             <div className="mb-6">
-              <h1 className="text-[1.375rem] font-bold leading-tight tracking-[-0.025em] text-ink">{title}</h1>
-              {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-slate">{subtitle}</p>}
+              <h1 className="text-xl font-bold leading-tight tracking-[-0.025em] text-ink">{title}</h1>
+              {subtitle && <p className="mt-1.5 text-[13px] leading-relaxed text-slate">{subtitle}</p>}
             </div>
             {children}
           </div>
@@ -259,7 +267,7 @@ export default function AuthLayout({
       {homeHref && (
         <Link
           href={homeHref}
-          className="mt-5 hidden items-center gap-1.5 rounded-sm text-sm font-medium text-slate transition-colors hover:text-ink focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/20 sm:inline-flex"
+          className="mt-5 hidden items-center gap-1.5 rounded-sm text-[13px] font-medium text-slate transition-colors hover:text-ink focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-primary/20 sm:inline-flex"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Back to home

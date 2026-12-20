@@ -73,9 +73,9 @@ function Price({ product, align = "right" }: { product: Product; align?: "left" 
   const off = discountPercent(product.price, product.originalPrice);
   return (
     <div className={`tabular-nums ${align === "right" ? "text-right" : ""}`}>
-      <p className="text-[13px] font-semibold text-ink">{formatPrice(product.price)}</p>
+      <p className="text-xs font-semibold text-ink">{formatPrice(product.price)}</p>
       {off > 0 && (
-        <p className="text-[11px] text-slate">
+        <p className="text-[10px] text-slate">
           <span className="line-through">{formatINR(product.originalPrice)}</span>
           <span className="ml-1 font-medium text-emerald-700">−{off}%</span>
         </p>
@@ -97,9 +97,9 @@ export default function ProductTable({ products, onEdit, onDelete, onToggleActiv
     <>
       {/* Desktop: table */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-left text-[13px]">
+        <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-line bg-paper/70 text-[11px] font-semibold uppercase tracking-[0.04em] text-slate">
+            <tr className="border-b border-line bg-paper/70 text-[10px] font-semibold uppercase tracking-[0.04em] text-slate">
               <th scope="col" className="py-2 pl-4 pr-3 font-semibold">Product</th>
               <th scope="col" className="px-3 py-2 font-semibold">Category</th>
               <th scope="col" className="px-3 py-2 text-right font-semibold">Price</th>
@@ -126,21 +126,21 @@ export default function ProductTable({ products, onEdit, onDelete, onToggleActiv
                         <p className="truncate font-semibold text-ink group-hover:text-primary">
                           {p.productName || <span className="italic text-slate">Untitled product</span>}
                         </p>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate">
                           {p.tags[0] && (
                             <Badge tone="brand" size="sm">
                               {p.tags[0]}
                             </Badge>
                           )}
                           {p.tags.length > 1 && <span>+{p.tags.length - 1}</span>}
-                          {!p.tags.length && <span className="font-mono text-[11px] text-slate/80">{p.id}</span>}
+                          {!p.tags.length && <span className="font-mono text-[10px] text-slate/80">{p.id}</span>}
                         </div>
                       </div>
                     </div>
                   </td>
                   <td className="px-3 py-2">
                     <p className="font-medium text-ink">{p.categoryName ? categoryLabel(p.categoryName) : "—"}</p>
-                    <p className="text-[11px] text-slate">{subcategoryLabel(p.subcategoryName)}</p>
+                    <p className="text-[10px] text-slate">{subcategoryLabel(p.subcategoryName)}</p>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <Price product={p} />
@@ -148,7 +148,7 @@ export default function ProductTable({ products, onEdit, onDelete, onToggleActiv
                   <td className="px-3 py-2">
                     <StatusBadge active={p.isActive} />
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-xs text-slate" title={p.updatedAt ?? undefined}>
+                  <td className="whitespace-nowrap px-3 py-2 text-[11px] text-slate" title={p.updatedAt ?? undefined}>
                     {formatRelative(p.updatedAt)}
                   </td>
                   <td className="py-2 pl-3 pr-4">
@@ -202,13 +202,13 @@ export default function ProductTable({ products, onEdit, onDelete, onToggleActiv
             >
               <ProductThumb product={p} className="h-12 w-12" rounded="rounded-md" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-ink">{p.productName || "Untitled product"}</p>
-                <p className="truncate text-[11px] text-slate">
+                <p className="truncate text-xs font-semibold text-ink">{p.productName || "Untitled product"}</p>
+                <p className="truncate text-[10px] text-slate">
                   {categoryLabel(p.categoryName)}
                   {p.subcategoryName && ` · ${subcategoryLabel(p.subcategoryName)}`}
                 </p>
                 <div className="mt-1 flex items-center gap-2">
-                  <span className="text-xs font-semibold tabular-nums text-ink">{formatPrice(p.price)}</span>
+                  <span className="text-[11px] font-semibold tabular-nums text-ink">{formatPrice(p.price)}</span>
                   <StatusBadge active={p.isActive} />
                 </div>
               </div>
@@ -225,7 +225,7 @@ const floatingBtn =
   "grid h-8 w-8 place-items-center rounded-full bg-white/95 text-slate shadow-[0_1px_3px_rgba(1,18,60,0.18)] transition-colors hover:text-ink disabled:opacity-50";
 
 const menuItem =
-  "relative flex h-11 w-full items-center gap-2.5 overflow-hidden rounded-[4px] px-3 text-left text-[13px] font-semibold transition-colors disabled:opacity-50";
+  "relative flex h-11 w-full items-center gap-2.5 overflow-hidden rounded-[4px] px-3 text-left text-xs font-semibold transition-colors disabled:opacity-50";
 
 // Phones: a ⋮ button on the card's photo with a small menu of labelled actions
 // (hide or publish, delete). Closes on a tap outside, Escape, or after a choice.
@@ -333,18 +333,18 @@ export function ProductGrid({ products, onEdit, onDelete, onToggleActive, toggli
                 <PhotoDots product={p} />
               </div>
               <div className="flex flex-1 flex-col p-2 sm:px-2.5">
-                <p className="truncate text-xs font-semibold leading-snug text-ink group-hover:text-primary sm:text-[13px]" title={p.productName}>
+                <p className="truncate text-[11px] font-semibold leading-snug text-ink group-hover:text-primary sm:text-xs" title={p.productName}>
                   {p.productName || <span className="italic text-slate">Untitled product</span>}
                 </p>
                 {/* Category · subcategory: not on phones, where the cards are small. */}
                 <p
-                  className="hidden truncate text-[11px] text-slate sm:block"
+                  className="hidden truncate text-[10px] text-slate sm:block"
                   title={[p.categoryName, p.subcategoryName].filter(Boolean).join(" · ")}
                 >
                   {categoryLabel(p.categoryName)}
                   {p.subcategoryName && ` · ${subcategoryLabel(p.subcategoryName)}`}
                 </p>
-                <p className="mt-auto pt-1 text-[13px] font-semibold tabular-nums text-ink">{formatPrice(p.price)}</p>
+                <p className="mt-auto pt-1 text-xs font-semibold tabular-nums text-ink">{formatPrice(p.price)}</p>
               </div>
             </button>
 

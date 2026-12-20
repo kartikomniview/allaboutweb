@@ -98,7 +98,7 @@ export function SearchGroupChips({
             )}
           </span>
           <span className="leading-tight">
-            <span className="block text-[12px] font-semibold text-neutral-900">
+            <span className="block text-[11px] font-semibold text-neutral-900">
               {g.subCategory ? subcategoryLabel(g.subCategory) : categoryLabel(g.category)}
             </span>
             <span className="block text-[10px] text-neutral-500">
@@ -165,11 +165,11 @@ export default function SearchSuggestions({
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium text-neutral-900">{p.productName}</span>
-                    {kind && <span className="block truncate text-[11px] text-neutral-500">{kind}</span>}
+                    <span className="block truncate text-xs font-medium text-neutral-900">{p.productName}</span>
+                    {kind && <span className="block truncate text-[10px] text-neutral-500">{kind}</span>}
                   </span>
                   {hasPrice(p) && (
-                    <span className="shrink-0 text-[13px] font-bold tabular-nums text-neutral-900">{formatINR(p.price)}</span>
+                    <span className="shrink-0 text-xs font-bold tabular-nums text-neutral-900">{formatINR(p.price)}</span>
                   )}
                 </Link>
               </li>
@@ -179,14 +179,14 @@ export default function SearchSuggestions({
       ) : (
         <div className="px-4 py-6 text-center">
           <Search className="mx-auto h-6 w-6 text-neutral-300" aria-hidden />
-          <p className="mt-2 text-[13px] font-semibold text-neutral-900">No products found for &ldquo;{query.trim()}&rdquo;</p>
-          <p className="mt-0.5 text-[11px] text-neutral-500">Send us a message, we may have it.</p>
+          <p className="mt-2 text-xs font-semibold text-neutral-900">No products found for &ldquo;{query.trim()}&rdquo;</p>
+          <p className="mt-0.5 text-[10px] text-neutral-500">Send us a message, we may have it.</p>
           <a
             href={whatsAppUrl(WHATSAPP_MESSAGES.searchNotFound(store.name, query.trim()))}
             onClick={onWhatsAppLinkClick}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex h-10 items-center gap-1.5 bg-[#25D366] px-4 text-xs font-semibold text-white"
+            className="mt-3 inline-flex h-10 items-center gap-1.5 bg-[#25D366] px-4 text-[11px] font-semibold text-white"
           >
             <WhatsAppIcon className="h-3.5 w-3.5" />
             Ask on WhatsApp
@@ -198,7 +198,7 @@ export default function SearchSuggestions({
         <button
           type="button"
           onClick={onSeeAll}
-          className="flex h-11 w-full items-center justify-center gap-1.5 border-t border-neutral-100 text-[12px] font-semibold text-neutral-900 transition-colors hover:bg-neutral-50"
+          className="flex h-11 w-full items-center justify-center gap-1.5 border-t border-neutral-100 text-[11px] font-semibold text-neutral-900 transition-colors hover:bg-neutral-50"
         >
           {results.length > MAX_ROWS ? `See all ${results.length} results` : 'Show as grid'}
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />

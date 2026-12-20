@@ -33,16 +33,9 @@ export function AppIcon({ className = "h-9 w-9", eager = false }: { className?: 
   return <Image src={favicon} alt="" aria-hidden loading={eager ? "eager" : undefined} className={`shrink-0 ${className}`} />;
 }
 
-/** Catalog24 wordmark with its "by AllAboutWeb" credit. `eager` for the one at the top of the page. */
+/** The Catalog24 wordmark at the site's header sizes. `eager` for the one at the top of the page. */
 export default function Logo({ size = "md", eager = false }: { size?: "sm" | "md"; eager?: boolean }) {
   const height = size === "sm" ? "h-6 sm:h-7" : "h-7 sm:h-8";
 
-  return (
-    <span className="flex flex-col leading-none">
-      <Wordmark className={height} eager={eager} />
-      <span className="mt-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-slate">
-        by AllAboutWeb
-      </span>
-    </span>
-  );
+  return <Wordmark className={height} eager={eager} />;
 }

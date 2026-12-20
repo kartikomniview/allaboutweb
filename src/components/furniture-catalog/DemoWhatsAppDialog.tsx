@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { WhatsAppIcon } from "./shared";
 
@@ -35,6 +35,30 @@ const toMobileNumber = (input: string) => {
   if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
   return /^[6-9]\d{9}$/.test(digits) ? digits : null;
 };
+
+// WhatsApp's *bold* and _italic_, as WhatsApp shows them: only when the markers sit at
+// word edges, so an underscore inside a link isn't read as italics.
+const FORMAT_RE = /(?<![\w*])\*([^*\n]+)\*(?![\w*])|(?<![\w_])_([^_\n]+)_(?![\w_])/g;
+
+function formatLine(line: string, key: number) {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const m of line.matchAll(FORMAT_RE)) {
+    if (m.index > last) parts.push(line.slice(last, m.index));
+    parts.push(m[1] !== undefined ? <strong key={m.index}>{m[1]}</strong> : <em key={m.index}>{m[2]}</em>);
+    last = m.index + m[0].length;
+  }
+  parts.push(line.slice(last));
+  // An empty line keeps its height, so blank lines between paragraphs show.
+  return (
+    <span key={key} className="block min-h-[1lh] break-words">
+      {parts}
+    </span>
+  );
+}
+
+// The message laid out like a WhatsApp chat bubble: one line per line, formatting applied.
+const MessagePreview = ({ text }: { text: string }) => <>{text.split("\n").map(formatLine)}</>;
 
 export default function DemoWhatsAppDialog({ message, onClose }: { message: string; onClose: () => void }) {
   const [number, setNumber] = useState(readSavedNumber);
@@ -74,44 +98,46 @@ export default function DemoWhatsAppDialog({ message, onClose }: { message: stri
         aria-modal="true"
         aria-labelledby="demo-whatsapp-title"
         onClick={(e) => e.stopPropagation()}
-        className="fc-page-enter w-full rounded-t-lg bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-[400px] sm:rounded-lg"
+        className="fc-page-enter w-full bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-[400px]"
       >
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
             <WhatsAppIcon className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="demo-whatsapp-title" className="text-base font-bold text-[#111111]">
+            <h2 id="demo-whatsapp-title" className="text-[15px] font-bold text-[#111111]">
               See it on your WhatsApp
             </h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
+            <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
               This is a demo. Enter your number and this enquiry opens in your own WhatsApp — just like your
               customers&apos; messages will reach you.
             </p>
           </div>
-          <button onClick={onClose} className="-mr-1 -mt-1 rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100" aria-label="Close">
+          <button onClick={onClose} className="-mr-1 -mt-1 p-1.5 text-neutral-400 hover:bg-neutral-100" aria-label="Close">
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Preview of the message they'll receive */}
-        <div className="mt-4 rounded-lg bg-[#ECE5DD] p-3">
-          <p className="ml-auto w-fit max-w-[90%] rounded-md rounded-tr-sm bg-[#DCF8C6] px-3 py-2 text-[11px] leading-relaxed text-neutral-800 shadow-sm">
-            {/* Clamp on an unpadded inner element so a cut line can't peek through the padding */}
-            <span className="block whitespace-pre-line line-clamp-8">{message}</span>
-          </p>
+        <div className="mt-4 bg-[#ECE5DD] p-3">
+          <div className="ml-auto w-fit max-w-[90%] rounded-md rounded-tr-sm bg-[#DCF8C6] px-3 py-2 text-[11px] leading-relaxed text-neutral-800 shadow-sm">
+            {/* A long list scrolls inside the bubble instead of being cut off */}
+            <div className="max-h-56 overflow-y-auto">
+              <MessagePreview text={message} />
+            </div>
+          </div>
         </div>
 
         <form onSubmit={submit} noValidate className="mt-4 space-y-2">
-          <label htmlFor="demo-whatsapp-number" className="text-xs font-semibold text-neutral-700">
+          <label htmlFor="demo-whatsapp-number" className="text-[11px] font-semibold text-neutral-700">
             Your WhatsApp number
           </label>
           <div
-            className={`flex items-center overflow-hidden rounded-md border bg-white focus-within:ring-2 ${
+            className={`flex items-center overflow-hidden border bg-white focus-within:ring-2 ${
               error ? "border-red-400 focus-within:ring-red-200" : "border-neutral-200 focus-within:ring-[#25D366]/30"
             }`}
           >
-            <span className="border-r border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm font-medium text-neutral-600">
+            <span className="border-r border-neutral-200 bg-neutral-50 px-3 py-2.5 text-[13px] font-medium text-neutral-600">
               +{COUNTRY_CODE}
             </span>
             <input
@@ -129,11 +155,11 @@ export default function DemoWhatsAppDialog({ message, onClose }: { message: stri
               }}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "demo-whatsapp-error" : undefined}
-              className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
+              className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-[13px] text-neutral-900 outline-none placeholder:text-neutral-400"
             />
           </div>
           {error && (
-            <p id="demo-whatsapp-error" className="text-[11px] font-medium text-red-600">
+            <p id="demo-whatsapp-error" className="text-[10px] font-medium text-red-600">
               {error}
             </p>
           )}
@@ -141,7 +167,7 @@ export default function DemoWhatsAppDialog({ message, onClose }: { message: stri
           <button
             type="submit"
             autoFocus={hadSavedNumber}
-            className="mt-1 flex w-full items-center justify-center gap-2 rounded-lg bg-[#25D366] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#20bd5a] active:scale-[0.98] transition-all"
+            className="mt-1 flex w-full items-center justify-center gap-2 bg-[#25D366] py-3 text-[13px] font-bold text-white shadow-sm hover:bg-[#20bd5a] active:scale-[0.98] transition-all"
           >
             <WhatsAppIcon className="h-4 w-4" />
             Open in WhatsApp

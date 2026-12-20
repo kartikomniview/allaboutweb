@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { CatalogProduct } from "@/lib/adminProducts";
+import { subcategoryLabel } from "@/lib/taxonomy";
+import { swatchBackground } from "@/lib/colors";
 import { formatINR } from "./data";
 import {
   EMPTY_REFINE,
@@ -21,7 +23,7 @@ const SORTS: { value: SortOrder; label: string }[] = [
 ];
 
 const chip = (on: boolean) =>
-  `inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs transition-colors ${
+  `inline-flex h-9 items-center gap-1.5 px-3 text-[11px] transition-colors ${
     on
       ? "bg-neutral-900 font-semibold text-white"
       : "bg-white font-medium text-neutral-700 ring-1 ring-inset ring-neutral-200 hover:ring-neutral-400"
@@ -30,7 +32,7 @@ const chip = (on: boolean) =>
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-neutral-500">{title}</h3>
+      <h3 className="text-[10px] font-bold uppercase tracking-[0.06em] text-neutral-500">{title}</h3>
       {children}
     </section>
   );
@@ -99,17 +101,17 @@ export default function CatalogFilterSheet({
         aria-modal="true"
         aria-labelledby="catalog-filters-title"
         tabIndex={-1}
-        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-lg bg-white shadow-2xl focus:outline-none md:rounded-lg"
+        className="flex max-h-[85vh] w-full max-w-md flex-col bg-white shadow-2xl focus:outline-none"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-3">
-          <h2 id="catalog-filters-title" className="text-sm font-bold text-neutral-900">
+          <h2 id="catalog-filters-title" className="text-[13px] font-bold text-neutral-900">
             Filter &amp; sort
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close filters"
-            className="grid h-8 w-8 place-items-center rounded-full text-neutral-600 hover:bg-neutral-200/60"
+            className="grid h-8 w-8 place-items-center text-neutral-600 hover:bg-neutral-200/60"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -142,7 +144,7 @@ export default function CatalogFilterSheet({
                     value={minText}
                     onChange={(e) => setMinText(e.target.value.replace(/[^\d]/g, ""))}
                     placeholder={`Min ${formatINR(options.price.min)}`}
-                    className="h-11 w-full rounded-md border border-neutral-200 bg-white px-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none sm:text-sm"
+                    className="h-11 w-full border border-neutral-200 bg-white px-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none sm:text-[13px]"
                   />
                 </label>
                 <span className="text-neutral-400" aria-hidden>
@@ -155,11 +157,58 @@ export default function CatalogFilterSheet({
                     value={maxText}
                     onChange={(e) => setMaxText(e.target.value.replace(/[^\d]/g, ""))}
                     placeholder={`Max ${formatINR(options.price.max)}`}
-                    className="h-11 w-full rounded-md border border-neutral-200 bg-white px-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none sm:text-sm"
+                    className="h-11 w-full border border-neutral-200 bg-white px-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none sm:text-[13px]"
                   />
                 </label>
               </div>
-              <p className="text-[11px] text-neutral-500">Products without a listed price are hidden while a price is set.</p>
+              <p className="text-[10px] text-neutral-500">Products without a listed price are hidden while a price is set.</p>
+            </Group>
+          )}
+
+          {options.types.length > 1 && (
+            <Group title="Type">
+              <div className="flex flex-wrap gap-2">
+                {options.types.map((t) => {
+                  const on = draft.types.includes(t.key);
+                  return (
+                    <button
+                      key={t.key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setDraft((d) => ({ ...d, types: toggleKey(d.types, t.key) }))}
+                      className={chip(on)}
+                    >
+                      {subcategoryLabel(t.label)}
+                    </button>
+                  );
+                })}
+              </div>
+            </Group>
+          )}
+
+          {options.colors.length > 0 && (
+            <Group title="Colour">
+              <div className="flex flex-wrap gap-2">
+                {options.colors.map((c) => {
+                  const on = draft.colors.includes(c.key);
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setDraft((d) => ({ ...d, colors: toggleKey(d.colors, c.key) }))}
+                      className={chip(on)}
+                    >
+                      <span
+                        className={`h-5 w-5 shrink-0 rounded-full ring-1 ring-inset ${on ? "ring-white/60" : "ring-black/15"}`}
+                        style={{ background: swatchBackground({ name: c.label, hex: c.hex }) }}
+                        aria-hidden
+                      />
+                      {c.label}
+                    </button>
+                  );
+                })}
+              </div>
             </Group>
           )}
 
@@ -192,7 +241,7 @@ export default function CatalogFilterSheet({
           <button
             type="button"
             onClick={clearAll}
-            className="h-11 rounded-md px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-100"
+            className="h-11 px-4 text-[13px] font-semibold text-neutral-900 hover:bg-neutral-100"
           >
             Clear all
           </button>
@@ -200,7 +249,7 @@ export default function CatalogFilterSheet({
             type="button"
             onClick={() => onApply(next)}
             disabled={resultCount === 0}
-            className="h-11 flex-1 rounded-md bg-neutral-900 text-sm font-bold text-white transition-opacity disabled:opacity-50"
+            className="h-11 flex-1 bg-neutral-900 text-[13px] font-bold text-white transition-opacity disabled:opacity-50"
           >
             {resultCount === 0 ? "No matching products" : `Show ${resultCount} product${resultCount === 1 ? "" : "s"}`}
           </button>

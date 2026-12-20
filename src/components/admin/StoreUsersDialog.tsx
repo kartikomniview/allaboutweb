@@ -118,10 +118,10 @@ export default function StoreUsersDialog({
       >
         <header className="flex items-start gap-3 border-b border-line px-5 pt-4 pb-3.5">
           <div className="min-w-0 flex-1">
-            <h2 id="store-users-title" className="truncate text-base font-semibold text-ink">
+            <h2 id="store-users-title" className="truncate text-[15px] font-semibold text-ink">
               Users · {store.name}
             </h2>
-            <p className="mt-0.5 text-xs text-slate">Each login works on one device. All have the owner&apos;s access.</p>
+            <p className="mt-0.5 text-[11px] text-slate">Each login works on one device. All have the owner&apos;s access.</p>
           </div>
           <button
             type="button"
@@ -138,7 +138,7 @@ export default function StoreUsersDialog({
           {loadError ? (
             <div className="flex flex-col items-center gap-3 px-5 py-8 text-center">
               <TriangleAlert className="h-6 w-6 text-red-600" aria-hidden />
-              <p className="text-sm text-slate">{loadError}</p>
+              <p className="text-[13px] text-slate">{loadError}</p>
               <Button onClick={load}>Try again</Button>
             </div>
           ) : users === null ? (
@@ -155,7 +155,7 @@ export default function StoreUsersDialog({
             </ul>
           ) : (
             <ul className="divide-y divide-line">
-              {users.length === 0 && <li className="px-5 py-6 text-center text-sm text-slate">No logins yet.</li>}
+              {users.length === 0 && <li className="px-5 py-6 text-center text-[13px] text-slate">No logins yet.</li>}
               {users.map((user) => (
                 <UserRow
                   key={user.uid}
@@ -242,20 +242,20 @@ function UserRow({
   return (
     <li className="flex items-center gap-3 px-5 py-3">
       <span
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tint text-sm font-bold uppercase text-primary"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tint text-[13px] font-bold uppercase text-primary"
         aria-hidden
       >
         {name.charAt(0) || "U"}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
-          <p className="truncate text-[14px] font-semibold text-ink" title={user.email}>
+          <p className="truncate text-[13px] font-semibold text-ink" title={user.email}>
             {name}
           </p>
           {user.isOwner && <Badge tone="neutral">Owner</Badge>}
           {isMe && <Badge tone="neutral">You</Badge>}
         </div>
-        <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate">
+        <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-slate">
           <MonitorSmartphone className={`h-3.5 w-3.5 shrink-0 ${user.deviceBound ? "text-emerald-600" : ""}`} aria-hidden />
           <span className="truncate">
             {user.deviceBound ? "Locked to a device" : "No device yet"} · {lastLogin}
@@ -333,7 +333,7 @@ function AddUserForm({
 
   return (
     <form onSubmit={submit} noValidate className="admin-fade-in flex flex-col gap-4">
-      <p className="text-sm font-semibold text-ink">Add a user</p>
+      <p className="text-[13px] font-semibold text-ink">Add a user</p>
 
       <div data-field>
         <label htmlFor="new-user-name" className={authLabelClass}>
@@ -363,7 +363,7 @@ function AddUserForm({
             placeholder="staffname"
           />
           {!isEmail && (
-            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[15px] text-slate">
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate">
               @{LOGIN_DOMAIN}
             </span>
           )}
@@ -373,7 +373,7 @@ function AddUserForm({
             {errors.username}
           </p>
         ) : (
-          <p id="new-user-name-help" className="mt-1.5 text-xs text-slate">
+          <p id="new-user-name-help" className="mt-1.5 text-[11px] text-slate">
             They log in with <span className="font-semibold text-ink">{username || "staffname"}</span> on the login page.
           </p>
         )}
@@ -427,7 +427,7 @@ function AddUserForm({
       {error && (
         <div
           role="alert"
-          className="admin-fade-in flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-[13px] font-medium text-red-700"
+          className="admin-fade-in flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-700"
         >
           <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
           <span>{error}</span>

@@ -7,7 +7,7 @@ import { ripple } from "./ripple";
 import { Button, Spinner } from "./ui";
 
 /** The store's logo, or its first letter when there's none. `className` sets the size. */
-export function StoreLogo({ logo, name, className = "h-10 w-10 text-base" }: { logo: string; name: string; className?: string }) {
+export function StoreLogo({ logo, name, className = "h-10 w-10 text-[15px]" }: { logo: string; name: string; className?: string }) {
   const initial = (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "S").toUpperCase();
   if (logo) {
     return (
@@ -126,7 +126,7 @@ export default function StoreLogoPicker({
   );
 
   const errorText = error && (
-    <p role="alert" className="admin-fade-in mt-1.5 text-[13px] font-medium text-red-600">
+    <p role="alert" className="admin-fade-in mt-1.5 text-xs font-medium text-red-600">
       {error}
     </p>
   );
@@ -146,7 +146,7 @@ export default function StoreLogoPicker({
         >
           {logo && !uploading ? (
             <>
-              <StoreLogo logo={logo} name={storeName} className={`${className} text-sm`} />
+              <StoreLogo logo={logo} name={storeName} className={`${className} text-[13px]`} />
               <span
                 className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-white text-slate shadow ring-1 ring-line"
                 aria-hidden
@@ -177,11 +177,11 @@ export default function StoreLogoPicker({
           >
             <LogoPlaceholder uploading={uploading} className="h-11 w-11 group-hover:bg-tint" />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-ink">{uploading ? "Uploading…" : "Add your logo"}</span>
-              <span className="block text-xs text-slate">Shown on your catalog</span>
+              <span className="block text-[13px] font-semibold text-ink">{uploading ? "Uploading…" : "Add your logo"}</span>
+              <span className="block text-[11px] text-slate">Shown on your catalog</span>
             </span>
             {!uploading && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-primary">
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary">
                 Upload
                 <ChevronRight className="h-4 w-4" aria-hidden />
               </span>
@@ -195,8 +195,8 @@ export default function StoreLogoPicker({
     return (
       <div className="p-3 sm:p-4">
         <div className="flex items-center gap-3">
-          <StoreLogo logo={logo} name={storeName} className="h-11 w-11 text-base" />
-          <span className="min-w-0 flex-1 text-sm font-semibold text-ink">Logo</span>
+          <StoreLogo logo={logo} name={storeName} className="h-11 w-11 text-[15px]" />
+          <span className="min-w-0 flex-1 text-[13px] font-semibold text-ink">Logo</span>
           {buttons("sm", true)}
         </div>
         {errorText}
@@ -209,7 +209,7 @@ export default function StoreLogoPicker({
     <div>
       <div className="flex items-center gap-4">
         {logo ? (
-          <StoreLogo logo={logo} name={storeName} className="h-16 w-16 text-2xl" />
+          <StoreLogo logo={logo} name={storeName} className="h-16 w-16 text-[22px]" />
         ) : (
           <button
             type="button"
@@ -224,7 +224,7 @@ export default function StoreLogoPicker({
         )}
         <div className="min-w-0">
           {buttons("md")}
-          <p className="mt-1.5 text-[11px] leading-snug text-slate">
+          <p className="mt-1.5 text-[10px] leading-snug text-slate">
             A square logo works best (PNG with a transparent background, or JPG). Shown at the top of your catalog.
           </p>
         </div>

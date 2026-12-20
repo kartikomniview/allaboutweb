@@ -210,7 +210,7 @@ export default function BulkAddProducts({
           ) : (
             <span className="w-11" aria-hidden />
           )}
-          <h2 id="product-form-title" className="min-w-0 flex-1 truncate text-center text-[15px] font-semibold text-ink">
+          <h2 id="product-form-title" className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-ink">
             {finished ? "Products added" : "Add many products"}
           </h2>
           <button
@@ -232,10 +232,10 @@ export default function BulkAddProducts({
             <Check className="h-8 w-8" strokeWidth={2.5} aria-hidden />
           </span>
           <div className="admin-fade-in">
-            <p className="text-lg font-bold text-ink">
+            <p className="text-[17px] font-bold text-ink">
               {done} {done === 1 ? "product" : "products"} added
             </p>
-            <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-slate">
+            <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-slate">
               They&apos;re live on your catalog as {items[0].code}
               {items.length > 1 ? ` to ${items[items.length - 1].code}` : ""}. Add names, categories and prices from
               Products anytime.
@@ -245,16 +245,16 @@ export default function BulkAddProducts({
       ) : (
         <div className="flex-1 overflow-y-auto bg-white px-4 pb-6 pt-4 sm:px-6">
           <div className="mb-4">
-            <p className="text-[1.125rem] font-bold leading-tight tracking-[-0.02em] text-ink">
+            <p className="text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink">
               {items.length} {items.length === 1 ? "product" : "products"}, one photo each
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-slate">
+            <p className="mt-1 text-[13px] leading-relaxed text-slate">
               Each photo becomes its own product, named {code}-{firstNumber}, {code}-{firstNumber + 1}… Add details later.
             </p>
           </div>
 
           {note && (
-            <p role="alert" className="admin-fade-in mb-3 flex items-start gap-2 rounded-md border border-amber-500/25 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800">
+            <p role="alert" className="admin-fade-in mb-3 flex items-start gap-2 rounded-md border border-amber-500/25 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               {note}
             </p>
@@ -298,9 +298,9 @@ export default function BulkAddProducts({
                     </button>
                   )}
                 </div>
-                <p className="mt-1 truncate text-center text-[12px] font-semibold tabular-nums text-ink">{item.code}</p>
+                <p className="mt-1 truncate text-center text-[11px] font-semibold tabular-nums text-ink">{item.code}</p>
                 {item.error && (
-                  <p className="truncate text-center text-[11px] text-red-600" title={item.error}>
+                  <p className="truncate text-center text-[10px] text-red-600" title={item.error}>
                     {item.error}
                   </p>
                 )}
@@ -315,12 +315,12 @@ export default function BulkAddProducts({
                   onPointerDown={ripple}
                   className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-md border border-dashed border-primary/45 bg-tint/40 text-primary transition-colors hover:bg-tint"
                 >
-                  <span className="flex flex-col items-center gap-1 text-[12px] font-semibold">
+                  <span className="flex flex-col items-center gap-1 text-[11px] font-semibold">
                     <ImagePlus className="h-6 w-6" strokeWidth={1.75} aria-hidden />
                     Add photos
                   </span>
                 </button>
-                <p className="mt-1 text-center text-[11px] text-slate">
+                <p className="mt-1 text-center text-[10px] text-slate">
                   {items.length} of {max}
                 </p>
               </li>
@@ -356,12 +356,12 @@ export default function BulkAddProducts({
         ) : (
           <>
             {running && (
-              <p className="mb-2 text-center text-[13px] text-slate" aria-live="polite">
+              <p className="mb-2 text-center text-xs text-slate" aria-live="polite">
                 Keep this screen open until all are added.
               </p>
             )}
             {!running && failed > 0 && (
-              <p className="mb-2 text-center text-[13px] text-red-600" role="alert">
+              <p className="mb-2 text-center text-xs text-red-600" role="alert">
                 {failed} couldn&apos;t be added. Check your internet and try again.
               </p>
             )}

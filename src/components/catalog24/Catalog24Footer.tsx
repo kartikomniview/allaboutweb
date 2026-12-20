@@ -23,12 +23,12 @@ export default function Catalog24Footer() {
             <Link href="/" className="inline-flex items-center" aria-label="Catalog24 home">
               <Logo size="sm" />
             </Link>
-            <p className="mt-3 max-w-xs text-sm leading-6 text-slate">Your products in one link, with enquiries on WhatsApp.</p>
+            <p className="mt-3 max-w-xs text-[13px] leading-6 text-slate">Your products in one link, with enquiries on WhatsApp.</p>
           </div>
           <ul className="grid grid-cols-2 gap-x-8 gap-y-1 sm:grid-cols-1">
             {LINKS.map((link) => (
               <li key={link.label}>
-                <Link href={link.href} className="inline-block py-1.5 text-sm text-slate transition-colors hover:text-ink">
+                <Link href={link.href} className="inline-block py-1.5 text-[13px] text-slate transition-colors hover:text-ink">
                   {link.label}
                 </Link>
               </li>
@@ -36,7 +36,7 @@ export default function Catalog24Footer() {
           </ul>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-line pt-6 text-xs text-slate sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-2 border-t border-line pt-6 text-[11px] text-slate sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} Catalog24 · A product by{" "}
             <a href={MAIN_SITE_URL} className="font-semibold text-ink hover:text-primary">

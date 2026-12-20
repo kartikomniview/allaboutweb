@@ -382,8 +382,8 @@ export default function FurnitureCatalogApp({
         placeholder={searchPlaceholder}
         aria-label="Search products"
         enterKeyHint="search"
-        className={`w-full bg-neutral-100 focus:bg-white pr-8 text-[#111111] focus:outline-none focus:ring-2 focus:ring-neutral-900/10 rounded-md transition-all [&::-webkit-search-cancel-button]:hidden ${
-          size === 'md' ? 'h-10 pl-10 text-sm' : 'pl-9 py-2 text-xs shadow-inner'
+        className={`w-full bg-neutral-100 focus:bg-white pr-8 text-[#111111] focus:outline-none focus:ring-2 focus:ring-neutral-900/10 transition-all [&::-webkit-search-cancel-button]:hidden ${
+          size === 'md' ? 'h-10 pl-10 text-[13px]' : 'pl-9 py-2 text-[11px] shadow-inner'
         }`}
       />
       {searchQuery && (
@@ -417,7 +417,9 @@ export default function FurnitureCatalogApp({
 
       {/* APP SHELL — the full window: a phone app below md, a website from md up */}
       {/* Desktop: a light grey page, so the white section panels stand apart */}
-      <div ref={shellRef} className="w-full min-h-screen bg-white md:bg-neutral-50 flex flex-col relative">
+      {/* overflow-x-clip: nothing too wide can make the page scroll sideways (clip, not
+          hidden, so the sticky top bar keeps working). */}
+      <div ref={shellRef} className="w-full min-h-screen overflow-x-clip bg-white md:bg-neutral-50 flex flex-col relative">
 
         {/* PINNED TO THE TOP — the owner strip (if any) and the top bar stick together */}
         <div ref={headerRef} className="sticky top-0 z-30">
@@ -425,7 +427,7 @@ export default function FurnitureCatalogApp({
         {/* OWNER STRIP — only for this store's owner, logged in on this browser */}
         {isOwner && (
         <div className="bg-[#111111] text-white">
-          <div className="mx-auto w-full max-w-7xl px-3 md:px-6 h-11 flex items-center gap-3 text-xs">
+          <div className="mx-auto w-full max-w-7xl px-3 md:px-6 h-11 flex items-center gap-3 text-[11px]">
             <p className="flex min-w-0 flex-1 items-center gap-1.5 text-white/80">
               <StoreIcon className="hidden sm:block h-3.5 w-3.5 shrink-0" aria-hidden />
               <span className="truncate">You are viewing your store</span>
@@ -434,14 +436,14 @@ export default function FurnitureCatalogApp({
               {/* Phones: only the main action fits beside the text. */}
               <a
                 href={`${adminOrigin}/admin/ecatalog`}
-                className="hidden sm:flex h-8 items-center gap-1.5 rounded-md px-2.5 font-semibold text-white hover:bg-white/10 transition-colors"
+                className="hidden sm:flex h-8 items-center gap-1.5 px-2.5 font-semibold text-white hover:bg-white/10 transition-colors"
               >
                 <Package className="h-3.5 w-3.5" aria-hidden />
                 Manage products
               </a>
               <a
                 href={`${adminOrigin}/admin/dashboard`}
-                className="flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 font-bold text-white shadow-md shadow-primary/50 hover:bg-primary/90 transition-colors"
+                className="flex h-8 items-center gap-1.5 bg-primary px-3 font-bold text-white shadow-md shadow-primary/50 hover:bg-primary/90 transition-colors"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
                 Open Dashboard
@@ -459,7 +461,9 @@ export default function FurnitureCatalogApp({
             <button
               type="button"
               onClick={() => goToTab('catalog')}
-              className="flex min-w-0 shrink-0 items-center gap-1.5 md:gap-2.5 text-left"
+              // Phones: takes the room the quick actions leave (a wide logo shrinks to fit,
+              // instead of pushing the page wider). Desktop: its own width.
+              className="flex min-w-0 flex-1 items-center gap-1.5 md:flex-none md:shrink-0 md:gap-2.5 text-left"
             >
               {store.logo ? (
                 // The logo stands in for the name, at its own shape (square or wide).
@@ -470,23 +474,17 @@ export default function FurnitureCatalogApp({
                   height={512}
                   sizes="240px"
                   loading="eager"
-                  className="h-11 md:h-14 w-auto max-w-[180px] md:max-w-[240px] shrink-0 rounded-md object-contain"
+                  className="h-11 md:h-14 w-auto min-w-0 max-w-full sm:max-w-[180px] md:max-w-[240px] rounded-md object-contain object-left"
                 />
               ) : (
-                <StoreMark store={store} sizes="36px" className="w-7 h-7 md:w-9 md:h-9 rounded-lg text-xs md:text-sm shadow-xs" />
+                <StoreMark store={store} sizes="36px" className="w-7 h-7 md:w-9 md:h-9 rounded-lg text-[11px] md:text-[13px] shadow-xs" />
               )}
-              <span className="min-w-0">
-                {!store.logo && (
-                  <span className="font-bold text-base md:text-lg text-[#111111] tracking-tight leading-none block truncate">
-                    {store.name}
-                  </span>
-                )}
-                {store.tagline && (
-                  <span className="text-[9px] md:text-[10px] text-primary font-semibold tracking-wider uppercase block md:mt-0.5 truncate">
-                    {store.tagline}
-                  </span>
-                )}
-              </span>
+              {/* Just the name (no tagline: that's on the store info page). */}
+              {!store.logo && (
+                <span className="min-w-0 font-bold text-[15px] md:text-[17px] text-[#111111] tracking-tight leading-none block truncate">
+                  {store.name}
+                </span>
+              )}
             </button>
 
             {/* Desktop: search always visible */}
@@ -501,7 +499,7 @@ export default function FurnitureCatalogApp({
                   replace={embedded}
                   onClick={() => setSearchQuery('')}
                   aria-current={isCurrent(tab) ? 'page' : undefined}
-                  className={`flex h-10 items-center gap-2 rounded-md px-3 text-[13px] transition-colors ${
+                  className={`flex h-10 items-center gap-2 px-3 text-xs transition-colors ${
                     isCurrent(tab)
                       ? 'bg-neutral-100 font-semibold text-neutral-900'
                       : 'font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
@@ -519,7 +517,7 @@ export default function FurnitureCatalogApp({
               ))}
               <button
                 onClick={() => openWhatsApp(whatsAppUrl())}
-                className="ml-2 flex h-10 items-center gap-2 rounded-md bg-[#25D366] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#1fb855]"
+                className="ml-2 flex h-10 items-center gap-2 bg-[#25D366] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1fb855]"
               >
                 <WhatsAppIcon className="h-4 w-4" />
                 WhatsApp
@@ -527,10 +525,10 @@ export default function FurnitureCatalogApp({
             </nav>
 
             {/* Phones: Quick Actions */}
-            <div className="flex items-center gap-2 md:hidden">
+            <div className="flex shrink-0 items-center gap-2 md:hidden">
               <button
                 onClick={() => setIsSearchOpen(!isSearchOpen)}
-                className={`p-2 rounded-full transition-colors ${isSearchOpen ? 'bg-neutral-100 text-neutral-900' : 'bg-neutral-100 text-neutral-700'}`}
+                className={`p-2 transition-colors ${isSearchOpen ? 'bg-neutral-100 text-neutral-900' : 'bg-neutral-100 text-neutral-700'}`}
                 aria-label="Toggle Search"
               >
                 <Search className="w-4 h-4" />
@@ -559,13 +557,13 @@ export default function FurnitureCatalogApp({
               <div className="flex items-center justify-between pb-1">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Search Results</span>
-                  <h2 className="text-sm font-bold text-[#111111]">
+                  <h2 className="text-[13px] font-bold text-[#111111]">
                     &ldquo;{searchQuery}&rdquo; ({searchResults.length} product{searchResults.length === 1 ? '' : 's'})
                   </h2>
                 </div>
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="text-xs text-red-600 font-medium hover:underline"
+                  className="text-[11px] text-red-600 font-medium hover:underline"
                 >
                   Clear
                 </button>
@@ -575,16 +573,16 @@ export default function FurnitureCatalogApp({
               <SearchGroupChips groups={searchGroups} onPick={pickSearchGroup} className="-mx-3 px-3 md:mx-0 md:px-0" />
 
               {searchResults.length === 0 ? (
-                <div className="bg-white rounded-lg border border-neutral-200 p-8 text-center space-y-3 my-4 md:mx-auto md:max-w-md md:my-10">
+                <div className="bg-white border border-neutral-200 p-8 text-center space-y-3 my-4 md:mx-auto md:max-w-md md:my-10">
                   <Search className="w-8 h-8 text-neutral-400 mx-auto" />
-                  <p className="text-xs font-semibold text-[#111111]">No products found for &ldquo;{searchQuery}&rdquo;</p>
-                  <p className="text-[11px] text-neutral-500">Can&apos;t find it? Send us a photo or a message on WhatsApp.</p>
+                  <p className="text-[11px] font-semibold text-[#111111]">No products found for &ldquo;{searchQuery}&rdquo;</p>
+                  <p className="text-[10px] text-neutral-500">Can&apos;t find it? Send us a photo or a message on WhatsApp.</p>
                   <a
                     href={whatsAppUrl(WHATSAPP_MESSAGES.searchNotFound(store.name, searchQuery))}
                     onClick={onWhatsAppLinkClick}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#25D366] text-white text-xs font-semibold rounded-md shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#25D366] text-white text-[11px] font-semibold shadow-xs"
                   >
                     <WhatsAppIcon className="w-3.5 h-3.5" />
                     <span>Ask on WhatsApp</span>
@@ -621,7 +619,7 @@ export default function FurnitureCatalogApp({
 
           {/* DEMO DISCLAIMER — the demo store only, at the end of every tab */}
           {store.isDemo && (
-            <p className="mt-6 flex items-center justify-center gap-1.5 rounded-md border border-dashed border-neutral-300 bg-white/70 px-3 py-2.5 text-center text-[11px] font-medium text-neutral-500">
+            <p className="mt-6 flex items-center justify-center gap-1.5 border border-dashed border-neutral-300 bg-white/70 px-3 py-2.5 text-center text-[10px] font-medium text-neutral-500">
               <Info className="w-3.5 h-3.5 shrink-0 text-neutral-500" />
               <span>This is a furniture e-catalog for demo purposes only.</span>
             </p>
@@ -633,16 +631,16 @@ export default function FurnitureCatalogApp({
         <footer className="hidden md:block border-t border-neutral-200 bg-white">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-6 py-6">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-neutral-900">{store.name}</p>
+              <p className="text-[13px] font-semibold text-neutral-900">{store.name}</p>
               {(store.address || store.hours) && (
-                <p className="mt-0.5 truncate text-xs text-neutral-500">
+                <p className="mt-0.5 truncate text-[11px] text-neutral-500">
                   {[store.address, store.hours].filter(Boolean).join(' · ')}
                 </p>
               )}
             </div>
             <button
               onClick={() => openWhatsApp(whatsAppUrl())}
-              className="flex h-10 shrink-0 items-center gap-2 rounded-md border border-neutral-200 bg-white px-4 text-[13px] font-semibold text-neutral-900 transition-colors hover:bg-neutral-100"
+              className="flex h-10 shrink-0 items-center gap-2 border border-neutral-200 bg-white px-4 text-xs font-semibold text-neutral-900 transition-colors hover:bg-neutral-100"
             >
               <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
               Chat on WhatsApp
@@ -703,7 +701,7 @@ export default function FurnitureCatalogApp({
 
         {/* FLOATING TOAST NOTIFICATION — above product pages too */}
         {toastMessage && (
-          <div className="fixed bottom-20 left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-[360px] z-[60] bg-[#111111] text-white px-4 py-2.5 text-xs font-medium shadow-2xl flex items-center justify-between gap-2 rounded-lg animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="fixed bottom-20 left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-[360px] z-[60] bg-[#111111] text-white px-4 py-2.5 text-[11px] font-medium shadow-2xl flex items-center justify-between gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <div className="flex items-center gap-2">
               <Check className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{toastMessage}</span>

@@ -1,5 +1,5 @@
 // Detects product details (name, category, subcategory, description, size,
-// specs, tags, highlights, search keywords) from a photo. The
+// specs, colours, tags, highlights, search keywords) from a photo. The
 // Lambda asks Claude to pick the category and subcategory from the predefined
 // categories of the store's business types (sent from here), the closest
 // subcategory when none fits exactly. When the product is a different kind of
@@ -8,7 +8,7 @@
 // suggests a custom or new category.
 
 import { apiRequest } from "./adminAuth";
-import type { ProductSpec } from "./adminProducts";
+import type { ProductColor, ProductSpec } from "./adminProducts";
 import { businessTypeLabel, type PickerCategory } from "./taxonomy";
 
 /** How well the product fits the store's categories ("" from an older API build). */
@@ -24,6 +24,8 @@ export type DetectedProduct = {
   description: string;
   dimensions: string;
   specs: ProductSpec[];
+  /** 1 or 2 simple colours (src/lib/colors.ts), most prominent first; [] from an older API build. */
+  colors: ProductColor[];
   tags: string[];
   highlights: string[];
   keywords: string[];
@@ -69,6 +71,7 @@ async function detect(
     description: detected.description ?? "",
     dimensions: detected.dimensions ?? "",
     specs: list(detected.specs),
+    colors: list(detected.colors).filter((c) => typeof c?.name === "string" && typeof c?.hex === "string"),
     tags: list(detected.tags),
     highlights: list(detected.highlights),
     keywords: list(detected.keywords),

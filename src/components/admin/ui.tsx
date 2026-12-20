@@ -35,13 +35,13 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-8 gap-1.5 px-2.5 text-[13px]",
-  md: "h-10 gap-2 px-4 text-sm",
-  icon: "h-10 w-10 text-sm",
+  sm: "h-8 gap-1.5 px-2.5 text-xs",
+  md: "h-10 gap-2 px-4 text-[13px]",
+  icon: "h-10 w-10 text-[13px]",
   // Phones: a 44px touch target. From sm up: compact like "sm".
-  touch: "h-11 gap-2 px-4 text-sm sm:h-9 sm:gap-1.5 sm:px-3 sm:text-[13px]",
+  touch: "h-11 gap-2 px-4 text-[13px] sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs",
   // Phones: a 44px square icon button. From sm up: a compact button with its label.
-  "touch-icon": "h-11 w-11 text-sm sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3 sm:text-[13px]",
+  "touch-icon": "h-11 w-11 text-[13px] sm:h-9 sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs",
 };
 
 export const buttonClass = (variant: Variant = "secondary", size: Size = "md", extra = "") =>
@@ -108,7 +108,7 @@ export function Badge({
   return (
     <span
       className={`inline-flex items-center rounded-md font-semibold whitespace-nowrap ring-1 ring-inset ${
-        size === "sm" ? "gap-1 px-1.5 py-px text-[11px]" : "gap-1.5 px-2 py-0.5 text-xs"
+        size === "sm" ? "gap-1 px-1.5 py-px text-[10px]" : "gap-1.5 px-2 py-0.5 text-[11px]"
       } ${TONES[tone].badge}`}
     >
       {dot && <span className={`h-1.5 w-1.5 rounded-full ${TONES[tone].dot}`} aria-hidden />}
@@ -120,7 +120,7 @@ export function Badge({
 export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
   return (
     <nav aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center gap-1 text-[13px] text-slate">
+      <ol className="flex flex-wrap items-center gap-1 text-xs text-slate">
         {items.map((item, i) => (
           <li key={item.label} className="flex items-center gap-1">
             {i > 0 && <ChevronRight className="h-3.5 w-3.5 text-slate/60" aria-hidden />}
@@ -159,8 +159,8 @@ export function PageHeader({
             <Breadcrumbs items={breadcrumbs} />
           </div>
         )}
-        <h1 className="text-[1.625rem] font-bold leading-tight tracking-[-0.025em] text-ink">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate">{description}</p>}
+        <h1 className="text-2xl font-bold leading-tight tracking-[-0.025em] text-ink">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-slate">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -171,16 +171,16 @@ export function PageHeader({
 // Phones keep a 44px field and 16px text, so iOS doesn't zoom in on focus.
 // The input leaves room on the left for an icon with `panelInputIconClass`.
 const panelFieldBase =
-  "w-full rounded-md border border-line bg-white pl-10 pr-3 text-base text-ink transition-[border-color,box-shadow] placeholder:text-slate/55 hover:border-slate/35 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/15 sm:pl-9 sm:text-[13px]";
+  "w-full rounded-md border border-line bg-white pl-10 pr-3 text-base text-ink transition-[border-color,box-shadow] placeholder:text-slate/55 hover:border-slate/35 focus:border-primary focus:outline-none focus-visible:outline-none! focus:ring-[3px] focus:ring-primary/15 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/15 sm:pl-9 sm:text-xs";
 export const panelInputClass = `h-11 sm:h-9 ${panelFieldBase}`;
 export const panelTextareaClass = `resize-y py-2.5 leading-snug sm:py-2 ${panelFieldBase}`;
 /** Icon inside a panel input or textarea, without the vertical position. */
 export const panelIconBaseClass = "pointer-events-none absolute left-3.5 h-4 w-4 text-slate/55 sm:left-3";
 /** Icon inside a panel input, centred. */
 export const panelInputIconClass = `${panelIconBaseClass} top-1/2 -translate-y-1/2`;
-export const panelLabelClass = "mb-1 block text-xs font-medium text-ink/75";
-export const panelHintClass = "mt-1 text-[11px] leading-snug text-slate";
-export const panelFieldErrorClass = "admin-fade-in mt-1 text-xs font-medium text-red-600";
+export const panelLabelClass = "mb-1 block text-[11px] font-medium text-ink/75";
+export const panelHintClass = "mt-1 text-[10px] leading-snug text-slate";
+export const panelFieldErrorClass = "admin-fade-in mt-1 text-[11px] font-medium text-red-600";
 
 export function Card({ className = "", children }: { className?: string; children: ReactNode }) {
   return (
@@ -191,7 +191,7 @@ export function Card({ className = "", children }: { className?: string; childre
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate">{children}</h2>;
+  return <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate">{children}</h2>;
 }
 
 export function formatRelative(iso: string | null): string {

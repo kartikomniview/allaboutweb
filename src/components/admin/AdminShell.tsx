@@ -100,7 +100,7 @@ export function scrollRootOf(el: Element): HTMLElement | null {
 
 const FOCUS_ROUTES = ["/admin/ecatalog/new"];
 
-function BrandMark({ letter = "C", className = "h-8 w-8 text-sm" }: { letter?: string; className?: string }) {
+function BrandMark({ letter = "C", className = "h-8 w-8 text-[13px]" }: { letter?: string; className?: string }) {
   return (
     <span className={`grid shrink-0 place-items-center rounded-lg bg-primary font-bold uppercase text-white ${className}`}>
       {letter}
@@ -114,10 +114,10 @@ function Brand({ storeName }: { storeName: string }) {
     <Link href="/admin/dashboard" className="flex min-w-0 items-center gap-2.5">
       <BrandMark letter={storeName.charAt(0) || "C"} />
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[15px] font-bold tracking-[-0.01em] text-ink" title={storeName}>
+        <span className="block truncate text-sm font-bold tracking-[-0.01em] text-ink" title={storeName}>
           {storeName}
         </span>
-        <span className="block text-[11px] font-medium text-slate">Catalog24 · Store admin</span>
+        <span className="block text-[10px] font-medium text-slate">Catalog24 · Store admin</span>
       </span>
     </Link>
   );
@@ -138,7 +138,7 @@ function SidebarContent({
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         {navFor(user).map(({ group, items }) => (
           <div key={group} className="mb-5">
-            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate/80">{group}</p>
+            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate/80">{group}</p>
             <ul className="flex flex-col gap-0.5">
               {items.map(({ href, label, icon: Icon }) => {
                 const active = pathname.startsWith(href);
@@ -148,7 +148,7 @@ function SidebarContent({
                       href={href}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
-                      className={`group flex h-9 items-center gap-2.5 rounded-md px-3 text-sm transition-colors ${
+                      className={`group flex h-9 items-center gap-2.5 rounded-md px-3 text-[13px] transition-colors ${
                         active
                           ? "bg-ink/[0.06] font-semibold text-ink"
                           : "font-medium text-slate hover:bg-ink/[0.04] hover:text-ink"
@@ -172,12 +172,12 @@ function SidebarContent({
             href={liveUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-9 items-center gap-2.5 rounded-md px-3 text-sm font-medium text-slate transition-colors hover:bg-ink/[0.04] hover:text-ink"
+            className="flex h-9 items-center gap-2.5 rounded-md px-3 text-[13px] font-medium text-slate transition-colors hover:bg-ink/[0.04] hover:text-ink"
           >
             <ArrowUpRight className="h-4 w-4 text-slate/80" aria-hidden />
             View live catalog
           </a>
-          <p className="truncate px-3 text-[11px] text-slate/80" title={liveUrl}>
+          <p className="truncate px-3 text-[10px] text-slate/80" title={liveUrl}>
             {liveUrl.replace(/^https?:\/\//, "")}
           </p>
         </div>
@@ -185,14 +185,14 @@ function SidebarContent({
 
       <div className="border-t border-line p-3">
         <div className="flex items-center gap-3 rounded-md px-2 py-2">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-[13px] font-semibold uppercase text-white">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold uppercase text-white">
             {user.email.charAt(0)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-ink" title={user.email}>
+            <p className="truncate text-xs font-semibold text-ink" title={user.email}>
               {user.email}
             </p>
-            <p className="text-[11px] text-slate">Store owner</p>
+            <p className="text-[10px] text-slate">Store owner</p>
           </div>
         </div>
       </div>
@@ -225,7 +225,7 @@ function MobileTabBar({ user, pathname }: { user: AdminUser; pathname: string })
                 onPointerDown={ripple}
                 aria-current={active ? "page" : undefined}
                 aria-label={main ? "Add product" : undefined}
-                className={`relative flex h-full flex-col items-center justify-center gap-0.5 overflow-hidden text-[10.5px] leading-none transition-colors ${
+                className={`relative flex h-full flex-col items-center justify-center gap-0.5 overflow-hidden text-[9.5px] leading-none transition-colors ${
                   active ? "font-semibold text-ink" : "font-medium text-slate hover:text-ink"
                 }`}
               >
@@ -253,7 +253,7 @@ function MobileTabBar({ user, pathname }: { user: AdminUser; pathname: string })
 }
 
 // The store's logo, or its initial on the brand colour.
-function StoreAvatar({ name, logo, className = "h-8 w-8 text-sm" }: { name: string; logo?: string; className?: string }) {
+function StoreAvatar({ name, logo, className = "h-8 w-8 text-[13px]" }: { name: string; logo?: string; className?: string }) {
   if (logo) {
     return (
       <span className={`block shrink-0 overflow-hidden rounded-md bg-white ring-1 ring-inset ring-ink/[0.08] ${className}`}>
@@ -265,9 +265,9 @@ function StoreAvatar({ name, logo, className = "h-8 w-8 text-sm" }: { name: stri
   return <BrandMark letter={name.charAt(0) || "C"} className={`rounded-md! ${className}`} />;
 }
 
-// Phones and tablets: the account sheet, opened from the avatar in the top bar. It holds
-// what the desktop sidebar and header show around the pages: the live catalog, the
-// signed-in email, Install app and Log out.
+// The account menu, opened from the avatar in the top bar: the live catalog, the signed-in
+// email, Install app and Log out. Phones and tablets: a sheet from the bottom. Desktop: a
+// small dropdown under the avatar.
 function AccountSheet({
   user,
   logo,
@@ -288,10 +288,10 @@ function AccountSheet({
   const panelRef = useOverlay<HTMLDivElement>(onClose, loggingOut);
   const liveUrl = storeUrlFor(user.store.slug, window.location);
   const row =
-    "relative flex min-h-12 w-full items-center gap-3 overflow-hidden px-4 text-left text-[15px] font-medium text-ink transition-colors hover:bg-paper";
+    "relative flex min-h-12 w-full items-center gap-3 overflow-hidden px-4 text-left text-sm font-medium text-ink transition-colors hover:bg-paper";
   return (
     <div
-      className="admin-fade-in fixed inset-0 z-50 flex items-end bg-ink/40 lg:hidden"
+      className="admin-fade-in fixed inset-0 z-50 flex items-end bg-ink/40 lg:items-start lg:justify-end lg:bg-transparent lg:px-5 lg:pt-[3.75rem]"
       onClick={(e) => e.target === e.currentTarget && !loggingOut && onClose()}
     >
       <div
@@ -300,14 +300,14 @@ function AccountSheet({
         aria-modal="true"
         aria-label="Account"
         tabIndex={-1}
-        className="admin-pop-in w-full overflow-hidden rounded-t-lg bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl focus:outline-none"
+        className="admin-pop-in w-full overflow-hidden rounded-t-lg bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl focus:outline-none lg:w-80 lg:rounded-lg lg:border lg:border-line lg:pb-1 lg:shadow-[0_16px_40px_-12px_rgba(1,18,60,0.25)]"
       >
-        <span className="mx-auto mt-2 block h-1 w-10 rounded-full bg-line" aria-hidden />
+        <span className="mx-auto mt-2 block h-1 w-10 rounded-full bg-line lg:hidden" aria-hidden />
         <div className="flex items-center gap-3 px-4 pb-3 pt-3">
-          <StoreAvatar name={user.store.name} logo={logo} className="h-12 w-12 text-lg" />
+          <StoreAvatar name={user.store.name} logo={logo} className="h-12 w-12 text-[17px]" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[16px] font-bold tracking-[-0.01em] text-ink">{user.store.name}</p>
-            <p className="truncate text-[13px] text-slate">{user.email}</p>
+            <p className="truncate text-[15px] font-bold tracking-[-0.01em] text-ink">{user.store.name}</p>
+            <p className="truncate text-xs text-slate">{user.email}</p>
           </div>
         </div>
         <div className="border-t border-line py-1">
@@ -315,7 +315,7 @@ function AccountSheet({
             <ArrowUpRight className="h-5 w-5 text-slate" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block leading-tight">View live catalog</span>
-              <span className="block truncate text-[12px] font-normal text-slate">{liveUrl.replace(/^https?:\/\//, "")}</span>
+              <span className="block truncate text-[11px] font-normal text-slate">{liveUrl.replace(/^https?:\/\//, "")}</span>
             </span>
             <ChevronRight className="h-4 w-4 text-slate" aria-hidden />
           </a>
@@ -406,8 +406,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-red-50 text-red-600">
             <TriangleAlert className="h-5 w-5" aria-hidden />
           </span>
-          <h1 className="mt-4 text-base font-semibold text-ink">Connection problem</h1>
-          <p className="mt-1 text-sm leading-relaxed text-slate">{error}</p>
+          <h1 className="mt-4 text-[15px] font-semibold text-ink">Connection problem</h1>
+          <p className="mt-1 text-[13px] leading-relaxed text-slate">{error}</p>
           <Button
             variant="primary"
             className="mt-5 w-full"
@@ -481,33 +481,22 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           Phones and tablets: the page scrolls, under the sticky top bar. */}
       <div className="flex flex-1 flex-col lg:h-dvh lg:flex-none lg:pl-64">
         {/* Phones and tablets: a slim app bar (store logo, page title, account). Desktop:
-            the page title, Install app and Log out. */}
+            the page title, Install app and the account avatar (Log out is in its menu). */}
         <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line bg-white/90 pl-3 pr-1.5 backdrop-blur sm:pl-4 sm:pr-2.5 lg:h-16 lg:px-5">
           <Link href="/admin/dashboard" className="flex min-w-0 items-center gap-2.5 lg:hidden">
             <StoreAvatar name={storeName} logo={storeDetails?.logo} />
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-[16px] font-bold tracking-[-0.015em] text-ink">{pageTitle ?? storeName}</span>
-              {pageTitle && <span className="block truncate text-[11.5px] font-medium text-slate">{storeName}</span>}
+              <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-ink">{pageTitle ?? storeName}</span>
+              {pageTitle && <span className="block truncate text-[10.5px] font-medium text-slate">{storeName}</span>}
             </span>
           </Link>
-          {pageTitle && <h2 className="hidden truncate text-[15px] font-semibold text-ink lg:block">{pageTitle}</h2>}
-          <div className="flex shrink-0 items-center gap-0.5 lg:gap-2">
+          {pageTitle && <h2 className="hidden truncate text-sm font-semibold text-ink lg:block">{pageTitle}</h2>}
+          <div className="flex shrink-0 items-center gap-1 lg:gap-2">
             {install.available && (
-              <>
-                <button
-                  type="button"
-                  onClick={startInstall}
-                  onPointerDown={ripple}
-                  aria-label="Install app"
-                  className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-full text-ink hover:bg-ink/[0.05] lg:hidden"
-                >
-                  <Download className="h-5 w-5" aria-hidden />
-                </button>
-                <Button variant="share" size="sm" onClick={startInstall} className="hidden lg:inline-flex">
-                  <Download className="h-4 w-4" aria-hidden />
-                  Install app
-                </Button>
-              </>
+              <Button variant="share" size="sm" onClick={startInstall}>
+                <Download className="h-4 w-4" aria-hidden />
+                Install app
+              </Button>
             )}
             <button
               type="button"
@@ -515,16 +504,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               onPointerDown={ripple}
               aria-label="Account and log out"
               aria-haspopup="dialog"
-              className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-full lg:hidden"
+              aria-expanded={accountOpen}
+              className="relative grid h-11 w-11 place-items-center overflow-hidden rounded-full"
             >
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-[13px] font-semibold uppercase text-white">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-xs font-semibold uppercase text-white">
                 {user.email.charAt(0)}
               </span>
             </button>
-            <Button variant="danger-soft" size="sm" onClick={handleLogout} loading={loggingOut} className="hidden lg:inline-flex">
-              {!loggingOut && <LogOut className="h-4 w-4" aria-hidden />}
-              {loggingOut ? "Logging out…" : "Log out"}
-            </Button>
           </div>
         </header>
         {/* Bottom padding on phones and tablets keeps the end of the page clear of the tab bar. */}

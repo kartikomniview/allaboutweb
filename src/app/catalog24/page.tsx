@@ -148,7 +148,7 @@ function PrimaryCta({ className = "" }: { className?: string }) {
   return (
     <Link
       href={REGISTER}
-      className={`group inline-flex h-12 items-center justify-center gap-2 rounded-md bg-button px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(20,62,59,0.8)] transition-colors hover:bg-button-hover sm:px-7 ${className}`}
+      className={`group inline-flex h-12 items-center justify-center gap-2 rounded-md bg-button px-6 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(20,62,59,0.8)] transition-colors hover:bg-button-hover sm:px-7 ${className}`}
     >
       Create your store
       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
@@ -167,20 +167,20 @@ export default function Catalog24HomePage() {
             <div className="text-center lg:text-left">
               <p
                 data-reveal="up"
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#c4501a] shadow-[0_1px_2px_rgba(196,80,26,0.15)] ring-1 ring-inset ring-primary/20 sm:bg-tint sm:text-xs sm:shadow-none sm:ring-0"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-semibold text-[#c4501a] shadow-[0_1px_2px_rgba(196,80,26,0.15)] ring-1 ring-inset ring-primary/20 sm:bg-tint sm:text-[11px] sm:shadow-none sm:ring-0"
               >
                 <Store className="h-3.5 w-3.5" aria-hidden />
                 Works for every business
               </p>
               <h1
                 data-reveal="up"
-                className="mt-3 text-[1.625rem] font-bold leading-[1.18] tracking-[-0.025em] text-ink [--reveal-delay:80ms] sm:mt-4 sm:text-4xl sm:leading-[1.12] sm:tracking-[-0.03em] lg:text-[2.75rem]"
+                className="mt-3 text-2xl font-bold leading-[1.18] tracking-[-0.025em] text-ink [--reveal-delay:80ms] sm:mt-4 sm:text-[33px] sm:leading-[1.12] sm:tracking-[-0.03em] lg:text-[40px]"
               >
                 Create your own <span className="block text-primary">digital catalog</span>
               </h1>
               <p
                 data-reveal="up"
-                className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate [--reveal-delay:160ms] sm:mt-4 sm:text-base sm:leading-7 lg:mx-0"
+                className="mx-auto mt-3 max-w-md text-[13px] leading-6 text-slate [--reveal-delay:160ms] sm:mt-4 sm:text-[15px] sm:leading-7 lg:mx-0"
               >
                 Add products with just a photo and AI fills in the details. Share one link, and customers enquire on
                 WhatsApp.
@@ -193,7 +193,7 @@ export default function Catalog24HomePage() {
                 className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 [--reveal-delay:320ms] sm:mt-8 sm:gap-x-6 lg:justify-start lg:border-t lg:border-line lg:pt-6"
               >
                 {["Ready in 2 minutes", "No app to install", "Works on any phone"].map((point) => (
-                  <li key={point} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate sm:text-[13px]">
+                  <li key={point} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate sm:text-xs">
                     <span className="grid h-4 w-4 place-items-center rounded-full bg-emerald-100 text-emerald-700">
                       <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden />
                     </span>
@@ -214,13 +214,13 @@ export default function Catalog24HomePage() {
         <section className="border-y border-line bg-paper">
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-14 header:px-8">
             <div className="mx-auto max-w-2xl text-center">
-              <p data-reveal="up" className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary sm:text-xs">
+              <p data-reveal="up" className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary sm:text-[11px]">
                 Made for every kind of shop
               </p>
-              <h2 data-reveal="up" className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-ink [--reveal-delay:80ms] sm:mt-2 sm:text-3xl">
+              <h2 data-reveal="up" className="mt-1.5 text-lg font-bold tracking-[-0.02em] text-ink [--reveal-delay:80ms] sm:mt-2 sm:text-[28px]">
                 Whatever you sell, show it well
               </h2>
-              <p data-reveal="up" className="mt-1.5 text-[13px] text-slate [--reveal-delay:120ms] sm:mt-2 sm:text-base">
+              <p data-reveal="up" className="mt-1.5 text-xs text-slate [--reveal-delay:120ms] sm:mt-2 sm:text-[15px]">
                 Tap your business to see what you get.
               </p>
             </div>
@@ -235,10 +235,10 @@ export default function Catalog24HomePage() {
         <section id="how-it-works" className="scroll-mt-16 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-20 header:px-8">
             <div className="mx-auto max-w-2xl text-center">
-              <p data-reveal="up" className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary sm:text-xs">
+              <p data-reveal="up" className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary sm:text-[11px]">
                 How it works
               </p>
-              <h2 data-reveal="up" className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-ink [--reveal-delay:80ms] sm:mt-2 sm:text-4xl">
+              <h2 data-reveal="up" className="mt-1.5 text-lg font-bold tracking-[-0.02em] text-ink [--reveal-delay:80ms] sm:mt-2 sm:text-[33px]">
                 Live in three simple steps
               </h2>
             </div>
@@ -257,8 +257,8 @@ export default function Catalog24HomePage() {
                     </span>
                   </span>
                   <div className="min-w-0 sm:mt-4">
-                    <h3 className="text-sm font-semibold text-ink sm:text-base">{title}</h3>
-                    <p className="mt-0.5 text-[13px] leading-5 text-slate sm:mt-1 sm:text-sm sm:leading-6">{text}</p>
+                    <h3 className="text-[13px] font-semibold text-ink sm:text-[15px]">{title}</h3>
+                    <p className="mt-0.5 text-xs leading-5 text-slate sm:mt-1 sm:text-[13px] sm:leading-6">{text}</p>
                   </div>
                 </li>
               ))}
@@ -273,10 +273,10 @@ export default function Catalog24HomePage() {
         <section className="bg-paper">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-20 header:px-8">
             <div className="mx-auto max-w-2xl text-center">
-              <p data-reveal="up" className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary sm:text-xs">
+              <p data-reveal="up" className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary sm:text-[11px]">
                 Why Catalog24
               </p>
-              <h2 data-reveal="up" className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-ink [--reveal-delay:80ms] sm:mt-2 sm:text-4xl">
+              <h2 data-reveal="up" className="mt-1.5 text-lg font-bold tracking-[-0.02em] text-ink [--reveal-delay:80ms] sm:mt-2 sm:text-[33px]">
                 Everything your customers need
               </h2>
             </div>
@@ -292,8 +292,8 @@ export default function Catalog24HomePage() {
                     <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={1.75} aria-hidden />
                   </span>
                   <div className="mt-2.5 sm:mt-0">
-                    <h3 className="text-[13px] font-semibold leading-snug text-ink sm:text-[15px]">{title}</h3>
-                    <p className="mt-1 text-xs leading-[1.45] text-slate sm:text-sm sm:leading-6">{text}</p>
+                    <h3 className="text-xs font-semibold leading-snug text-ink sm:text-sm">{title}</h3>
+                    <p className="mt-1 text-[11px] leading-[1.45] text-slate sm:text-[13px] sm:leading-6">{text}</p>
                   </div>
                 </li>
               ))}
@@ -309,8 +309,8 @@ export default function Catalog24HomePage() {
                 <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden />
               </span>
               <div>
-                <p className="text-[15px] font-semibold text-ink sm:text-base">See a real store in action</p>
-                <p className="mt-0.5 text-[13px] leading-5 text-slate sm:text-sm">
+                <p className="text-sm font-semibold text-ink sm:text-[15px]">See a real store in action</p>
+                <p className="mt-0.5 text-xs leading-5 text-slate sm:text-[13px]">
                   Browse our demo catalog the way your customers will.
                 </p>
               </div>
@@ -318,7 +318,7 @@ export default function Catalog24HomePage() {
             <Link
               data-reveal="up"
               href={CATALOG_DEMO_BASE}
-              className="group inline-flex h-11 w-full max-w-xs shrink-0 items-center justify-center gap-2 rounded-md border border-primary/25 bg-white px-6 text-[15px] font-semibold text-ink shadow-[0_1px_2px_rgba(196,80,26,0.12)] transition-colors [--reveal-delay:80ms] hover:border-primary/45 sm:w-auto"
+              className="group inline-flex h-11 w-full max-w-xs shrink-0 items-center justify-center gap-2 rounded-md border border-primary/25 bg-white px-6 text-sm font-semibold text-ink shadow-[0_1px_2px_rgba(196,80,26,0.12)] transition-colors [--reveal-delay:80ms] hover:border-primary/45 sm:w-auto"
             >
               View live demo
               <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden />
@@ -330,13 +330,13 @@ export default function Catalog24HomePage() {
         <section id="pricing" className="scroll-mt-16 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-20 header:px-8">
             <div className="mx-auto max-w-2xl text-center">
-              <p data-reveal="up" className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary sm:text-xs">
+              <p data-reveal="up" className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary sm:text-[11px]">
                 Pricing
               </p>
-              <h2 data-reveal="up" className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-ink [--reveal-delay:80ms] sm:mt-2 sm:text-4xl">
+              <h2 data-reveal="up" className="mt-1.5 text-lg font-bold tracking-[-0.02em] text-ink [--reveal-delay:80ms] sm:mt-2 sm:text-[33px]">
                 Simple, affordable plans
               </h2>
-              <p data-reveal="up" className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate [--reveal-delay:160ms] sm:mt-3 sm:text-base sm:leading-7">
+              <p data-reveal="up" className="mx-auto mt-2 max-w-md text-[13px] leading-6 text-slate [--reveal-delay:160ms] sm:mt-3 sm:text-[15px] sm:leading-7">
                 Choose the plan that fits your business. Every plan has the same features; only the number of products
                 changes.
               </p>
@@ -354,15 +354,15 @@ export default function Catalog24HomePage() {
                   }`}
                 >
                   {featured && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-white">
                       Most popular
                     </span>
                   )}
                   <p className="flex items-baseline gap-1 text-ink">
-                    <span className={`font-bold tracking-[-0.03em] tabular-nums ${featured ? "text-4xl lg:text-5xl" : "text-3xl lg:text-4xl"}`}>
+                    <span className={`font-bold tracking-[-0.03em] tabular-nums ${featured ? "text-[33px] lg:text-[44px]" : "text-[28px] lg:text-[33px]"}`}>
                       ₹{inr(price)}
                     </span>
-                    <span className="text-sm font-medium text-slate">/month</span>
+                    <span className="text-[13px] font-medium text-slate">/month</span>
                   </p>
                   <div
                     className={`mt-4 flex items-center gap-3 rounded-md px-4 py-3 ring-1 ring-inset ${
@@ -371,13 +371,13 @@ export default function Catalog24HomePage() {
                   >
                     <Layers className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden />
                     <p className="text-ink">
-                      <span className="text-xl font-bold tabular-nums">{inr(products)}</span>{" "}
-                      <span className="text-sm font-medium text-slate">products</span>
+                      <span className="text-lg font-bold tabular-nums">{inr(products)}</span>{" "}
+                      <span className="text-[13px] font-medium text-slate">products</span>
                     </p>
                   </div>
                   <ul className="mt-4 divide-y divide-line">
                     {PLAN_FEATURES.map(({ icon: Icon, label }) => (
-                      <li key={label} className="flex items-center gap-3 py-2.5 text-sm text-ink">
+                      <li key={label} className="flex items-center gap-3 py-2.5 text-[13px] text-ink">
                         <Icon
                           className={`h-[18px] w-[18px] shrink-0 ${
                             Icon === WhatsAppIcon ? "text-whatsapp" : featured ? "text-primary" : "text-sky-600"
@@ -389,7 +389,7 @@ export default function Catalog24HomePage() {
                   </ul>
                   <Link
                     href={REGISTER}
-                    className={`mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 text-[15px] font-semibold transition-colors ${
+                    className={`mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-semibold transition-colors ${
                       featured
                         ? "bg-button text-white hover:bg-button-hover"
                         : "border border-line bg-white text-ink hover:border-slate/35 hover:bg-paper"
@@ -407,7 +407,7 @@ export default function Catalog24HomePage() {
         {/* FAQ: one card per question */}
         <section id="faq" className="scroll-mt-16 bg-white">
           <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-20">
-            <h2 data-reveal="up" className="text-center text-xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+            <h2 data-reveal="up" className="text-center text-lg font-bold tracking-[-0.02em] text-ink sm:text-[33px]">
               Questions
             </h2>
             <div className="mt-6 flex flex-col gap-2 sm:mt-8 sm:gap-2.5">
@@ -416,13 +416,13 @@ export default function Catalog24HomePage() {
                   key={item.q}
                   className="group rounded-lg border border-line bg-white px-4 py-3.5 transition-colors open:border-primary/30 open:bg-tint/40 sm:px-5 sm:py-4"
                 >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-ink sm:text-[15px] [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-semibold text-ink sm:text-sm [&::-webkit-details-marker]:hidden">
                     {item.q}
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-paper text-slate transition-colors group-open:bg-white group-open:text-primary">
                       <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
                     </span>
                   </summary>
-                  <p className="pt-2 text-[13px] leading-6 text-slate sm:text-sm">{item.a}</p>
+                  <p className="pt-2 text-xs leading-6 text-slate sm:text-[13px]">{item.a}</p>
                 </details>
               ))}
             </div>
@@ -432,13 +432,13 @@ export default function Catalog24HomePage() {
         {/* Final call to action */}
         <section className="bg-secondary">
           <div className="mx-auto max-w-3xl px-4 py-10 text-center sm:px-6 sm:py-20">
-            <h2 className="text-xl font-bold tracking-[-0.02em] text-white sm:text-4xl">Ready to share your products?</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-white/70 sm:mt-3 sm:text-base sm:leading-7">
+            <h2 className="text-lg font-bold tracking-[-0.02em] text-white sm:text-[33px]">Ready to share your products?</h2>
+            <p className="mx-auto mt-2 max-w-md text-[13px] leading-6 text-white/70 sm:mt-3 sm:text-[15px] sm:leading-7">
               Create your store now. It takes about two minutes.
             </p>
             <Link
               href={REGISTER}
-              className="group mt-6 inline-flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-md bg-white px-7 text-[15px] font-semibold text-ink transition-colors hover:bg-paper sm:mt-7 sm:h-14 sm:w-auto sm:px-8 sm:text-base"
+              className="group mt-6 inline-flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-md bg-white px-7 text-sm font-semibold text-ink transition-colors hover:bg-paper sm:mt-7 sm:h-14 sm:w-auto sm:px-8 sm:text-[15px]"
             >
               Create your store
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" aria-hidden />
