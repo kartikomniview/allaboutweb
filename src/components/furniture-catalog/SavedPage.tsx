@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
-import { discountPercent } from '@/lib/adminProducts';
+import { Heart, Trash2 } from 'lucide-react';
+import { discountPercent, type CatalogProduct } from '@/lib/adminProducts';
+import { storeUrlFor } from '@/lib/catalogDomain';
 import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
 import { WHATSAPP_MESSAGES, formatINR, formatPrice } from './data';
 import { ProductVisual, WhatsAppIcon, productSubPath, useCatalog } from './shared';
@@ -10,9 +12,12 @@ import { ProductVisual, WhatsAppIcon, productSubPath, useCatalog } from './share
 // Flat, bordered panels with square corners (matches Contact).
 // On desktop they also get the soft shadow of the catalog's section panels.
 const panel = 'border border-neutral-200 bg-white md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)]';
+// Square, dark when ticked (the browser's own box, tinted).
+const checkbox = 'h-4 w-4 shrink-0 cursor-pointer accent-neutral-900';
 
-// The Saved tab (/saved): the shopper's wishlist. The whole list goes to the store on
-// WhatsApp in one message, asking for the best price.
+// The Saved tab (/saved): the shopper's wishlist. Each item has its own actions (ask for
+// its best price on WhatsApp, remove it). Ticking items, or "Select all", brings up a bar
+// that does the same for all of them at once: one WhatsApp message with the whole list.
 export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
   const {
     store,
@@ -21,15 +26,30 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
     href,
     embedded,
     saved,
-    toggleSaved,
+    removeSaved,
     clearSaved,
     markInAppNavigation,
     onWhatsAppLinkClick,
   } = useCatalog();
+  const [ticked, setTicked] = useState<string[]>([]);
 
   // Products can be unpublished while they sit in the list; those are skipped.
   const items = saved.flatMap((id) => products.find((p) => p.id === id) ?? []);
-  const itemsLabel = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+  const itemsLabel = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`;
+  // Only items still in the list count as ticked (one may have been removed since).
+  const selected = items.filter((p) => ticked.includes(p.id));
+  const allTicked = items.length > 0 && selected.length === items.length;
+
+  const toggle = (id: string) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+  const toggleAll = () => setTicked(allTicked ? [] : items.map((p) => p.id));
+  const remove = (ids: string[]) => {
+    removeSaved(ids);
+    setTicked((t) => t.filter((x) => !ids.includes(x)));
+  };
+
+  // One product's "best price" message, with the link to its page.
+  const productMessage = (p: CatalogProduct) =>
+    WHATSAPP_MESSAGES.product(store.name, p, `${storeUrlFor(store.slug)}${productSubPath(p.id)}`);
 
   if (items.length === 0) {
     return (
@@ -37,7 +57,7 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
         <Heart className="mx-auto h-8 w-8 text-neutral-300" strokeWidth={1.5} />
         <h2 className="text-[13px] font-semibold text-[#111111]">No saved items yet</h2>
         <p className="mx-auto max-w-xs text-[11px] leading-relaxed text-neutral-500">
-          Open any product and tap the heart to save it here. Then send your list on WhatsApp for the best price.
+          Open any product and tap the heart to save it here. Then ask for the best price on WhatsApp.
         </p>
         <button
           onClick={onBrowse}
@@ -50,25 +70,49 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
   }
 
   return (
-    <div className="space-y-3 pt-1 md:space-y-5 md:pt-2">
+    <div className="space-y-3 pt-1 md:space-y-4 md:pt-2">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-sm font-semibold text-[#111111] md:text-[22px] md:font-bold">
-          Saved <span className="text-[11px] font-normal text-neutral-500 md:text-[13px]">· {itemsLabel}</span>
+          Saved <span className="text-[11px] font-normal text-neutral-500 md:text-[13px]">· {itemsLabel(items.length)}</span>
         </h2>
         <button
-          onClick={clearSaved}
+          onClick={() => {
+            clearSaved();
+            setTicked([]);
+          }}
           className="text-[10px] font-medium uppercase tracking-[0.06em] text-neutral-500 transition-colors hover:text-red-600"
         >
           Clear all
         </button>
       </div>
 
+      {/* Select all */}
+      <label className={`${panel} flex cursor-pointer items-center gap-3 px-3 py-2.5 md:px-4`}>
+        <input type="checkbox" checked={allTicked} onChange={toggleAll} className={checkbox} />
+        <span className="flex-1 text-xs font-medium text-[#111111]">Select all</span>
+        {selected.length > 0 && <span className="text-[11px] text-neutral-500">{selected.length} selected</span>}
+      </label>
+
       {/* Items — one panel with hairlines on phones; separate cards in two or three columns on desktop */}
       <ul className={`${panel} divide-y divide-neutral-100 md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:border-0 md:bg-transparent md:shadow-none xl:grid-cols-3`}>
         {items.map((product) => {
           const off = discountPercent(product.price, product.originalPrice);
+          const isTicked = ticked.includes(product.id);
           return (
-            <li key={product.id} className="flex items-center gap-3 p-3 md:gap-4 md:border md:border-neutral-200 md:bg-white md:p-4 md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)]">
+            <li
+              key={product.id}
+              className={`flex items-start gap-3 p-3 transition-colors md:gap-4 md:border md:p-4 md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)] ${
+                isTicked ? 'bg-neutral-50 md:border-neutral-900' : 'md:border-neutral-200 md:bg-white'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={isTicked}
+                onChange={() => toggle(product.id)}
+                aria-label={`Select ${product.productName}`}
+                className={`${checkbox} mt-7 md:mt-10`}
+              />
+
               <Link
                 href={href(productSubPath(product.id))}
                 scroll={false}
@@ -96,36 +140,60 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
                     </>
                   )}
                 </p>
-              </div>
 
-              <div className="flex shrink-0 flex-col items-end gap-1.5">
-                <button
-                  onClick={() => toggleSaved(product.id)}
-                  aria-label={`Remove ${product.productName} from saved`}
-                  title="Remove from saved"
-                  className="flex h-8 w-8 items-center justify-center text-red-500 transition-colors hover:bg-red-50"
-                >
-                  <Heart className="h-4 w-4 fill-current" />
-                </button>
+                {/* This item's actions */}
+                <div className="mt-2.5 flex items-center gap-2">
+                  <a
+                    href={whatsAppUrl(productMessage(product))}
+                    onClick={onWhatsAppLinkClick}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 border border-[#25D366] px-2.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#128C4A] transition-colors hover:bg-[#25D366]/10"
+                  >
+                    <WhatsAppIcon className="h-3.5 w-3.5" />
+                    Get best price
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => remove([product.id])}
+                    aria-label={`Remove ${product.productName} from saved`}
+                    className="inline-flex h-8 items-center gap-1 px-2 text-[10px] font-medium uppercase tracking-[0.04em] text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                    Remove
+                  </button>
+                </div>
               </div>
             </li>
           );
         })}
       </ul>
 
-      {/* Share button — stays visible above the bottom navigation (phones) */}
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 md:static md:flex md:justify-end">
-        <a
-          href={whatsAppUrl(WHATSAPP_MESSAGES.savedList(store.name, items))}
-          onClick={onWhatsAppLinkClick}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex h-12 items-center justify-center gap-2 bg-[#25D366] px-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-white shadow-[0_4px_12px_-4px_rgba(0,0,0,0.25)] transition-colors hover:bg-[#1fb855] md:px-6 md:shadow-none"
-        >
-          <WhatsAppIcon className="h-4 w-4" />
-          Get best price on WhatsApp
-        </a>
-      </div>
+      {/* Ticked items: one action for all of them. Stays above the bottom navigation (phones). */}
+      {selected.length > 0 && (
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 border border-neutral-200 bg-white p-2 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.25)] animate-in fade-in slide-in-from-bottom-2 duration-200 md:bottom-4">
+          <button
+            type="button"
+            onClick={() => remove(selected.map((p) => p.id))}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 px-3 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-red-50 hover:text-red-600"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden />
+            Remove
+          </button>
+          <a
+            href={whatsAppUrl(
+              selected.length === 1 ? productMessage(selected[0]) : WHATSAPP_MESSAGES.savedList(store.name, selected),
+            )}
+            onClick={onWhatsAppLinkClick}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-11 flex-1 items-center justify-center gap-2 bg-[#25D366] px-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855]"
+          >
+            <WhatsAppIcon className="h-4 w-4" />
+            Get best price · {itemsLabel(selected.length)}
+          </a>
+        </div>
+      )}
     </div>
   );
 }

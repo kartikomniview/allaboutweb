@@ -61,6 +61,8 @@ export type CatalogContextValue = {
   /** Saves the product, or removes it when it's already saved. */
   toggleSaved: (id: string) => void;
   clearSaved: () => void;
+  /** Takes these products off the Saved list in one go. */
+  removeSaved: (ids: readonly string[]) => void;
   /**
    * True when the catalog runs in an iframe (a live demo on a landing page). Navigations then
    * replace the history entry instead of adding one, so the host page's Back closes the demo.

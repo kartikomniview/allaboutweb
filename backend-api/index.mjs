@@ -34,6 +34,7 @@ import {
   updateStoreAccess,
 } from "./src/stores.mjs";
 import { addStoreUser, deleteStore, listStoreUsers, removeStoreUser, resetUserDevice } from "./src/storeUsers.mjs";
+import { recordVisit, storeStats } from "./src/stats.mjs";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEVICE_ID_RE = /^[A-Za-z0-9-]{8,128}$/;
@@ -149,6 +150,15 @@ async function getStoreCatalog(event) {
   return json(200, { store: publicStore(store), products: await listPublicProducts(slug) });
 }
 
+// POST /catalog/{store}/visit  { visitorId }  (public)
+// A ping from an open catalog page, about once a minute (see src/stats.mjs).
+// Called by the website's own server (the store's /track route), not the browser.
+async function postStoreVisit(event) {
+  const slug = String(event.pathParameters?.store ?? "").toLowerCase();
+  await recordVisit(slug, parseBody(event));
+  return { statusCode: 204 };
+}
+
 // GET /catalog/products  (public): the demo store, for older website builds.
 async function getCatalogProducts() {
   if (!isStoreActive(await getStore(DEMO_STORE))) throw storeInactive();
@@ -239,6 +249,12 @@ async function putOwnStore(event) {
   return json(200, { store: await updateStore(storeSlug, parseBody(event)) });
 }
 
+// GET /store/stats: the store's visitors (viewing now, today, all time, last 7 days).
+async function getOwnStoreStats(event) {
+  const { storeSlug } = await requireSession(event);
+  return json(200, { stats: await storeStats(storeSlug) });
+}
+
 // POST /store/whatsapp-request  { whatsapp }: asks a super admin to set this number
 // ("" withdraws the request).
 async function postWhatsappRequest(event) {
@@ -310,8 +326,10 @@ const routes = {
   "GET /stores/check": getStoreCheck,
   "GET /catalog/products": getCatalogProducts,
   "GET /catalog/{store}/products": getStoreCatalog,
+  "POST /catalog/{store}/visit": postStoreVisit,
   "GET /store": getOwnStore,
   "PUT /store": putOwnStore,
+  "GET /store/stats": getOwnStoreStats,
   "POST /store/whatsapp-request": postWhatsappRequest,
   "GET /products": getProducts,
   "POST /products": postProduct,

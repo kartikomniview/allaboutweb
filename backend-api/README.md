@@ -13,9 +13,11 @@ This is the backend for Catalog24: store registration, the store owners' admin p
 | `GET /auth/session` | Headers `Authorization: Bearer <token>` and `X-Device-Id`. Returns `{ user, expiresAt }`, or 401 |
 | `POST /auth/logout` | Header `Authorization: Bearer <token>`. Deletes the session |
 | `GET /catalog/{store}/products` | **Public, no login.** A store's public details and its published products (`isActive: true`): `{ store, products }`, or 404 `STORE_NOT_FOUND`. Each store's catalog page reads this |
+| `POST /catalog/{store}/visit` | **Public.** Body `{ visitorId }` (8–64 letters, digits or `-`). A ping from an open store page, about once a minute. Called by the website's server (the store's `/track` route), so it needs no CORS. Counts the visitor once per day (India time) and marks them as viewing now. Returns 204. Unknown, deactivated and Demo stores aren't counted |
 | `GET /catalog/products` | **Public.** The demo store's products, as `{ products }`. Kept for older website builds |
 | `POST /store/whatsapp-request` | Body `{ whatsapp }`. The owner asks for this WhatsApp number; it goes live only when a super admin approves it. Returns `{ store }` with `whatsappRequest: { number, status: "pending", requestedAt, reason, decidedAt }`. `{ whatsapp: "" }` withdraws the request. 400 if the number is already the live one |
 | `GET /store` / `PUT /store` | The logged-in owner's store details (name, WhatsApp, business types, phone, email, address, hours, tagline, category, year started, logo), plus `whatsappRequest` (see below). The slug can't be changed, and `PUT` never changes the WhatsApp number (a `whatsapp` field is ignored). `PUT` keeps the business types when `businessTypes` isn't sent, and the logo when `logo` isn't sent (an empty `logo` removes it). The logo is uploaded with `POST /products/uploads` like a product photo, and a replaced logo file is deleted. Stores from before business types (the Demo store) count as `["furniture"]` |
+| `GET /store/stats` | The owner's store visitors: `{ stats: { live, today, total, days: [{ date, visitors }] } }`. `live` is the visitors whose page pinged in the last 2 minutes, `today` and `total` count each visitor once per day, and `days` are the last 7 days (India time, oldest first, `date` is `YYYY-MM-DD`) |
 | `GET /products` | Lists the store's products as `{ products }` |
 | `POST /products` | Body is one product. Creates it with an auto id and returns `{ product }` |
 | `POST /products/import` | Body `{ products: [{ id, ...product }] }`. Creates products with fixed ids and skips ids that already exist. Returns `{ created, skipped }` |
@@ -58,6 +60,9 @@ products/{id}      { storeSlug, productName, categoryName, subcategoryName, pric
                      woodType (older furniture field; new products use a "Wood" spec),
                      isActive, mainImageUrl, plainImageUrl, images[],
                      createdAt, updatedAt }
+storeStats/{slug}                    { total }                      // visitors, all time
+storeStats/{slug}/days/{YYYY-MM-DD}  { visitors }                   // visitors that day (India time)
+storeStats/{slug}/live/{visitorId}   { lastSeen, day, expiresAt }   // one per visitor, deleted by TTL
 ```
 
 The API checks every product field before writing it (see `validateProduct` in `src/products.mjs`). For example, `originalPrice` (MRP) cannot be lower than `price`, and color hex values must look like `#A1B2C3`.
@@ -379,6 +384,21 @@ Photo detection (on upload and on **Re-detect**) also returns the product's colo
 1. Run `npm run package` and upload `lambda.zip` to the `aaw-admin-auth` function. Nothing else changes: there are no new routes or environment variables.
 
 Until the new zip is uploaded, detection works as before but returns no colours.
+
+### Adding store visitors to an existing deployment
+
+The dashboard's **Store visitors** card: how many people are on the store now, today, all time and per day for the last 7 days. An open store page pings the website's `/track` route about once a minute (only while the tab is visible), and the website forwards it to `POST /catalog/{store}/visit`. Each visitor counts once a day. The owner's own visits through **View your store** on the dashboard aren't counted.
+
+1. Run `npm run package` and upload `lambda.zip` to the `aaw-admin-auth` function.
+2. Go to **API Gateway → aaw-admin-api → Routes → Create** and add these two routes, each with the `aaw-admin-auth` integration:
+   - `POST` `/catalog/{store}/visit`
+   - `GET` `/store/stats`
+
+   No CORS change: the browser only calls `GET /store/stats` from catalog24.in.
+3. **Firestore TTL** (deletes old visitor pings). Go to **Firebase console → Firestore → TTL → Create policy**, with collection group `live` and timestamp field `expiresAt`. Without it the counts are still right, but old `live` docs pile up.
+4. Deploy the website.
+
+Usage: each open store tab costs about one Lambda call, one Firestore read and one or three writes a minute. The dashboard's card reads 9 documents every 30 seconds while it's open.
 
 ### Adding Google sign-in to an existing deployment
 

@@ -20,6 +20,7 @@ export const RESERVED_SEGMENTS: readonly string[] = [
   'product',
   'picks',
   'share-image',
+  'track',
   'category',
   'catalog',
   'cart',

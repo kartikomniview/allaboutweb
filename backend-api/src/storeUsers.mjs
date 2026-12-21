@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { auth, db } from "./firebase.mjs";
 import { HttpError } from "./http.mjs";
+import { deleteStoreStats } from "./stats.mjs";
 import { deleteImages, deleteStoreFolder } from "./storage.mjs";
 import { STORE_SLUG_RE, accountError, checkLogin } from "./stores.mjs";
 
@@ -164,7 +165,8 @@ export async function deleteStore(slug, body, acting) {
   uids.delete(acting.uid); // never the caller (their store is another one, checked above)
   for (const uid of uids) await deleteLogin(uid);
 
-  // 4. The store itself.
+  // 4. Its visitor counts, then the store itself.
+  await deleteStoreStats(slug);
   await ref.delete();
   return { slug, products: products.size, users: uids.size };
 }

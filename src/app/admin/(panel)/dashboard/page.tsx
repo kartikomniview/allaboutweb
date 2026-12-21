@@ -20,6 +20,7 @@ import { useAdminUser, useLiveCatalogUrl, useOwnStoreDetails, useStoreProducts }
 import { ProductThumb } from "@/components/admin/ecatalog/ProductTable";
 import ShareCatalogDialog from "@/components/admin/ecatalog/ShareCatalogDialog";
 import StoreLogoPicker, { StoreLogo } from "@/components/admin/StoreLogoPicker";
+import StoreVisitorsCard from "@/components/admin/StoreVisitorsCard";
 import { ripple } from "@/components/admin/ripple";
 import { ProductLimitNotice, limitState } from "@/components/admin/ProductLimit";
 import { Badge, Button, Card, Skeleton, buttonClass } from "@/components/admin/ui";
@@ -349,6 +350,9 @@ export default function AdminDashboardPage() {
               </Button>
             </div>
           </Card>
+
+          {/* Who's on the store now, today, all time and the last 7 days. */}
+          <StoreVisitorsCard />
 
           {/* Store logo: its own card (a prominent upload row until there's a logo).
               Not on phones, where the link card's thumbnail handles it. */}

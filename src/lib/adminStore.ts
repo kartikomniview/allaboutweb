@@ -55,6 +55,21 @@ const toDetails = (store: StoreDetails): StoreDetails => ({
   whatsappRequest: store.whatsappRequest ?? null, // older API builds
 });
 
+/** The store's visitors (GET /store/stats). Each visitor counts once a day, India time. */
+export type StoreStats = {
+  /** Pinged in the last 2 minutes: on the store right now. */
+  live: number;
+  today: number;
+  total: number;
+  /** The last 7 days, oldest first; `date` is YYYY-MM-DD. */
+  days: { date: string; visitors: number }[];
+};
+
+export async function getStoreStats(): Promise<StoreStats> {
+  const { stats } = await apiRequest<{ stats: StoreStats }>("/store/stats");
+  return stats;
+}
+
 export async function getOwnStore(): Promise<StoreDetails> {
   const { store } = await apiRequest<{ store: StoreDetails }>("/store");
   return toDetails(store);

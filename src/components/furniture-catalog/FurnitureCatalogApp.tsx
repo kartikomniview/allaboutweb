@@ -37,6 +37,7 @@ import SearchSuggestions, { SearchGroupChips, useSearchGroups, type SearchGroup 
 import SavedPage from './SavedPage';
 import { parsePicksPath } from './shareLinks';
 import StoreInfoPage from './StoreInfoPage';
+import { useVisitTracker } from './useVisitTracker';
 import {
   CatalogContext,
   SECTION_PANEL,
@@ -76,6 +77,11 @@ const NO_CATEGORY: CategoryRoute = { category: '', subCategory: '' };
 const browserBasePath = () => catalogBasePath(window.location.pathname);
 const isInIframe = () => window.self !== window.top;
 
+type Toast = { message: string; action?: { label: string; onClick: () => void } };
+// How long a toast stays: a plain message, and one with an action button.
+const TOAST_MS = 3000;
+const TOAST_WITH_ACTION_MS = 6000;
+
 // `products` are the published products from the admin panel (loaded by the layout).
 // `children` is the current product page, if any; it renders on top of the catalog.
 
@@ -107,6 +113,9 @@ export default function FurnitureCatalogApp({
   const adminOrigin = isOwner ? catalogSiteOriginFor(window.location) : '';
   const navigate = (url: string, options?: { scroll?: boolean }) =>
     embedded ? router.replace(url, options) : router.push(url, options);
+
+  // Counts the visit for the owner's dashboard (not the demo, previews or the owner).
+  useVisitTracker(store.slug, !!store.isDemo);
 
   // The open tab comes from the URL. On other routes (a product page, the promo
   // pop-up) there's no tab in the URL, so the last tab stays visible underneath.
@@ -210,8 +219,10 @@ export default function FurnitureCatalogApp({
   // outside or a pick; the full results grid stays underneath.
   const [suggestOpen, setSuggestOpen] = useState(false);
 
-  // Toast
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  // Toast: a short message at the bottom, with an optional action button.
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   // The page a product was opened from (set by its card), so its back button can return there
   const inAppNavigationRef = useRef<string | null>(null);
   // The Products tab was opened from a collection card (not a shared link): its back button
@@ -238,9 +249,16 @@ export default function FurnitureCatalogApp({
     openWhatsApp(e.currentTarget.href);
   };
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+  // A new toast replaces the one showing, with its own full time on screen. One with an
+  // action stays longer, so there's time to tap it.
+  const closeToast = () => {
+    window.clearTimeout(toastTimer.current);
+    setToast(null);
+  };
+  const showToast = (message: string, action?: Toast['action']) => {
+    window.clearTimeout(toastTimer.current);
+    setToast({ message, action });
+    toastTimer.current = window.setTimeout(() => setToast(null), action ? TOAST_WITH_ACTION_MS : TOAST_MS);
   };
 
 
@@ -261,8 +279,14 @@ export default function FurnitureCatalogApp({
       showToast('Removed from saved');
     } else {
       writeList(savedKey, [...saved, id]);
-      showToast('Saved');
+      showToast('Saved', { label: 'View saved', onClick: () => goToTab('saved') });
     }
+  };
+
+  const removeSaved = (ids: readonly string[]) => {
+    if (!ids.length) return;
+    writeList(savedKey, saved.filter(i => !ids.includes(i)));
+    showToast(ids.length === 1 ? 'Removed from saved' : `${ids.length} items removed from saved`);
   };
 
   const clearSaved = () => {
@@ -349,6 +373,7 @@ export default function FurnitureCatalogApp({
     isSaved,
     toggleSaved,
     clearSaved,
+    removeSaved,
     markInAppNavigation: () => {
       inAppNavigationRef.current = window.location.pathname;
     },
@@ -498,10 +523,10 @@ export default function FurnitureCatalogApp({
                   height={512}
                   sizes="240px"
                   loading="eager"
-                  className="h-8 md:h-10 w-auto min-w-0 max-w-[140px] sm:max-w-[180px] md:max-w-[200px] rounded-md object-contain object-left"
+                  className="h-8 md:h-10 w-auto min-w-0 max-w-[140px] sm:max-w-[180px] md:max-w-[200px] object-contain object-left"
                 />
               ) : (
-                <StoreMark store={store} sizes="36px" className="w-7 h-7 md:w-8 md:h-8 rounded-lg text-[11px] md:text-xs shadow-xs" />
+                <StoreMark store={store} sizes="36px" className="w-7 h-7 md:w-8 md:h-8 text-[11px] md:text-xs shadow-xs" />
               )}
               {/* Just the name (no tagline: that's on the store info page). */}
               {!store.logo && (
@@ -724,14 +749,34 @@ export default function FurnitureCatalogApp({
         )}
 
         {/* FLOATING TOAST NOTIFICATION — above product pages too */}
-        {toastMessage && (
-          <div className="fixed bottom-20 left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-[360px] z-[60] bg-[#111111] text-white px-4 py-2.5 text-[11px] font-medium shadow-2xl flex items-center justify-between gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <div className="flex items-center gap-2">
+        {toast && (
+          <div
+            role="status"
+            className="fixed bottom-20 left-4 right-4 md:bottom-6 md:left-auto md:right-6 md:w-[380px] z-[60] bg-[#111111] text-white pl-4 pr-1.5 py-1.5 text-[11px] font-medium shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-2 py-1">
               <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>{toastMessage}</span>
+              <span className="truncate">{toast.message}</span>
             </div>
-            <button onClick={() => setToastMessage(null)} className="text-neutral-400 p-1" aria-label="Dismiss">
-              <X className="w-3.5 h-3.5" />
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeToast();
+                  toast.action?.onClick();
+                }}
+                className="shrink-0 h-8 px-3 border border-white/30 text-[11px] font-semibold text-white transition-colors hover:bg-white/10"
+              >
+                {toast.action.label}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={closeToast}
+              className="grid h-8 w-8 shrink-0 place-items-center text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
