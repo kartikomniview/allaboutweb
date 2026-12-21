@@ -101,30 +101,36 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
           return (
             <li
               key={product.id}
-              className={`flex items-start gap-3 p-3 transition-colors md:gap-4 md:border md:p-4 md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)] ${
+              className={`flex items-start gap-2.5 p-2 transition-colors md:gap-3 md:border md:p-2.5 md:shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.04)] ${
                 isTicked ? 'bg-neutral-50 md:border-neutral-900' : 'md:border-neutral-200 md:bg-white'
               }`}
             >
-              <input
-                type="checkbox"
-                checked={isTicked}
-                onChange={() => toggle(product.id)}
-                aria-label={`Select ${product.productName}`}
-                className={`${checkbox} mt-10 md:mt-12`}
-              />
+              {/* Photo with the checkbox on its top-left corner, so the photo gets the row's full left side */}
+              <div className="relative shrink-0">
+                <Link
+                  href={href(productSubPath(product.id))}
+                  scroll={false}
+                  replace={embedded}
+                  onClick={markInAppNavigation}
+                  className="relative block h-36 w-36 overflow-hidden bg-neutral-100 min-[400px]:h-40 min-[400px]:w-40 md:h-44 md:w-44"
+                  aria-label={product.productName}
+                >
+                  <ProductVisual product={product} sizes="176px" />
+                </Link>
+                <label className="absolute left-0 top-0 flex h-9 w-9 cursor-pointer items-start justify-start p-1.5">
+                  <span className="flex h-6 w-6 items-center justify-center bg-white/90 shadow-[0_1px_3px_rgba(0,0,0,0.18)] backdrop-blur-sm">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={() => toggle(product.id)}
+                      aria-label={`Select ${product.productName}`}
+                      className={checkbox}
+                    />
+                  </span>
+                </label>
+              </div>
 
-              <Link
-                href={href(productSubPath(product.id))}
-                scroll={false}
-                replace={embedded}
-                onClick={markInAppNavigation}
-                className="relative h-24 w-24 shrink-0 overflow-hidden bg-neutral-100 min-[400px]:h-28 min-[400px]:w-28 md:h-28 md:w-28"
-                aria-label={product.productName}
-              >
-                <ProductVisual product={product} sizes="112px" />
-              </Link>
-
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 pt-0.5">
                 <p className="truncate text-[10px] font-medium uppercase tracking-[0.06em] text-neutral-500">
                   {product.subcategoryName ? subcategoryLabel(product.subcategoryName) : categoryLabel(product.categoryName)}
                 </p>

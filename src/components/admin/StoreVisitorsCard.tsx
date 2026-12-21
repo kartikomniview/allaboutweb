@@ -95,9 +95,6 @@ export default function StoreVisitorsCard({ stats, failed, loading, refresh }: S
               <StoreReachArt className="h-20 w-[128px] shrink-0" />
               <div className="min-w-0" aria-live="polite">
                 <p className="text-[13px] font-semibold leading-snug text-ink">Your store is open and reaching people</p>
-                <p className="mt-0.5 text-[12px] leading-snug text-emerald-800">
-                  Keep sharing your link. Every share brings new customers your way.
-                </p>
               </div>
             </div>
           ) : (
