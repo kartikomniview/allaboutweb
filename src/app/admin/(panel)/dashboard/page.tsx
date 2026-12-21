@@ -1,33 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   ArrowUpRight,
   Check,
   ChevronRight,
   Copy,
   Eye,
-  EyeOff,
+  ListChecks,
   MessageCircle,
-  Package,
   Plus,
   Share2,
   Store,
   type LucideIcon,
 } from "lucide-react";
+import CategoryIcon from "@/components/CategoryIcon";
 import { useAdminUser, useLiveCatalogUrl, useOwnStoreDetails, useStoreProducts } from "@/components/admin/AdminShell";
-import { ProductThumb } from "@/components/admin/ecatalog/ProductTable";
 import ShareCatalogDialog from "@/components/admin/ecatalog/ShareCatalogDialog";
-import StoreLogoPicker, { StoreLogo } from "@/components/admin/StoreLogoPicker";
+import StoreLogoPicker from "@/components/admin/StoreLogoPicker";
 import StoreVisitorsCard from "@/components/admin/StoreVisitorsCard";
 import { ripple } from "@/components/admin/ripple";
 import { ProductLimitNotice, limitState } from "@/components/admin/ProductLimit";
-import { Badge, Button, Card, Skeleton, buttonClass } from "@/components/admin/ui";
-import { formatPrice } from "@/components/furniture-catalog/data";
+import { Button, Card, Skeleton, buttonClass } from "@/components/admin/ui";
+import {
+  canShareNatively,
+  copyText,
+  scopeSubPath,
+  shareMessage,
+  shareNatively,
+  whatsAppShareUrl,
+  type ShareScope,
+} from "@/components/furniture-catalog/shareLinks";
+import { WhatsAppIcon } from "@/components/furniture-catalog/shared";
 import { discardUploads } from "@/lib/adminProducts";
 import { getOwnStore, toStoreInput, updateOwnStore } from "@/lib/adminStore";
-import { categoryLabel } from "@/lib/taxonomy";
+import { categoryLabel, sortCategoryNames } from "@/lib/taxonomy";
+
+// The dashboard: the live store (its link), its customers, and ways to share it. Until the
+// store is set up, a "Get your store ready" checklist sits under the store card.
 
 // Remembers (in this browser) that the owner has shared their catalog link.
 const sharedKey = (slug: string) => `c24_shared_${slug}`;
@@ -46,58 +57,8 @@ function saveShared(slug: string) {
   }
 }
 
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function Stat({
-  label,
-  value,
-  icon: Icon,
-  href,
-  of,
-}: {
-  label: string;
-  value: number | null;
-  icon: LucideIcon;
-  href: string;
-  /** The limit the value counts towards ("12 / 20"). */
-  of?: number | null;
-}) {
-  return (
-    <Link
-      href={href}
-      onPointerDown={ripple}
-      className="relative flex flex-col gap-2 overflow-hidden rounded-lg border border-line bg-white p-4 transition-colors hover:bg-paper/60 active:scale-[0.98]"
-    >
-      <Icon className="h-4 w-4 text-slate" aria-hidden />
-      <span className="text-[22px] font-bold tabular-nums tracking-[-0.02em] text-ink">
-        {value === null ? (
-          <Skeleton className="h-7 w-10" />
-        ) : (
-          <>
-            {value}
-            {of != null && <span className="text-[13px] font-semibold text-slate"> / {of}</span>}
-          </>
-        )}
-      </span>
-      {of != null && value !== null && (
-        <span className="h-1 overflow-hidden rounded-full bg-line" aria-hidden>
-          <span
-            className={`block h-full rounded-full ${value >= of ? "bg-red-500" : value / of >= 0.8 ? "bg-amber-500" : "bg-primary"}`}
-            style={{ width: `${Math.min(value / Math.max(of, 1), 1) * 100}%` }}
-          />
-        </span>
-      )}
-      <span className="text-[11px] font-medium text-slate">{label}</span>
-    </Link>
-  );
-}
+// Whether the browser has a share menu never changes, so there's nothing to subscribe to.
+const subscribeToNothing = () => () => {};
 
 type Task = {
   id: string;
@@ -129,8 +90,9 @@ export default function AdminDashboardPage() {
   const [shared, setShared] = useState(() => readShared(slug));
   const [copied, setCopied] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
-  // The share panel (the same one as on the products page). Opens once the products are in.
+  // The share panel (the same one as on the products page): a category or chosen products.
   const [sharing, setSharing] = useState(false);
+  const nativeShare = useSyncExternalStore(subscribeToNothing, canShareNatively, () => false);
 
   useEffect(() => {
     if (products === null) loadProducts().catch(() => setProductsError(true));
@@ -169,35 +131,37 @@ export default function AdminDashboardPage() {
     }
   }
 
-  // The share panel: the whole catalog, a category, a subcategory or chosen products.
-  // If the products couldn't be loaded, share the plain catalog link instead.
+  const total = products?.length ?? null;
+  const publishedProducts = products ? products.filter((p) => p.isActive) : null;
+  const published = publishedProducts?.length ?? null;
+
+  // Quick share: the whole store, or one category, straight to WhatsApp.
+  const scopeUrl = (scope: ShareScope) => new URL(scopeSubPath(scope) || "/", liveUrl).toString();
+  const storeMessage =
+    published !== null && published > 0
+      ? shareMessage(storeName, { kind: "all" }, published, liveUrl)
+      : `Browse ${storeName}'s catalog:\n${liveUrl}`;
+  const categories = publishedProducts
+    ? sortCategoryNames([...new Set(publishedProducts.map((p) => p.categoryName).filter(Boolean))]).map((name) => {
+        const count = publishedProducts.filter((p) => p.categoryName === name).length;
+        const scope: ShareScope = { kind: "category", category: name };
+        return { name, count, message: shareMessage(storeName, scope, count, scopeUrl(scope)) };
+      })
+    : null;
+
+  // The checklist's "Share" step: the share panel, or (products not loaded) the phone's share menu.
   async function shareLink() {
     if (!productsError) {
       setSharing(true);
       return;
     }
-    const text = `Browse ${storeName}'s catalog and enquire on WhatsApp:`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: storeName, text, url: liveUrl });
-        markShared();
-      } catch {
-        // Share sheet closed.
-      }
+    if (canShareNatively()) {
+      if (await shareNatively(storeName, storeMessage)) markShared();
       return;
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${liveUrl}`)}`, "_blank", "noopener,noreferrer");
+    window.open(whatsAppShareUrl(storeMessage), "_blank", "noopener,noreferrer");
     markShared();
   }
-
-  const total = products?.length ?? null;
-  const published = products ? products.filter((p) => p.isActive).length : null;
-  const hidden = total !== null && published !== null ? total - published : null;
-  const recent = products
-    ? [...products].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")).slice(0, 6)
-    : null;
-  // Larger screens list 5; phones show 6, so their 2-column grid has three full rows.
-  const recentListed = recent?.slice(0, 5) ?? null;
 
   // Getting the store ready. Shown until everything is done.
   const tasks: Task[] = [
@@ -269,299 +233,255 @@ export default function AdminDashboardPage() {
         </Link>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        {/* Side column on desktop, first on phones: link + stats */}
-        <div className="flex flex-col gap-3 sm:gap-5 lg:order-2">
-          {/* The live store: its link (with Copy), then two plain-worded buttons, to open
-              it and to share it. Side by side on tablets, stacked elsewhere. */}
-          <Card className="admin-pop-in overflow-hidden p-3 sm:p-4">
-            <div className="flex items-center gap-3">
-              {details ? (
+      {/* 1. The store: it's live, its link, Copy and Open. One row. */}
+      <Card className="admin-pop-in p-3 sm:p-3.5">
+        <div className="flex items-center gap-3">
+          {details ? (
+            <StoreLogoPicker
+              layout="thumb"
+              className="h-10 w-10"
+              logo={details.logo}
+              storeName={details.name}
+              onChange={saveLogo}
+              onError={setLogoError}
+            />
+          ) : (
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-tint text-primary">
+              <Store className="h-5 w-5" aria-hidden />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+              Your store is live
+            </p>
+            <a
+              href={liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={liveUrl}
+              className="block truncate text-[13px] font-semibold text-ink hover:text-primary hover:underline sm:text-sm"
+            >
+              {link}
+            </a>
+          </div>
+          <Button
+            size="touch"
+            onClick={copyLink}
+            aria-label={copied ? "Link copied" : "Copy store link"}
+            className={`shrink-0 px-3! ${copied ? "text-emerald-700!" : ""}`}
+          >
+            {copied ? (
+              <Check className="admin-pop-check h-4 w-4" strokeWidth={2.5} aria-hidden />
+            ) : (
+              <Copy className="h-4 w-4" aria-hidden />
+            )}
+            <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+          </Button>
+          <a
+            href={liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onPointerDown={ripple}
+            aria-label="Open your store"
+            title="Open your store"
+            className={buttonClass("primary", "touch-icon", "shrink-0")}
+          >
+            <span className="hidden sm:inline">Open</span>
+            <ArrowUpRight className="h-[18px] w-[18px] sm:h-4 sm:w-4" aria-hidden />
+          </a>
+        </div>
+        {logoError && (
+          <p role="alert" className="admin-fade-in mt-2 text-xs font-medium text-red-600">
+            {logoError}
+          </p>
+        )}
+      </Card>
+
+      {total !== null && <ProductLimitNotice state={limitState(total, user.store.productLimit)} storeName={storeName} />}
+
+      {/* Getting started. Phones: a row of task tiles. Larger screens: a list. */}
+      {showTasks && (
+        <Card className="admin-fade-in overflow-hidden">
+          <div className="p-3.5 pb-3 sm:p-4 sm:pb-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-sm font-semibold text-ink">Get your store ready</h2>
+              <span className="text-[11px] font-medium tabular-nums text-slate">
+                {doneCount} of {tasks.length} done
+              </span>
+            </div>
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+                style={{ width: `${(doneCount / tasks.length) * 100}%` }}
+              />
+            </div>
+          </div>
+          <ul className="grid grid-cols-4 gap-2 px-3.5 pb-3.5 sm:block sm:divide-y sm:divide-line sm:border-t sm:border-line sm:p-0">
+            {tasks.map((task) => {
+              const Icon = task.icon;
+              const body = (
                 <>
-                  {/* Phones: the thumbnail is the logo picker (no separate logo card). */}
-                  <span className="sm:hidden">
-                    <StoreLogoPicker
-                      layout="thumb"
-                      className="h-9 w-9"
-                      logo={details.logo}
-                      storeName={details.name}
-                      onChange={saveLogo}
-                      onError={setLogoError}
-                    />
+                  {/* Phones: icon and one-word label */}
+                  <span className="flex flex-col items-center gap-1 sm:hidden">
+                    <span
+                      className={`grid h-8 w-8 place-items-center rounded-full ${
+                        task.done ? "admin-pop-check bg-emerald-500 text-white" : "bg-tint text-primary"
+                      }`}
+                      aria-hidden
+                    >
+                      {task.done ? <Check className="h-4 w-4" strokeWidth={3} /> : <Icon className="h-4 w-4" />}
+                    </span>
+                    <span className={`text-[10px] font-semibold leading-none ${task.done ? "text-slate" : "text-ink"}`}>
+                      {task.short}
+                    </span>
                   </span>
-                  <span className="hidden sm:block">
-                    <StoreLogo logo={details.logo} name={details.name} className="h-10 w-10 text-[15px]" />
+                  {/* Larger screens: the full row */}
+                  <span className="hidden sm:contents">
+                    <span
+                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
+                        task.done ? "admin-pop-check bg-emerald-500 text-white" : "border-2 border-line"
+                      }`}
+                      aria-hidden
+                    >
+                      {task.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-[13px] font-semibold ${task.done ? "text-slate line-through" : "text-ink"}`}>
+                        {task.title}
+                      </span>
+                      {!task.done && <span className="block text-[11px] text-slate">{task.text}</span>}
+                    </span>
+                    {!task.done && (
+                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary">
+                        {task.cta}
+                        <ChevronRight className="h-4 w-4" aria-hidden />
+                      </span>
+                    )}
                   </span>
                 </>
-              ) : (
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-tint text-primary sm:h-10 sm:w-10">
-                  <Store className="h-5 w-5" aria-hidden />
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
-                  Your live store is
-                </p>
-                <a
-                  href={liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={liveUrl}
-                  className="block truncate text-[13px] font-semibold text-ink hover:text-primary hover:underline sm:text-sm"
-                >
-                  {link}
-                </a>
-              </div>
-              <Button
-                size="touch"
-                onClick={copyLink}
-                aria-label={copied ? "Link copied" : "Copy store link"}
-                className={`px-3! ${copied ? "text-emerald-700!" : ""}`}
-              >
-                {copied ? (
-                  <Check className="admin-pop-check h-4 w-4" strokeWidth={2.5} aria-hidden />
-                ) : (
-                  <Copy className="h-4 w-4" aria-hidden />
-                )}
-                {copied ? "Copied" : "Copy"}
-              </Button>
-            </div>
-            {logoError && (
-              <p role="alert" className="admin-fade-in mt-2 text-xs font-medium text-red-600 sm:hidden">
-                {logoError}
-              </p>
-            )}
-            <div className="mt-3 grid gap-2 sm:mt-4 sm:grid-cols-2 lg:grid-cols-1">
+              );
+              // Phones: a small square tile. Larger screens: a list row.
+              const rowClass =
+                "relative flex h-full w-full items-center justify-center overflow-hidden rounded-md border border-line py-2.5 transition-colors sm:min-h-14 sm:justify-start sm:gap-3 sm:rounded-none sm:border-0 sm:px-4 sm:text-left";
+              // The tile shows only a word, so screen readers get the full task.
+              const label = `${task.title}${task.done ? " (done)" : ""}`;
+              return (
+                <li key={task.id}>
+                  {task.done ? (
+                    <div className={rowClass} title={label}>
+                      <span className="sr-only sm:hidden">{label}</span>
+                      {body}
+                    </div>
+                  ) : task.href ? (
+                    <Link href={task.href} onPointerDown={ripple} aria-label={label} title={task.title} className={`${rowClass} hover:bg-paper/60`}>
+                      {body}
+                    </Link>
+                  ) : (
+                    <button type="button" onClick={task.action} onPointerDown={ripple} aria-label={label} title={task.title} className={`${rowClass} hover:bg-paper/60`}>
+                      {body}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-2 lg:items-start">
+        {/* 2. Customers: on the store now, today and in total. */}
+        <StoreVisitorsCard />
+
+        {/* 3. Share: the whole store in one tap, or one category, or chosen products. */}
+        <Card className="admin-pop-in overflow-hidden">
+          <div className="p-3.5 sm:p-4">
+            <h2 className="text-sm font-semibold text-ink">Share your catalog</h2>
+
+            <div className="mt-3 flex gap-2">
               <a
-                href={liveUrl}
+                href={whatsAppShareUrl(storeMessage)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onPointerDown={ripple}
-                className={buttonClass("secondary", "md", "h-12! w-full text-sm!")}
+                onClick={markShared}
+                className="relative flex h-12 min-w-0 flex-1 select-none items-center justify-center gap-2 overflow-hidden rounded-md bg-[#25D366] text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-[#1fb855] active:scale-[0.98]"
               >
-                View your store
-                <ArrowUpRight className="h-[18px] w-[18px] text-slate" aria-hidden />
+                <WhatsAppIcon className="h-[18px] w-[18px]" />
+                Share on WhatsApp
               </a>
-              {/* The share panel: the whole store, a category or chosen products. */}
-              <Button variant="share" onClick={shareLink} className="h-12! w-full text-sm!">
-                <Share2 className="h-[18px] w-[18px]" aria-hidden />
-                Share your store items
-              </Button>
-            </div>
-          </Card>
-
-          {/* Who's on the store now, today, all time and the last 7 days. */}
-          <StoreVisitorsCard />
-
-          {/* Store logo: its own card (a prominent upload row until there's a logo).
-              Not on phones, where the link card's thumbnail handles it. */}
-          {details && (
-            <Card className="admin-pop-in hidden overflow-hidden sm:block">
-              <StoreLogoPicker layout="dashboard" logo={details.logo} storeName={details.name} onChange={saveLogo} />
-            </Card>
-          )}
-
-          {/* Stats */}
-          {/* Larger screens only: three cards. Phones skip them (the Products tab has the counts). */}
-          <section aria-label="Products" className="hidden grid-cols-3 gap-3 sm:grid">
-            <Stat label="Products" value={total} icon={Package} href="/admin/ecatalog" of={user.store.productLimit} />
-            <Stat label="Published" value={published} icon={Eye} href="/admin/ecatalog" />
-            <Stat label="Hidden" value={hidden} icon={EyeOff} href="/admin/ecatalog" />
-          </section>
-          {productsError && <p className="-mt-2 hidden text-[11px] text-slate sm:block">Product counts are unavailable right now.</p>}
-          {total !== null && <ProductLimitNotice state={limitState(total, user.store.productLimit)} storeName={storeName} />}
-        </div>
-
-        {/* Main column */}
-        <div className="flex flex-col gap-3 sm:gap-5 lg:order-1">
-          {/* Getting started. Phones: a sideways-scrolling row of task cards (the next
-              one peeks in). Larger screens: a list. */}
-          {showTasks && (
-            <Card className="admin-fade-in overflow-hidden">
-              <div className="p-3.5 pb-3 sm:p-4 sm:pb-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-sm font-semibold text-ink">Get your store ready</h2>
-                  <span className="text-[11px] font-medium tabular-nums text-slate">
-                    {doneCount} of {tasks.length} done
-                  </span>
-                </div>
-                <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-                  <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
-                    style={{ width: `${(doneCount / tasks.length) * 100}%` }}
-                  />
-                </div>
-              </div>
-              <ul className="grid grid-cols-4 gap-2 px-3.5 pb-3.5 sm:block sm:divide-y sm:divide-line sm:border-t sm:border-line sm:p-0">
-                {tasks.map((task) => {
-                  const Icon = task.icon;
-                  const body = (
-                    <>
-                    {/* Phones: icon and one-word label */}
-                    <span className="flex flex-col items-center gap-1 sm:hidden">
-                      <span
-                        className={`grid h-8 w-8 place-items-center rounded-full ${
-                          task.done ? "admin-pop-check bg-emerald-500 text-white" : "bg-tint text-primary"
-                        }`}
-                        aria-hidden
-                      >
-                        {task.done ? <Check className="h-4 w-4" strokeWidth={3} /> : <Icon className="h-4 w-4" />}
-                      </span>
-                      <span className={`text-[10px] font-semibold leading-none ${task.done ? "text-slate" : "text-ink"}`}>
-                        {task.short}
-                      </span>
-                    </span>
-                    {/* Larger screens: the full row */}
-                    <span className="hidden sm:contents">
-                      <span
-                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
-                          task.done ? "admin-pop-check bg-emerald-500 text-white" : "border-2 border-line"
-                        }`}
-                        aria-hidden
-                      >
-                        {task.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className={`block text-[13px] font-semibold ${task.done ? "text-slate line-through" : "text-ink"}`}>
-                          {task.title}
-                        </span>
-                        {!task.done && <span className="block text-[11px] text-slate">{task.text}</span>}
-                      </span>
-                      {!task.done && (
-                        <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary">
-                          {task.cta}
-                          <ChevronRight className="h-4 w-4" aria-hidden />
-                        </span>
-                      )}
-                    </span>
-                    </>
-                  );
-                  // Phones: a small square tile. Larger screens: a list row.
-                  const rowClass =
-                    "relative flex h-full w-full items-center justify-center overflow-hidden rounded-md border border-line py-2.5 transition-colors sm:min-h-14 sm:justify-start sm:gap-3 sm:rounded-none sm:border-0 sm:px-4 sm:text-left";
-                  // The tile shows only a word, so screen readers get the full task.
-                  const label = `${task.title}${task.done ? " (done)" : ""}`;
-                  return (
-                    <li key={task.id}>
-                      {task.done ? (
-                        <div className={rowClass} title={label}>
-                          <span className="sr-only sm:hidden">{label}</span>
-                          {body}
-                        </div>
-                      ) : task.href ? (
-                        <Link href={task.href} onPointerDown={ripple} aria-label={label} title={task.title} className={`${rowClass} hover:bg-paper/60`}>
-                          {body}
-                        </Link>
-                      ) : (
-                        <button type="button" onClick={task.action} onPointerDown={ripple} aria-label={label} title={task.title} className={`${rowClass} hover:bg-paper/60`}>
-                          {body}
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          )}
-
-          {/* Recent products */}
-          <Card className="overflow-hidden">
-            <div className="flex items-center justify-between gap-3 px-3.5 sm:px-4 py-3">
-              <h2 className="text-sm font-semibold text-ink">Recent products</h2>
-              {!!recent?.length && (
-                <Link href="/admin/ecatalog" className="text-xs font-semibold text-primary hover:underline">
-                  View all
-                </Link>
+              {nativeShare && (
+                <Button
+                  onClick={async () => (await shareNatively(storeName, storeMessage)) && markShared()}
+                  aria-label="Share with other apps"
+                  title="Other apps"
+                  className="h-12! w-12! shrink-0 px-0!"
+                >
+                  <Share2 className="h-[18px] w-[18px]" aria-hidden />
+                </Button>
               )}
             </div>
-            {recent === null && !productsError ? (
-              <>
-              {/* Phones: thumbnail grid */}
-              <ul className="grid grid-cols-2 gap-2.5 border-t border-line p-2.5 sm:hidden" aria-busy="true">
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <li key={i} className="flex flex-col gap-1.5">
-                    <Skeleton className="aspect-square w-full rounded-md" />
-                    <Skeleton className="h-3 w-4/5" />
-                  </li>
-                ))}
-              </ul>
-              <ul className="hidden divide-y divide-line border-t border-line sm:block">
-                {[0, 1, 2].map((i) => (
-                  <li key={i} className="flex items-center gap-3 px-3.5 sm:px-4 py-3">
-                    <Skeleton className="h-11 w-11 rounded-md" />
-                    <div className="flex flex-1 flex-col gap-1.5">
-                      <Skeleton className="h-3.5 w-2/3" />
-                      <Skeleton className="h-3 w-1/3" />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              </>
-            ) : recent && recent.length > 0 ? (
-              <>
-              {/* Phones: thumbnail grid, 2 per row */}
-              <ul className="grid grid-cols-2 gap-2.5 border-t border-line p-2.5 sm:hidden">
-                {recent.map((p) => (
-                  <li key={p.id}>
-                    <Link
-                      href={`/admin/ecatalog?edit=${encodeURIComponent(p.id)}`}
-                      onPointerDown={ripple}
-                      className="relative flex flex-col gap-1 overflow-hidden rounded-md transition-transform active:scale-[0.97]"
-                    >
-                      <span className="relative block">
-                        <ProductThumb product={p} className="aspect-square w-full" rounded="rounded-md" fit="contain" />
-                        {!p.isActive && (
-                          <span className="absolute bottom-1 left-1 rounded-sm bg-ink/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                            Hidden
-                          </span>
-                        )}
-                      </span>
-                      <span className="block truncate px-0.5 text-[11px] font-semibold text-ink">{p.productName}</span>
-                      <span className="-mt-1 block truncate px-0.5 text-[10px] tabular-nums text-slate">{formatPrice(p.price)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <ul className="hidden divide-y divide-line border-t border-line sm:block">
-                {(recentListed ?? []).map((p) => (
-                  <li key={p.id}>
-                    <Link
-                      href={`/admin/ecatalog?edit=${encodeURIComponent(p.id)}`}
-                      onPointerDown={ripple}
-                      className="relative flex min-h-16 items-center gap-3 overflow-hidden px-3.5 sm:px-4 py-2.5 transition-colors hover:bg-paper/60"
-                    >
-                      <ProductThumb product={p} className="h-11 w-11" rounded="rounded-md" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-semibold text-ink">{p.productName}</span>
-                        <span className="block truncate text-[11px] text-slate">
-                          {[categoryLabel(p.categoryName), formatPrice(p.price)].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      {!p.isActive && <Badge>Hidden</Badge>}
-                      <ChevronRight className="h-4 w-4 shrink-0 text-slate/60" aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              </>
-            ) : (
-              <div className="flex flex-col items-center gap-3 border-t border-line px-6 py-10 text-center">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-paper text-slate">
-                  <Package className="h-5 w-5" aria-hidden />
-                </span>
-                <div>
-                  <p className="text-[13px] font-semibold text-ink">No products yet</p>
-                  <p className="mt-0.5 text-[11px] text-slate">Add your first product: it takes about a minute.</p>
-                </div>
-                <Link href="/admin/ecatalog/new" className={`${buttonClass("primary")} hidden lg:inline-flex`}>
-                  <Plus className="h-4 w-4" aria-hidden />
-                  Add product
-                </Link>
-              </div>
+            {published === 0 && (
+              <p className="mt-2 text-[11px] text-slate">
+                Your store has no published products yet, so customers will see an empty store.
+              </p>
             )}
-          </Card>
-        </div>
+          </div>
+
+          {/* One category, straight to WhatsApp. */}
+          {(categories === null && !productsError) || (categories && categories.length > 0) ? (
+            <div className="border-t border-line p-3.5 sm:p-4">
+              <p className="text-xs font-semibold text-ink">Share one category</p>
+              {categories === null ? (
+                <div className="mt-2 flex gap-2" aria-hidden>
+                  <Skeleton className="h-11 w-28 rounded-md" />
+                  <Skeleton className="h-11 w-24 rounded-md" />
+                  <Skeleton className="h-11 w-28 rounded-md" />
+                </div>
+              ) : (
+                <ul className="-mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 pb-1 sm:-mx-4 sm:flex-wrap sm:overflow-visible sm:px-4 [scrollbar-width:none]">
+                  {categories.map((c) => (
+                    <li key={c.name} className="shrink-0">
+                      <a
+                        href={whatsAppShareUrl(c.message)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onPointerDown={ripple}
+                        onClick={markShared}
+                        title={`Send ${categoryLabel(c.name)} on WhatsApp`}
+                        className="relative flex h-11 items-center gap-2 overflow-hidden rounded-md border border-line bg-white pl-2.5 pr-3 text-[13px] font-semibold text-ink transition-colors hover:border-[#25D366] hover:bg-emerald-50/50 active:scale-[0.98]"
+                      >
+                        <CategoryIcon category={c.name} className="h-4 w-4 text-slate" aria-hidden />
+                        {categoryLabel(c.name)}
+                        <span className="text-[11px] font-medium tabular-nums text-slate">{c.count}</span>
+                        <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
+
+          {/* Chosen products: the full share panel. */}
+          {products && (published ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => setSharing(true)}
+              onPointerDown={ripple}
+              className="relative flex min-h-14 w-full items-center gap-3 overflow-hidden border-t border-line px-3.5 py-3 text-left transition-colors hover:bg-paper/60 sm:px-4"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-tint text-primary" aria-hidden>
+                <ListChecks className="h-[18px] w-[18px]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-ink">Pick products to share</span>
+                <span className="block text-[11px] text-slate">Choose a few products and send just those.</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate/60" aria-hidden />
+            </button>
+          )}
+        </Card>
       </div>
 
       {sharing && products && (

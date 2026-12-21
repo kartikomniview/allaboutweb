@@ -1,22 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Users } from "lucide-react";
 import { getStoreStats, type StoreStats } from "@/lib/adminStore";
 import { Card, Skeleton } from "./ui";
 
-// The dashboard's "Store visitors" card: who's on the store now, today, all time and a
-// bar for each of the last 7 days. The catalog counts each visitor once a day (see
-// backend-api/src/stats.mjs) and skips the owner's own visits.
+// The dashboard's "Customers" card, in plain words: how many customers are on the store
+// right now, and how many came today and in total. The catalog counts each person once a day (see backend-api/src/stats.mjs) and skips the
+// owner's own visits.
 
 /** Refreshed this often while the dashboard is on screen. */
 const REFRESH_MS = 30_000;
 
-const weekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "UTC" });
-/** "2026-12-21" → "Mon" (the date is already India's day, so read it as UTC). */
-const dayLabel = (date: string) => weekday.format(new Date(`${date}T00:00:00Z`));
-const dayTitle = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
-
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+const num = (n: number) => n.toLocaleString("en-IN");
 
 export default function StoreVisitorsCard() {
   const [stats, setStats] = useState<StoreStats | null>(null);
@@ -46,87 +42,68 @@ export default function StoreVisitorsCard() {
     };
   }, []);
 
-  const days = stats?.days ?? [];
-  const max = Math.max(1, ...days.map((d) => d.visitors));
-  const week = days.reduce((sum, d) => sum + d.visitors, 0);
+  const live = stats?.live ?? 0;
 
   return (
     <Card className="admin-pop-in p-3.5 sm:p-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-ink">Store visitors</h2>
-        {stats ? (
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-              stats.live > 0 ? "bg-emerald-50 text-emerald-700" : "bg-paper text-slate"
-            }`}
+      <h2 className="text-sm font-semibold text-ink">Customers</h2>
+
+      {!stats && failed ? (
+        <p className="mt-2 text-[12px] text-slate">We can&apos;t show your customers right now. Please check again later.</p>
+      ) : (
+        <>
+          {/* Right now */}
+          <div
+            className={`mt-3 flex items-center gap-3 rounded-md px-3.5 py-3 ${live > 0 ? "bg-emerald-50" : "bg-paper"}`}
             aria-live="polite"
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${stats.live > 0 ? "bg-emerald-500" : "bg-slate/40"}`}
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${
+                live > 0 ? "bg-emerald-500 text-white" : "bg-white text-slate ring-1 ring-line"
+              }`}
               aria-hidden
-            />
-            {stats.live > 0 ? `${stats.live.toLocaleString("en-IN")} viewing now` : "No one viewing now"}
-          </span>
-        ) : (
-          !failed && <Skeleton className="h-5 w-24 rounded-full" />
-        )}
-      </div>
+            >
+              <Users className="h-5 w-5" />
+            </span>
+            {stats ? (
+              <p className="min-w-0 text-[13px] leading-snug text-ink">
+                {live > 0 ? (
+                  <>
+                    <span className="block text-[22px] font-bold leading-none tabular-nums">{num(live)}</span>
+                    {live === 1 ? "customer is" : "customers are"} looking at your store right now
+                  </>
+                ) : (
+                  <>
+                    <span className="block font-semibold">No customers on your store right now</span>
+                    <span className="text-[12px] text-slate">Share your link to bring customers in.</span>
+                  </>
+                )}
+              </p>
+            ) : (
+              <span className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-5 w-10" />
+                <Skeleton className="h-3.5 w-3/4" />
+              </span>
+            )}
+          </div>
 
-      {!stats && failed ? (
-        <p className="mt-2 text-[11px] text-slate">Visitor counts are unavailable right now.</p>
-      ) : (
-        <>
-          <dl className="mt-3 grid grid-cols-2 gap-2">
+          {/* Today and in total */}
+          <dl className="mt-2.5 grid grid-cols-2 gap-2.5">
             {[
-              { label: "Today", value: stats?.today },
-              { label: "All time", value: stats?.total },
+              { label: "Customers today", value: stats?.today },
+              { label: "Customers so far", value: stats?.total },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded-md border border-line px-3 py-2">
+              <div key={label} className="rounded-md border border-line px-3 py-2.5">
                 <dt className="text-[11px] font-medium text-slate">{label}</dt>
-                <dd className="text-[19px] font-bold tabular-nums tracking-[-0.02em] text-ink">
-                  {value === undefined ? <Skeleton className="mt-1 h-6 w-10" /> : value.toLocaleString("en-IN")}
+                <dd className="mt-0.5 text-[20px] font-bold leading-tight tabular-nums tracking-[-0.02em] text-ink">
+                  {value === undefined ? <Skeleton className="mt-1 h-6 w-12" /> : num(value)}
                 </dd>
               </div>
             ))}
           </dl>
 
-          <div className="mt-3">
-            <p className="flex items-baseline justify-between text-[11px] text-slate">
-              <span className="font-medium">Last 7 days</span>
-              {stats && <span className="tabular-nums">{plural(week, "visitor", "visitors")}</span>}
-            </p>
-            {stats ? (
-              <ol className="mt-2 grid h-[92px] grid-cols-7 items-end gap-1.5" aria-label="Visitors per day, last 7 days">
-                {days.map((d, i) => {
-                  const today = i === days.length - 1;
-                  return (
-                    <li
-                      key={d.date}
-                      className="flex h-full flex-col items-center justify-end gap-1"
-                      title={`${dayTitle.format(new Date(`${d.date}T00:00:00Z`))}: ${plural(d.visitors, "visitor", "visitors")}`}
-                    >
-                      <span className="text-[10px] font-semibold tabular-nums text-ink">{d.visitors || ""}</span>
-                      <span
-                        className={`w-full rounded-sm transition-[height] duration-300 ease-out ${
-                          d.visitors === 0 ? "bg-line" : today ? "bg-primary" : "bg-primary/35"
-                        }`}
-                        style={{ height: d.visitors ? `${Math.max((d.visitors / max) * 52, 4)}px` : "2px" }}
-                        aria-hidden
-                      />
-                      <span className={`text-[10px] ${today ? "font-semibold text-ink" : "text-slate"}`}>
-                        {today ? "Today" : dayLabel(d.date)}
-                      </span>
-                      <span className="sr-only">{plural(d.visitors, "visitor", "visitors")}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <Skeleton className="mt-2 h-[92px] w-full" />
-            )}
-          </div>
           {stats && failed && (
-            <p className="mt-2 text-[10px] text-slate/80">Couldn&apos;t refresh. Showing the last counts.</p>
+            <p className="mt-3 text-[10px] text-slate/80">Couldn&apos;t update just now. Showing the last numbers.</p>
           )}
         </>
       )}
