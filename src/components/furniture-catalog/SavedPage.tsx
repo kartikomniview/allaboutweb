@@ -110,7 +110,7 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
                 checked={isTicked}
                 onChange={() => toggle(product.id)}
                 aria-label={`Select ${product.productName}`}
-                className={`${checkbox} mt-7 md:mt-10`}
+                className={`${checkbox} mt-10 md:mt-12`}
               />
 
               <Link
@@ -118,17 +118,17 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
                 scroll={false}
                 replace={embedded}
                 onClick={markInAppNavigation}
-                className="relative h-[72px] w-[72px] shrink-0 overflow-hidden bg-neutral-100 md:h-24 md:w-24"
+                className="relative h-24 w-24 shrink-0 overflow-hidden bg-neutral-100 min-[400px]:h-28 min-[400px]:w-28 md:h-28 md:w-28"
                 aria-label={product.productName}
               >
-                <ProductVisual product={product} sizes="96px" />
+                <ProductVisual product={product} sizes="112px" />
               </Link>
 
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[10px] font-medium uppercase tracking-[0.06em] text-neutral-500">
                   {product.subcategoryName ? subcategoryLabel(product.subcategoryName) : categoryLabel(product.categoryName)}
                 </p>
-                <h3 className="mt-0.5 line-clamp-2 text-xs font-medium leading-snug text-[#111111]">
+                <h3 className="mt-0.5 truncate text-xs font-medium leading-snug text-[#111111]" title={product.productName}>
                   {product.productName}
                 </h3>
                 <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
@@ -157,11 +157,10 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
                     type="button"
                     onClick={() => remove([product.id])}
                     aria-label={`Remove ${product.productName} from saved`}
-                    className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-[10px] font-medium uppercase tracking-[0.04em] text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                    title="Remove"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                    {/* Narrow phones: just the bin, so the row never wraps. */}
-                    <span className="hidden min-[380px]:inline">Remove</span>
                   </button>
                 </div>
               </div>
@@ -177,10 +176,10 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
             type="button"
             onClick={() => remove(selected.map((p) => p.id))}
             aria-label={`Remove ${itemsLabel(selected.length)} from saved`}
-            className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-red-50 hover:text-red-600"
+            title="Remove"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-neutral-600 transition-colors hover:bg-red-50 hover:text-red-600"
           >
             <Trash2 className="h-4 w-4" aria-hidden />
-            <span className="hidden min-[380px]:inline">Remove</span>
           </button>
           <a
             href={whatsAppUrl(

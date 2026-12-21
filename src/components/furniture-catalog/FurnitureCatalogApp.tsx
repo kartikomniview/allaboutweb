@@ -417,11 +417,21 @@ export default function FurnitureCatalogApp({
     { tab: 'contact', label: 'Contact', icon: MessageCircle },
   ];
 
+  // Phones: the search box is open (full width over the top bar) while it has focus or a query.
+  const searchWide = searchFocused || !!searchQuery;
+
   const searchField = (size: 'sm' | 'md') => (
     <div className="relative" data-search-area>
-      <Search className="pointer-events-none text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" />
+      <Search
+        className={`pointer-events-none text-neutral-500 absolute top-1/2 -translate-y-1/2 w-4 h-4 ${size === 'md' ? 'left-3' : 'left-2.5'}`}
+      />
       {!searchQuery && !searchFocused && (
-        <SearchHint words={searchWords} className={size === 'md' ? 'left-9 right-8 text-xs' : 'left-9 right-8 text-[13px]'} />
+        // Phones: a short "Search Sofas" (the box is narrow until it opens).
+        <SearchHint
+          words={searchWords}
+          prefix={size === 'md' ? 'Search for' : 'Search'}
+          className={size === 'md' ? 'left-9 right-8 text-xs' : 'left-8 right-2 text-[13px]'}
+        />
       )}
       <input
         type="search"
@@ -445,17 +455,36 @@ export default function FurnitureCatalogApp({
         enterKeyHint="search"
         // Phones: 16px text, so iOS doesn't zoom in on focus.
         className={`w-full border border-neutral-200 bg-neutral-100 pr-8 text-[#111111] placeholder:text-neutral-400 transition-all hover:border-neutral-300 focus:border-neutral-900 focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
-          size === 'md' ? 'h-9 pl-9 text-xs' : 'h-10 pl-9 text-base'
+          size === 'md' ? 'h-9 pl-9 text-xs' : 'h-9 pl-8 text-base'
         }`}
       />
-      {searchQuery && (
-        <button
-          onClick={() => setSearchQuery('')}
-          aria-label="Clear search"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black p-0.5"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
+      {size === 'sm' ? (
+        // Phones: while the box is open, ✕ clears the search and closes it. Pressing it
+        // mustn't blur the input first (the box would shrink and the ✕ vanish mid-tap).
+        searchWide && (
+          <button
+            type="button"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setSearchQuery('');
+              closeSuggestions();
+            }}
+            aria-label="Close search"
+            className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center text-neutral-500 animate-in fade-in duration-200 hover:text-black"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )
+      ) : (
+        searchQuery && (
+          <button
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear search"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black p-0.5"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )
       )}
       {suggestOpen && searchResults !== null && (
         // Phones: as wide as the screen, under the search bar. Desktop: under the box.
@@ -520,13 +549,17 @@ export default function FurnitureCatalogApp({
         <header className="bg-white/95 backdrop-blur-md shadow-xs md:border-b md:border-neutral-200 md:shadow-[0_4px_16px_-10px_rgba(0,0,0,0.12)]">
 
           {/* Brand & Action Row */}
-          <div className="mx-auto w-full max-w-7xl px-4 py-2.5 md:px-6 md:py-2 flex items-center justify-between gap-3 md:gap-6">
+          <div className="relative mx-auto w-full max-w-7xl px-4 py-2.5 md:px-6 md:py-2 flex items-center justify-between gap-3 md:gap-6">
             <button
               type="button"
               onClick={() => goToTab('catalog')}
-              // Phones: takes the room the quick actions leave (a wide logo shrinks to fit,
-              // instead of pushing the page wider). Desktop: its own width.
-              className="flex min-w-0 flex-1 items-center gap-1.5 md:flex-none md:shrink-0 md:gap-2.5 text-left"
+              // Phones: the room the search box leaves (a wide logo shrinks to fit, instead
+              // of pushing the page wider), hidden while the search box is open. Desktop:
+              // its own width.
+              tabIndex={searchWide ? -1 : undefined}
+              className={`flex min-w-0 flex-1 items-center gap-1.5 text-left transition-opacity duration-200 max-md:max-w-[42%] md:flex-none md:shrink-0 md:gap-2.5 ${
+                searchWide ? 'max-md:pointer-events-none max-md:opacity-0' : ''
+              }`}
             >
               {store.logo ? (
                 // The logo stands in for the name, at its own shape (square or wide).
@@ -587,19 +620,16 @@ export default function FurnitureCatalogApp({
               </button>
             </nav>
 
-            {/* Phones: WhatsApp beside the logo. */}
-            <button
-              type="button"
-              onClick={() => openWhatsApp(whatsAppUrl())}
-              className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap bg-[#25D366] px-3 text-xs font-semibold text-white transition-[background-color,transform] hover:bg-[#1fb855] active:scale-95 md:hidden"
+            {/* Phones: the search box beside the logo. A tap focuses it and it widens
+                over the whole row (the logo fades out); emptied and left, it shrinks back. */}
+            <div
+              className={`absolute inset-y-0 right-4 flex items-center transition-[width] duration-300 ease-out md:hidden ${
+                searchWide ? 'w-[calc(100%-2rem)]' : 'w-[54%]'
+              }`}
             >
-              <WhatsAppIcon className="h-4 w-4" />
-              Chat with us
-            </button>
+              <div className="w-full">{searchField('sm')}</div>
+            </div>
           </div>
-
-          {/* Phones: the search bar, always there under the logo. */}
-          <div className="px-4 pb-2.5 md:hidden">{searchField('sm')}</div>
         </header>
         </div>
 

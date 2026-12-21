@@ -17,9 +17,11 @@ import {
 } from "lucide-react";
 import CategoryIcon from "@/components/CategoryIcon";
 import { useAdminUser, useLiveCatalogUrl, useOwnStoreDetails, useStoreProducts } from "@/components/admin/AdminShell";
+import { ProductThumb } from "@/components/admin/ecatalog/ProductTable";
 import ShareCatalogDialog from "@/components/admin/ecatalog/ShareCatalogDialog";
 import StoreLogoPicker from "@/components/admin/StoreLogoPicker";
-import StoreVisitorsCard from "@/components/admin/StoreVisitorsCard";
+import PullToRefresh from "@/components/admin/PullToRefresh";
+import StoreVisitorsCard, { useStoreStats } from "@/components/admin/StoreVisitorsCard";
 import { ripple } from "@/components/admin/ripple";
 import { ProductLimitNotice, limitState } from "@/components/admin/ProductLimit";
 import { Button, Card, Skeleton, buttonClass } from "@/components/admin/ui";
@@ -93,6 +95,8 @@ export default function AdminDashboardPage() {
   // The share panel (the same one as on the products page): a category or chosen products.
   const [sharing, setSharing] = useState(false);
   const nativeShare = useSyncExternalStore(subscribeToNothing, canShareNatively, () => false);
+  // The Customers card's numbers (also refreshed by pulling the page down).
+  const customers = useStoreStats();
 
   useEffect(() => {
     if (products === null) loadProducts().catch(() => setProductsError(true));
@@ -143,9 +147,11 @@ export default function AdminDashboardPage() {
       : `Browse ${storeName}'s catalog:\n${liveUrl}`;
   const categories = publishedProducts
     ? sortCategoryNames([...new Set(publishedProducts.map((p) => p.categoryName).filter(Boolean))]).map((name) => {
-        const count = publishedProducts.filter((p) => p.categoryName === name).length;
+        const inCategory = publishedProducts.filter((p) => p.categoryName === name);
         const scope: ShareScope = { kind: "category", category: name };
-        return { name, count, message: shareMessage(storeName, scope, count, scopeUrl(scope)) };
+        // Its picture: the first product with a photo.
+        const cover = inCategory.find((p) => p.mainImageUrl) ?? inCategory[0];
+        return { name, cover, message: shareMessage(storeName, scope, inCategory.length, scopeUrl(scope)) };
       })
     : null;
 
@@ -218,6 +224,19 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 sm:gap-5 pb-2">
+      {/* Phones and tablets: pull down to load everything again. */}
+      <PullToRefresh
+        onRefresh={() =>
+          Promise.allSettled([
+            customers.refresh(),
+            loadProducts().then(() => setProductsError(false)),
+            getOwnStore().then((store) => {
+              setDetails(store);
+              setDetailsError(false);
+            }),
+          ])
+        }
+      />
       {/* Greeting */}
       <header className="admin-fade-in flex items-end justify-between gap-4">
         <div className="min-w-0">
@@ -391,7 +410,7 @@ export default function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-2 lg:items-start">
         {/* 2. Customers: on the store now, today and in total. */}
-        <StoreVisitorsCard />
+        <StoreVisitorsCard {...customers} />
 
         {/* 3. Share: the whole store in one tap, or one category, or chosen products. */}
         <Card className="admin-pop-in overflow-hidden">
@@ -433,28 +452,41 @@ export default function AdminDashboardPage() {
             <div className="border-t border-line p-3.5 sm:p-4">
               <p className="text-xs font-semibold text-ink">Share one category</p>
               {categories === null ? (
-                <div className="mt-2 flex gap-2" aria-hidden>
-                  <Skeleton className="h-11 w-28 rounded-md" />
-                  <Skeleton className="h-11 w-24 rounded-md" />
-                  <Skeleton className="h-11 w-28 rounded-md" />
+                <div className="mt-2 flex gap-2.5" aria-hidden>
+                  {[0, 1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="aspect-square w-[72px] shrink-0 rounded-md" />
+                  ))}
                 </div>
               ) : (
-                <ul className="-mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 pb-1 sm:-mx-4 sm:flex-wrap sm:overflow-visible sm:px-4 [scrollbar-width:none]">
+                // A photo tile per category (its first product), the name under it. A tap
+                // sends that category's link on WhatsApp.
+                <ul className="-mx-3.5 mt-2 flex gap-2.5 overflow-x-auto px-3.5 pb-1 sm:-mx-4 sm:px-4 [scrollbar-width:none]">
                   {categories.map((c) => (
-                    <li key={c.name} className="shrink-0">
+                    <li key={c.name} className="w-[72px] shrink-0">
                       <a
                         href={whatsAppShareUrl(c.message)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onPointerDown={ripple}
                         onClick={markShared}
+                        aria-label={`Send ${categoryLabel(c.name)} on WhatsApp`}
                         title={`Send ${categoryLabel(c.name)} on WhatsApp`}
-                        className="relative flex h-11 items-center gap-2 overflow-hidden rounded-md border border-line bg-white pl-2.5 pr-3 text-[13px] font-semibold text-ink transition-colors hover:border-[#25D366] hover:bg-emerald-50/50 active:scale-[0.98]"
+                        className="group flex flex-col gap-1 transition-transform active:scale-[0.96]"
                       >
-                        <CategoryIcon category={c.name} className="h-4 w-4 text-slate" aria-hidden />
-                        {categoryLabel(c.name)}
-                        <span className="text-[11px] font-medium tabular-nums text-slate">{c.count}</span>
-                        <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                        <span className="relative block">
+                          {c.cover?.mainImageUrl ? (
+                            <ProductThumb product={c.cover} className="aspect-square w-full" rounded="rounded-md" />
+                          ) : (
+                            <span className="grid aspect-square w-full place-items-center rounded-md bg-paper text-slate ring-1 ring-inset ring-ink/[0.06]">
+                              <CategoryIcon category={c.name} className="h-6 w-6" aria-hidden />
+                            </span>
+                          )}
+                          <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-[#25D366] text-white ring-2 ring-white">
+                            <WhatsAppIcon className="h-3 w-3" />
+                          </span>
+                        </span>
+                        <span className="truncate text-center text-[11px] font-medium text-ink group-hover:text-primary">
+                          {categoryLabel(c.name)}
+                        </span>
                       </a>
                     </li>
                   ))}

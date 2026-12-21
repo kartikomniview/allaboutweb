@@ -10,7 +10,16 @@ import { useEffect, useState } from 'react';
 
 const STEP_MS = 2600;
 
-export default function SearchHint({ words, className = '' }: { words: string[]; className?: string }) {
+export default function SearchHint({
+  words,
+  prefix = 'Search for',
+  className = '',
+}: {
+  words: string[];
+  /** The fixed words before the changing one. */
+  prefix?: string;
+  className?: string;
+}) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -26,7 +35,7 @@ export default function SearchHint({ words, className = '' }: { words: string[];
       className={`pointer-events-none absolute inset-y-0 flex items-center overflow-hidden whitespace-nowrap text-neutral-500 ${className}`}
       aria-hidden
     >
-      Search for&nbsp;
+      {prefix}&nbsp;
       <span key={word} className="fc-hint-word truncate font-semibold text-neutral-800">
         {word}
       </span>

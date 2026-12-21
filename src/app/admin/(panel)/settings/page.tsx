@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import {
-  ArrowUpRight,
   CalendarDays,
   ChevronRight,
   CircleCheck,
@@ -16,9 +15,9 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import { useLiveCatalogUrl, useOwnStoreDetails, useSetAdminStore } from "@/components/admin/AdminShell";
+import { useOwnStoreDetails, useSetAdminStore } from "@/components/admin/AdminShell";
 import { authFieldErrorClass, authInputClass, authInputIconClass } from "@/components/admin/AuthLayout";
-import { Breadcrumbs, Card, Skeleton, buttonClass } from "@/components/admin/ui";
+import { Card, Skeleton } from "@/components/admin/ui";
 import BusinessTypePicker from "@/components/admin/BusinessTypePicker";
 import EditSheet from "@/components/admin/EditSheet";
 import StoreLogoPicker from "@/components/admin/StoreLogoPicker";
@@ -141,14 +140,14 @@ function Group({ id, title, aside, children }: { id: string; title: string; asid
 }
 
 /**
- * One detail, read-only: an icon, a small label and the value (or, when empty, what
- * tapping adds, in the accent colour). Tapping opens the screen that changes it.
+ * One detail, read-only, on one line: its icon and the value (the icon says what it is;
+ * the label is there for screen readers). Empty: the label in grey with an "Add" tag.
+ * Tapping opens the screen that changes it.
  */
 function Row({
   icon,
   label,
   value,
-  empty,
   muted = false,
   multiline = false,
   trailing,
@@ -157,8 +156,6 @@ function Row({
   icon: ReactNode;
   label: string;
   value: ReactNode;
-  /** Shown instead of an empty value. */
-  empty: string;
   /** The value is a default, not something the owner typed. */
   muted?: boolean;
   multiline?: boolean;
@@ -171,23 +168,24 @@ function Row({
       onClick={onClick}
       onPointerDown={ripple}
       aria-haspopup="dialog"
-      className="relative flex min-h-[60px] w-full items-center gap-3 overflow-hidden px-3 py-2 text-left transition-colors hover:bg-paper/70 sm:px-4"
+      className="relative flex min-h-[52px] w-full items-center gap-3 overflow-hidden px-3 py-2 text-left transition-colors hover:bg-paper/70 sm:px-4"
     >
       {icon}
-      <span className="min-w-0 flex-1">
-        <span className="block text-[11px] leading-4 text-slate">{label}</span>
-        {value ? (
-          <span
-            className={`mt-0.5 block text-sm leading-snug ${multiline ? "line-clamp-2" : "truncate"} ${
-              muted ? "text-slate" : "font-medium text-ink"
-            }`}
-          >
-            {value}
-          </span>
-        ) : (
-          <span className="mt-0.5 block truncate text-sm font-medium leading-snug text-primary">{empty}</span>
-        )}
-      </span>
+      {value ? (
+        <span
+          className={`min-w-0 flex-1 text-sm leading-snug ${multiline ? "line-clamp-2" : "truncate"} ${
+            muted ? "text-slate" : "font-medium text-ink"
+          }`}
+        >
+          <span className="sr-only">{label}: </span>
+          {value}
+        </span>
+      ) : (
+        <>
+          <span className="min-w-0 flex-1 truncate text-sm leading-snug text-slate">{label}</span>
+          <span className="shrink-0 rounded-full bg-tint px-2 py-0.5 text-[11px] font-semibold text-primary">Add</span>
+        </>
+      )}
       {trailing}
       <ChevronRight className="h-4 w-4 shrink-0 text-slate/70" aria-hidden />
     </button>
@@ -206,7 +204,6 @@ function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
 // details. Everything shows read-only; tapping a detail opens a screen to change it, and
 // each change is saved on its own.
 export default function StoreSettingsPage() {
-  const liveUrl = useLiveCatalogUrl();
   const setAdminStore = useSetAdminStore();
   const [store, setLocalStore] = useState<StoreDetails | null>(null);
   // Loaded fresh here; every version also goes to the panel, so the dashboard shows it
@@ -243,7 +240,7 @@ export default function StoreSettingsPage() {
       const saved = await updateOwnStore({ ...toStoreInput(store), ...change });
       setStore(saved);
       setAdminStore({ slug: saved.slug, name: saved.name, businessTypes: saved.businessTypes });
-      setToast("Saved. Your catalog is updated.");
+      setToast("Saved");
     } catch (err) {
       throw new Error(err instanceof AuthError ? err.message : "Couldn't save. Please try again.");
     }
@@ -267,9 +264,8 @@ export default function StoreSettingsPage() {
       <Row
         icon={<RowIcon icon={field.icon} />}
         label={field.label}
-        value={opts.value ?? textOf(store, key)}
+        value={opts.value ?? (key === "since" && store.since ? `Since ${store.since}` : textOf(store, key))}
         muted={opts.muted}
-        empty={field.add}
         multiline={field.multiline}
         onClick={() => setEditing(key)}
       />
@@ -278,19 +274,8 @@ export default function StoreSettingsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 sm:gap-5">
-      <header className="admin-fade-in flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="mb-1 hidden sm:block">
-            <Breadcrumbs items={[{ label: "Dashboard", href: "/admin/dashboard" }, { label: "Store settings" }]} />
-          </div>
-          <h1 className="truncate text-base font-bold leading-tight tracking-[-0.02em] text-ink sm:text-lg">Store settings</h1>
-          <p className="mt-0.5 text-[11px] text-slate sm:text-xs">What customers see on your store. Tap a detail to change it.</p>
-        </div>
-        <a href={liveUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "touch", "px-3!")}>
-          View store
-          <ArrowUpRight className="h-4 w-4 text-slate" aria-hidden />
-        </a>
-      </header>
+      {/* No page header: the top bar (phones) and the side navigation already name the page. */}
+      <h1 className="sr-only">Store settings</h1>
 
       {loadError ? (
         <Card className="flex items-start gap-2 p-3 text-xs text-red-700">
@@ -299,7 +284,7 @@ export default function StoreSettingsPage() {
         </Card>
       ) : !store ? (
         <>
-          {[4, 1, 1, 4].map((rows, i) => (
+          {[7, 4].map((rows, i) => (
             <div key={i} aria-hidden>
               <Skeleton className="mb-2 ml-1 h-3 w-20" />
               <Card className="divide-y divide-line overflow-hidden">
@@ -327,30 +312,22 @@ export default function StoreSettingsPage() {
               ? textRow("category")
               : textRow("category", { value: storeTypeLabel("", store.businessTypes), muted: true })}
             {textRow("since")}
-          </Group>
-
-          <Group id="group-whatsapp" title="WhatsApp number">
+            <Row
+              icon={<BusinessThumb type={store.businessTypes[0]} />}
+              label="What you sell"
+              value={store.businessTypes[0] ? businessTypeLabel(store.businessTypes[0]) : ""}
+              onClick={() => setEditing("businessTypes")}
+            />
             <Row
               icon={
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-emerald-50 text-whatsapp" aria-hidden>
                   <WhatsAppIcon className="h-[18px] w-[18px]" />
                 </span>
               }
-              label="Customers' enquiries go to"
-              value={<span className="tabular-nums">{formatWhatsapp(store.whatsapp)}</span>}
-              empty="Add your WhatsApp number"
+              label="WhatsApp number"
+              value={store.whatsapp ? <span className="tabular-nums">{formatWhatsapp(store.whatsapp)}</span> : ""}
               trailing={<WhatsappStatusBadge store={store} />}
               onClick={() => setEditing("whatsapp")}
-            />
-          </Group>
-
-          <Group id="group-sell" title="What you sell">
-            <Row
-              icon={<BusinessThumb type={store.businessTypes[0]} />}
-              label="Your store sells"
-              value={store.businessTypes[0] ? businessTypeLabel(store.businessTypes[0]) : ""}
-              empty="Choose what you sell"
-              onClick={() => setEditing("businessTypes")}
             />
           </Group>
 
