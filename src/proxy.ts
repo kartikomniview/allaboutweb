@@ -35,7 +35,7 @@ const MAIN_DEMO_PATH = "/app/catalog/furniture";
 // A store catalog's own pages, relative to its base path.
 const isStorePath = (path: string) =>
   path === "/" ||
-  ["/products", "/saved", "/help"].includes(path) ||
+  ["/products", "/saved", "/help", "/share-image"].includes(path) ||
   path.startsWith("/product/") ||
   path.startsWith("/category/") ||
   path.startsWith("/picks/");

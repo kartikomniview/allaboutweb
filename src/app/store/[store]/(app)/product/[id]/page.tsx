@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import ProductDetail from "@/components/furniture-catalog/ProductDetail";
 import { formatPrice } from "@/components/furniture-catalog/data";
 import { getStoreCatalog, isInactive } from "@/lib/catalogProducts";
-import { shareTags } from "@/lib/shareMeta";
+import { shareTags, storeShareImage } from "@/lib/shareMeta";
 import { categoryLabel, subcategoryLabel } from "@/lib/taxonomy";
 
 // Same cached request as the layout, so this doesn't fetch the store twice.
@@ -12,14 +12,14 @@ async function getProduct(params: Promise<{ store: string; id: string }>) {
   const catalog = await getStoreCatalog(store);
   if (!catalog || isInactive(catalog)) return undefined;
   const product = catalog.products.find((p) => p.id === id);
-  return product && { product, storeName: catalog.store.name };
+  return product && { product, storeName: catalog.store.name, slug: store };
 }
 
 // Per-product title, description and image, so a shared link previews the product.
 export async function generateMetadata({ params }: PageProps<"/store/[store]/product/[id]">): Promise<Metadata> {
   const found = await getProduct(params);
   if (!found) return {};
-  const { product, storeName } = found;
+  const { product, storeName, slug } = found;
 
   // The layout's title template adds the store name to the tab title.
   const price = formatPrice(product.price);
@@ -30,7 +30,12 @@ export async function generateMetadata({ params }: PageProps<"/store/[store]/pro
   return {
     title,
     description,
-    ...shareTags({ siteName: storeName, title: `${title} · ${storeName}`, description, image: product.mainImageUrl }),
+    ...shareTags({
+      siteName: storeName,
+      title: `${title} · ${storeName}`,
+      description,
+      image: storeShareImage(slug, product),
+    }),
   };
 }
 

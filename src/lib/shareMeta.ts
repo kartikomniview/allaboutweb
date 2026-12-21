@@ -6,6 +6,7 @@
 
 import type { Metadata } from "next";
 import type { CatalogProduct } from "./adminProducts";
+import { storeUrlFor } from "./catalogDomain";
 
 type ShareImage = { url: string; width?: number; height?: number; type?: string; alt?: string };
 
@@ -29,6 +30,17 @@ export function shareTags({
     // The large card when there's a photo; WhatsApp follows the same rule.
     twitter: { card: images ? "summary_large_image" : "summary", title, description, images },
   };
+}
+
+/**
+ * The preview picture for a store's link, or one of its products' photos, from the
+ * store's /share-image route: always a JPEG/PNG (the stored photos are WebP, which
+ * WhatsApp often won't show, falling back to the Catalog24 icon). For a store it's the
+ * cover, else a product photo, else the logo, else a card with the store's name.
+ */
+export function storeShareImage(slug: string, product?: Pick<CatalogProduct, "id" | "productName">): ShareImage {
+  const query = product ? `?product=${encodeURIComponent(product.id)}` : "";
+  return { url: `${storeUrlFor(slug)}/share-image${query}`, width: 1200, height: 630, alt: product?.productName };
 }
 
 /** The first of these products with a photo: the preview image. */

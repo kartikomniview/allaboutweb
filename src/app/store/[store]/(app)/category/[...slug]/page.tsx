@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { findBySlug } from "@/components/furniture-catalog/categoryPath";
 import { getStoreCatalog, isInactive } from "@/lib/catalogProducts";
-import { firstPhoto, nameList, productCount, shareTags } from "@/lib/shareMeta";
+import { nameList, productCount, shareTags, storeShareImage } from "@/lib/shareMeta";
 import { categoryLabel, subcategoryLabel } from "@/lib/taxonomy";
 
 // "Sofas" or "L-Shape · Sofas" in the tab title (the layout adds the store name),
@@ -47,7 +47,8 @@ export async function generateMetadata({ params }: PageProps<"/store/[store]/cat
       siteName: storeName,
       title: `${name} · ${storeName}`,
       description,
-      image: firstPhoto(items) || catalog.store.coverImage || undefined,
+      // The first of its products with a photo, else the store's own picture.
+      image: storeShareImage(store, items.find((p) => p.mainImageUrl)),
     }),
   };
 }

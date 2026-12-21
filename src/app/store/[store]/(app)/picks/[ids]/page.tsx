@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { parsePicksIds } from "@/components/furniture-catalog/shareLinks";
 import { getStoreCatalog, isInactive } from "@/lib/catalogProducts";
-import { firstPhoto, nameList, shareTags } from "@/lib/shareMeta";
+import { nameList, shareTags, storeShareImage } from "@/lib/shareMeta";
 
 // Hand-picked products shared from the catalog or the admin panel: /picks/<id>,<id>,…
 // The title and preview image say what the link opens (the layout adds the store name).
@@ -21,7 +21,13 @@ export async function generateMetadata({ params }: PageProps<"/store/[store]/pic
   return {
     title,
     description,
-    ...shareTags({ siteName: storeName, title: `${title} · ${storeName}`, description, image: firstPhoto(picked) }),
+    ...shareTags({
+      siteName: storeName,
+      title: `${title} · ${storeName}`,
+      description,
+      // The first picked product with a photo, else the store's own picture.
+      image: storeShareImage(store, picked.find((p) => p.mainImageUrl)),
+    }),
   };
 }
 

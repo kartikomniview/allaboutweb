@@ -5,7 +5,7 @@ import FurnitureCatalogApp from "@/components/furniture-catalog/FurnitureCatalog
 import StoreUnavailable from "@/components/furniture-catalog/StoreUnavailable";
 import { getStoreCatalog, isInactive } from "@/lib/catalogProducts";
 import { CATALOG_ICONS } from "@/lib/catalogDomain";
-import { firstPhoto, productCount, shareTags } from "@/lib/shareMeta";
+import { productCount, shareTags, storeShareImage } from "@/lib/shareMeta";
 import { categoryLabel, sortCategoryNames, storeTypeLabel } from "@/lib/taxonomy";
 
 // The demo store is AllAboutWeb's live demo, so a shared link previews the e-catalog
@@ -51,7 +51,8 @@ export async function generateMetadata({ params }: LayoutProps<"/store/[store]">
         description: [store.tagline && `${store.tagline}.`, selling, "Browse the catalog and enquire on WhatsApp."]
           .filter(Boolean)
           .join(" "),
-        image: store.coverImage || firstPhoto(products) || store.logo || undefined,
+        // Its cover photo, else a product photo, else its logo, else a card with its name.
+        image: { ...storeShareImage(store.slug), alt: store.name },
       };
 
   return {
