@@ -36,7 +36,7 @@ export function shareTags({
  * The preview picture for a store's link, or one of its products' photos, from the
  * store's /share-image route: always a JPEG/PNG (the stored photos are WebP, which
  * WhatsApp often won't show, falling back to the Catalog24 icon). For a store it's the
- * cover, else a product photo, else the logo, else a card with the store's name.
+ * logo, else the cover, else a product photo, else a card with the store's name.
  */
 export function storeShareImage(slug: string, product?: Pick<CatalogProduct, "id" | "productName">): ShareImage {
   const query = product ? `?product=${encodeURIComponent(product.id)}` : "";

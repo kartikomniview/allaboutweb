@@ -12,8 +12,9 @@ import { storeTypeLabel } from "@/lib/taxonomy";
 //
 // Store photos are WebP, which WhatsApp often won't show (it falls back to the site
 // icon, the Catalog24 logo), so this always answers with a JPEG or PNG:
-// - a product link: the product's photo
-// - a store link: its cover photo, else a product photo, else its logo
+// - a product link (and a category or picks link, which names its first product): the
+//   product's photo, else the store's logo
+// - the store's own link: its logo, else its cover photo, else a product photo
 // - nothing to show: a card with the store's initial, name and link, so a new store
 //   still gets a preview of its own instead of the Catalog24 logo.
 
@@ -109,20 +110,30 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ store: stri
 
   const productId = req.nextUrl.searchParams.get("product");
   const product = productId ? products.find((p) => p.id === productId) : undefined;
-  const photo = product ? product.mainImageUrl || product.images[0] : store.coverImage || firstPhoto(products);
+  // The pictures to try, best first. A product (or a category/picks link, which names its
+  // first product): its photo. The store's own link: its logo, the brand people know.
+  const pictures: Picture[] = product
+    ? [
+        { url: product.mainImageUrl || product.images[0] || "", kind: "photo" },
+        { url: store.logo, kind: "logo" },
+      ]
+    : [
+        { url: store.logo, kind: "logo" },
+        { url: store.coverImage, kind: "photo" },
+        { url: firstPhoto(products) ?? "", kind: "photo" },
+      ];
 
-  try {
-    if (photo) {
-      const image = await download(photo);
-      if (image) return jpeg(await photoCard(image));
+  for (const { url, kind } of pictures) {
+    if (!url) continue;
+    try {
+      const image = await download(url);
+      if (image) return jpeg(kind === "logo" ? await logoCard(image) : await photoCard(image));
+    } catch (error) {
+      // A picture that can't be read: the next one, or the card below.
+      console.error("share-image: could not use", url, error);
     }
-    if (store.logo) {
-      const logo = await download(store.logo);
-      if (logo) return jpeg(await logoCard(logo));
-    }
-  } catch (error) {
-    // A photo that can't be read: the card below instead.
-    console.error("share-image: could not use the store's picture", slug, error);
   }
   return brandCard(store);
 }
+
+type Picture = { url: string; kind: "photo" | "logo" };

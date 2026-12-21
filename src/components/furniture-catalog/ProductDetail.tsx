@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
-import Link from 'next/link';
 import {
   ArrowLeft,
   Check,
@@ -21,7 +20,9 @@ import { categoryLabel, subcategoryLabel } from '@/lib/taxonomy';
 import { TRUST_POINTS, WHATSAPP_MESSAGES, formatINR, hasPrice } from './data';
 import ImageViewer, { rememberImageSize } from './ImageViewer';
 import { storeUrlFor } from '@/lib/catalogDomain';
+import { recordRecentlyViewed } from './storedList';
 import {
+  ProductRail,
   ProductVisual,
   SaveButton,
   WhatsAppIcon,
@@ -35,7 +36,7 @@ const MAX_SIMILAR = 8;
 // "Similar products" at the end of the page: a swipeable row of small cards. The same
 // product type first, then the rest of its category, then anything else.
 function SimilarProducts({ product }: { product: CatalogProduct }) {
-  const { products, href, embedded } = useCatalog();
+  const { products } = useCatalog();
   const similar = useMemo(() => {
     const others = products.filter((p) => p.id !== product.id);
     const rank = (p: CatalogProduct) =>
@@ -55,33 +56,13 @@ function SimilarProducts({ product }: { product: CatalogProduct }) {
   const sameKind = similar[0].categoryName === product.categoryName;
 
   return (
-    <section aria-label="Similar products" className="-mx-4 border-t border-neutral-100 pt-4 md:mx-0 md:pt-6">
-      <h2 className="px-4 text-[13px] font-bold text-[#111111] md:px-0 md:text-[15px]">
-        {sameKind ? 'Similar products' : 'You may also like'}
-      </h2>
-      <ul className="mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-1 no-scrollbar md:mt-3 md:gap-4 md:scroll-px-0 md:px-0">
-        {similar.map((p) => {
-          const photo = p.mainImageUrl || p.images[0];
-          return (
-            <li key={p.id} className="w-[38%] shrink-0 snap-start md:w-[calc((100%-5*1rem)/6)]">
-              <Link href={href(productSubPath(p.id))} scroll={false} replace={embedded} className="group block">
-                <span className="relative block aspect-square overflow-hidden bg-neutral-100">
-                  {photo ? (
-                    <Image src={photo} alt="" fill sizes="(min-width: 768px) 200px, 38vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-                  ) : (
-                    <ProductVisual product={p} sizes="160px" />
-                  )}
-                </span>
-                <span className="mt-1.5 line-clamp-1 text-[10px] font-medium text-neutral-600 md:text-[11px]">{p.productName}</span>
-                {hasPrice(p) && (
-                  <span className="block text-xs font-bold tabular-nums text-[#111111]">{formatINR(p.price)}</span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <ProductRail
+      title={sameKind ? 'Similar products' : 'You may also like'}
+      products={similar}
+      className="-mx-4 border-t border-neutral-100 pt-4 md:mx-0 md:pt-6"
+      titleClassName="px-4 md:px-0"
+      listClassName="scroll-px-4 px-4 md:scroll-px-0 md:px-0"
+    />
   );
 }
 
@@ -117,6 +98,11 @@ export default function ProductDetail({ product }: { product: CatalogProduct }) 
     { icon: Truck, label: 'Delivery', value: product.stockStatus },
   ].filter((detail) => detail.value);
   const highlights = product.highlights.slice(0, MAX_HIGHLIGHTS);
+
+  // Opening a product puts it first in Recently viewed (shown on the Products page).
+  useEffect(() => {
+    recordRecentlyViewed(store.slug, product.id);
+  }, [store.slug, product.id]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

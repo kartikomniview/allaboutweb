@@ -21,6 +21,7 @@ import {
   Store as StoreIcon,
 } from 'lucide-react';
 import { WHATSAPP_MESSAGES } from './data';
+import { savedListKey, useStoredList, writeList } from './storedList';
 import type { CatalogProduct } from '@/lib/adminProducts';
 import type { CatalogStore } from '@/lib/catalogStore';
 import { matchesWords, queryWords, textWords } from '@/lib/search';
@@ -54,7 +55,7 @@ type AppTab = 'catalog' | 'products' | 'saved' | 'contact';
 // Each tab has its own route (pages under app/store/[store]/(app)), given relative to the
 // catalog's base path. The Catalog tab (the collections gallery) is the start page. The
 // Products tab lists every product; its categories and product types have their own pages
-// too (/category/sofa/l-shape), and so do hand-picked products from a shared link
+// too (/sofa/l-shape), and so do hand-picked products from a shared link
 // (/picks/<id>,<id>). Contact keeps the older /help address, so links to it still work.
 const TAB_PATHS: Record<AppTab, string> = {
   catalog: '',
@@ -74,56 +75,6 @@ const subscribeToNothing = () => () => {};
 const NO_CATEGORY: CategoryRoute = { category: '', subCategory: '' };
 const browserBasePath = () => catalogBasePath(window.location.pathname);
 const isInIframe = () => window.self !== window.top;
-
-// The Saved list, in localStorage under one key per store ("fc-saved:<slug>"), as a JSON
-// array of product ids. If storage is blocked (some private modes) it's kept in memory
-// for the visit instead. Tabs of the same store stay in step through the storage event.
-const SAVED_EVENT = 'fc-saved-change';
-const NO_SAVED: string[] = [];
-const savedMemory: Record<string, string> = {};
-const savedStorageKey = (slug: string) => `fc-saved:${slug}`;
-// The parsed list for the last raw value read, so the same value gives the same array
-// (useSyncExternalStore needs a stable snapshot).
-let savedCache = { raw: '', list: NO_SAVED };
-
-const readSaved = (key: string): string[] => {
-  let raw = savedMemory[key] ?? '';
-  try {
-    raw = localStorage.getItem(key) ?? raw;
-  } catch {
-    // Storage blocked: the in-memory copy.
-  }
-  if (raw === savedCache.raw) return savedCache.list;
-  let list = NO_SAVED;
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (Array.isArray(value)) list = value.filter((id): id is string => typeof id === 'string');
-  } catch {
-    // Empty or not ours: nothing saved.
-  }
-  savedCache = { raw, list };
-  return list;
-};
-
-const writeSaved = (key: string, ids: string[]) => {
-  const raw = JSON.stringify(ids);
-  savedMemory[key] = raw;
-  try {
-    localStorage.setItem(key, raw);
-  } catch {
-    // Storage blocked or full: the in-memory copy still works for this visit.
-  }
-  window.dispatchEvent(new Event(SAVED_EVENT));
-};
-
-const subscribeSaved = (onChange: () => void) => {
-  window.addEventListener(SAVED_EVENT, onChange);
-  window.addEventListener('storage', onChange);
-  return () => {
-    window.removeEventListener(SAVED_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
-  };
-};
 
 // `products` are the published products from the admin panel (loaded by the layout).
 // `children` is the current product page, if any; it renders on top of the catalog.
@@ -205,7 +156,7 @@ export default function FurnitureCatalogApp({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeTab]);
 
-  // The Products tab's category and product type come from the URL (/category/sofa/l-shape),
+  // The Products tab's category and product type come from the URL (/sofa/l-shape),
   // as slugs. They're kept while other pages are open, so going back to the tab (or closing
   // a product) shows the same ones. A tap sets them straight away, before the navigation
   // finishes, so the chips respond instantly; the URL takes over again when it changes.
@@ -295,8 +246,8 @@ export default function FurnitureCatalogApp({
 
   // Saved (wishlist): kept in this browser per store, so it survives a refresh and comes
   // back on the next visit. Products the store has since removed are left out.
-  const savedKey = savedStorageKey(store.slug);
-  const storedSaved = useSyncExternalStore(subscribeSaved, () => readSaved(savedKey), () => NO_SAVED);
+  const savedKey = savedListKey(store.slug);
+  const storedSaved = useStoredList(savedKey);
   const saved = useMemo(() => {
     const ids = new Set(products.map(p => p.id));
     return storedSaved.filter(id => ids.has(id));
@@ -306,16 +257,16 @@ export default function FurnitureCatalogApp({
 
   const toggleSaved = (id: string) => {
     if (isSaved(id)) {
-      writeSaved(savedKey, saved.filter(i => i !== id));
+      writeList(savedKey, saved.filter(i => i !== id));
       showToast('Removed from saved');
     } else {
-      writeSaved(savedKey, [...saved, id]);
+      writeList(savedKey, [...saved, id]);
       showToast('Saved');
     }
   };
 
   const clearSaved = () => {
-    writeSaved(savedKey, []);
+    writeList(savedKey, []);
     showToast('Saved list cleared');
   };
 

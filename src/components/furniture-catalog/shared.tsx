@@ -792,6 +792,60 @@ export const ProductCard: React.FC<{ product: CatalogProduct; sizes?: string }> 
   );
 };
 
+// A titled row of small product cards (photo, name, price) that scrolls sideways:
+// "Recently viewed", "You may also like", "Similar products". About 2.6 cards show on
+// phones (the next one peeks in, so it reads as scrollable) and 6 on desktop.
+// `titleClassName` and `listClassName` line the title and the row up with the page's
+// padding (the row usually runs to the screen edge on phones).
+export const ProductRail: React.FC<{
+  title: string;
+  products: CatalogProduct[];
+  className?: string;
+  titleClassName?: string;
+  listClassName?: string;
+}> = ({ title, products, className = '', titleClassName = '', listClassName = '' }) => {
+  const { href, embedded, markInAppNavigation } = useCatalog();
+  if (!products.length) return null;
+
+  return (
+    <section aria-label={title} className={className}>
+      <h2 className={`text-[13px] font-bold text-[#111111] md:text-[15px] ${titleClassName}`}>{title}</h2>
+      <ul className={`mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 no-scrollbar md:mt-3 md:gap-4 ${listClassName}`}>
+        {products.map((p) => {
+          const photo = p.mainImageUrl || p.images[0];
+          return (
+            <li key={p.id} className="w-[38%] shrink-0 snap-start md:w-[calc((100%-5*1rem)/6)]">
+              <Link
+                href={href(productSubPath(p.id))}
+                scroll={false}
+                replace={embedded}
+                onClick={markInAppNavigation}
+                className="group block"
+              >
+                <span className="relative block aspect-square overflow-hidden bg-neutral-100">
+                  {photo ? (
+                    <Image
+                      src={photo}
+                      alt=""
+                      fill
+                      sizes="(min-width: 768px) 200px, 38vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <ProductVisual product={p} sizes="200px" />
+                  )}
+                </span>
+                <span className="mt-1.5 line-clamp-1 text-[10px] font-medium text-neutral-600 md:text-[11px]">{p.productName}</span>
+                {hasPrice(p) && <span className="block text-xs font-bold tabular-nums text-[#111111]">{formatINR(p.price)}</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
+
 // Category picker card: a small thumbnail on the left, the name on the right. Furniture
 // categories use their cut-out photo (multiply blends its white background into the grey
 // thumbnail box); others show a product photo (`photo`), or their icon. Selected: dark.

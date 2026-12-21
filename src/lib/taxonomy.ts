@@ -39,6 +39,7 @@ import {
   Gamepad2,
   Gem,
   Glasses,
+  Landmark,
   HardDrive,
   Headphones,
   Lamp,
@@ -153,6 +154,7 @@ const KEYWORDS: Record<string, string> = {
   Chair: "armchair seat kursi kursiyan office chair stool",
   "TV Unit": "tv stand entertainment unit media console showcase",
   "Shoe Rack": "shoe stand footwear joota juta chappal",
+  Mandir: "mandir mandar temple pooja puja ghar devghar devaghar mandap prayer unit shrine bhagwan",
   "Wall Decor": "painting frame art clock ghadi mirror aaina aina shelf hanging tasveer",
   Jhoomar: "jhoomar jhoomer jhumar jhumer chandelier crystal hanging light",
   "Decorative Lamps": "lamp lamps lampshade shade table lamp wall lamp floor lamp night lamp light batti",
@@ -364,6 +366,10 @@ const SUB_KEYWORDS: Record<string, string> = {
   "Dressing Table with Mirror": "shringar aaina aina",
   "Study & Office Chair": "revolving chair computer chair",
   "Rocking Chair": "jhoola jhula",
+  "Wall-Mounted Mandir": "wall hanging mandir",
+  "Floor Mandir": "floor standing big large mandir",
+  "Mandir with Doors": "doors shutter storage drawer cabinet",
+  "Corner Mandir": "corner",
   // Home decor
   "Wall Clocks": "ghadi ghari clock",
   Mirrors: "aaina aina sheesha shisha",
@@ -549,6 +555,8 @@ const FURNITURE: Def[] = [
   ],
   ["TV Unit", "TV Units", Table2, ["Wall-Mounted TV Unit", "Floor TV Unit", "TV Cabinet with Storage"]],
   ["Shoe Rack", "Shoe Racks", Footprints, ["Open Shoe Rack", "Shoe Cabinet", "Shoe Rack with Seat"]],
+  // Wooden pooja mandirs (home temples). Small brass/marble idols are decor (Showpieces).
+  ["Mandir", "Pooja Mandir", Landmark, ["Wall-Mounted Mandir", "Floor Mandir", "Mandir with Doors", "Corner Mandir"]],
 ];
 
 const DECOR: Def[] = [

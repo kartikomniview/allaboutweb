@@ -11,11 +11,13 @@ import {
   isCatalogDomain,
   storeSubdomainOf,
 } from "@/lib/catalogDomain";
+import { shortCategorySegments } from "@/components/furniture-catalog/categoryPath";
 
 // Serves three kinds of site from this app, picked by hostname:
 //
 // <store>.catalog24.in — a registered store's own catalog (dev: <store>.catalog24.localhost:3000)
 //   /, /products, /saved, /help, /product/... → the store route (app/store/[store]/...)
+//   /sofa, /sofa/l-shape (a category)     → its /category/... route (old /category/ links redirect)
 //   anything else                         → the same path on catalog24.in
 //   yourstore.catalog24.in (the old demo address) → demo.catalog24.in
 //
@@ -32,13 +34,34 @@ import {
 // The demo store at a path, on allaboutw3b.in and on catalog24.in.
 const MAIN_DEMO_PATH = "/app/catalog/furniture";
 
-// A store catalog's own pages, relative to its base path.
+// A store catalog's own pages, relative to its base path (categories aside, see storePage).
 const isStorePath = (path: string) =>
   path === "/" ||
   ["/products", "/saved", "/help", "/share-image"].includes(path) ||
   path.startsWith("/product/") ||
   path.startsWith("/category/") ||
   path.startsWith("/picks/");
+
+// Where a store page's path goes, relative to the store's base path:
+// - the old category address /category/sofa → "redirect" to the short /sofa (kept only
+//   when the slug is a reserved word, see categorySubPath)
+// - the short category address /sofa or /sofa/l-shape → "rewrite" onto the internal
+//   /category/sofa route
+// - the store's other pages → "rewrite" as they are
+// - anything else → null
+function storePage(path: string): { redirect: string } | { rewrite: string } | null {
+  const old = parseOldCategory(path);
+  if (old) return { redirect: old };
+  if (shortCategorySegments(path)) return { rewrite: `/category${path}` };
+  return isStorePath(path) ? { rewrite: path === "/" ? "" : path } : null;
+}
+
+// /category/sofa/l-shape → /sofa/l-shape, unless the short form would be read as another page.
+function parseOldCategory(path: string): string | null {
+  if (!path.startsWith("/category/")) return null;
+  const short = path.slice("/category".length);
+  return shortCategorySegments(short) ? short : null;
+}
 
 // Local dev: `npm run dev:catalog24` serves Catalog24 on every host, for testing from a
 // phone on the LAN. Otherwise open http://catalog24.localhost:3000.
@@ -89,8 +112,10 @@ export function proxy(request: NextRequest) {
     const sub = pathname.slice(base.length);
     if (sub === "/catalog") return redirect(base);
     if (sub === "/cart") return redirect(`${base}/saved`);
-    if (!isStorePath(sub || "/")) return null;
-    return rewriteTo(`${STORE_ROUTE}/${DEMO_STORE_SLUG}${sub === "/" ? "" : sub}`);
+    const page = storePage(sub || "/");
+    if (!page) return null;
+    if ("redirect" in page) return redirect(base + page.redirect);
+    return rewriteTo(`${STORE_ROUTE}/${DEMO_STORE_SLUG}${page.rewrite}`);
   };
 
   // The internal store route is never a public URL: send it to the store's subdomain.
@@ -107,9 +132,9 @@ export function proxy(request: NextRequest) {
     if (pathname === "/catalog") return redirectTo(new URL("/" + search, storeOrigin(request, storeSlug)));
     // The cart was removed: its old links open Saved.
     if (pathname === "/cart") return redirectTo(new URL("/saved" + search, storeOrigin(request, storeSlug)));
-    if (isStorePath(pathname)) {
-      return rewriteTo(`${STORE_ROUTE}/${storeSlug}${pathname === "/" ? "" : pathname}`);
-    }
+    const page = storePage(pathname);
+    if (page && "redirect" in page) return redirectTo(new URL(page.redirect + search, storeOrigin(request, storeSlug)));
+    if (page) return rewriteTo(`${STORE_ROUTE}/${storeSlug}${page.rewrite}`);
     return redirectTo(new URL(pathname + search, siteOrigin(request, "catalog")));
   }
 

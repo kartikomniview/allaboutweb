@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: LayoutProps<"/store/[store]">
     [store.tagline, storeType].filter(Boolean).join(" · ") || `Browse ${store.name}'s catalog and enquire on WhatsApp.`;
 
   // A shared store link: the store's name and what it sells ("Sofas, Beds, Dining and
-  // more · 48 products"), with its cover photo, else a product photo, else its logo.
+  // more · 48 products"), with its logo, else its cover photo, else a product photo.
   const categories = sortCategoryNames(products.map((p) => p.categoryName).filter(Boolean)).map(categoryLabel);
   const selling = categories.length
     ? `${categories.slice(0, 3).join(", ")}${categories.length > 3 ? " and more" : ""} · ${productCount(products.length)}.`
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: LayoutProps<"/store/[store]">
         description: [store.tagline && `${store.tagline}.`, selling, "Browse the catalog and enquire on WhatsApp."]
           .filter(Boolean)
           .join(" "),
-        // Its cover photo, else a product photo, else its logo, else a card with its name.
+        // Its logo, else its cover photo, else a product photo, else a card with its name.
         image: { ...storeShareImage(store.slug), alt: store.name },
       };
 

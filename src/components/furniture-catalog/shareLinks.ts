@@ -1,8 +1,8 @@
 // Share links for a store catalog, used by the live catalog's Share sheet and by the
 // admin's products page. What can be shared:
 //   - the whole catalog        → the store's start page
-//   - a category               → /category/sofa
-//   - a subcategory            → /category/sofa/l-shape
+//   - a category               → /sofa
+//   - a subcategory            → /sofa/l-shape
 //   - hand-picked products     → /picks/<id>,<id>,… (a page with just those products)
 // Plain functions (no "use client"), so the server route can read the picks path too.
 

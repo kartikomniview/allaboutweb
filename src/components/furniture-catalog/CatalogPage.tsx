@@ -44,7 +44,8 @@ import {
   type RefineFilters,
 } from "./filters";
 import ProductGrid from "./ProductGrid";
-import { CategoryBox, ProductPlaceholder, SECTION_PANEL, WhatsAppIcon, useCatalog } from "./shared";
+import { CategoryBox, ProductPlaceholder, ProductRail, SECTION_PANEL, WhatsAppIcon, useCatalog } from "./shared";
+import { recentListKey, useStoredList } from "./storedList";
 
 export type CatalogFilters = {
   /** A category name, or "" for every product. */
@@ -60,6 +61,7 @@ const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 // WhatsApp card fill it.
 const FEW = 4;
 const MAX_RELATED = 6;
+const MAX_RECENT = 6;
 
 // Subcategory chip colours. Light fills (never solid black) so the white-backed
 // thumbnails can blend in; the selected chip is a shade darker, with a check badge.
@@ -206,7 +208,7 @@ const chipIcon = (Icon: LucideIcon, active: boolean) => (
 
 // The Products tab: a back button, a title saying what's shown, "Filter & sort", then the
 // products. Opened from a collection on the Catalog tab (its category and product type are
-// in the URL, /category/sofa/l-shape): just its products. Opened from the tab bar (every
+// in the URL, /sofa/l-shape): just its products. Opened from the tab bar (every
 // product): the category boxes and product-type chips too, as toggles that narrow the list
 // in place (tapping the selected one clears it).
 export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
@@ -363,6 +365,13 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
     return [...sameCategory, ...others].slice(0, MAX_RELATED);
   }, [few, shown, products, category, subCategory]);
   const relatedTitle = subCategory && related[0]?.categoryName === category ? `More in ${categoryLabel(category)}` : "You may also like";
+
+  // Products this visitor opened lately (newest first), kept in this browser.
+  const recentIds = useStoredList(recentListKey(store.slug));
+  const recent = useMemo(() => {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return recentIds.flatMap((id) => byId.get(id) ?? []).slice(0, MAX_RECENT);
+  }, [recentIds, products]);
 
   if (!products.length) {
     return (
@@ -543,12 +552,21 @@ export default function CatalogPage({ filters }: { filters: CatalogFilters }) {
             </span>
           </a>
 
-          {related.length > 0 && (
-            <div className="mt-3 md:mt-0 md:border-t md:border-neutral-100 md:pt-4">
-              <h2 className="px-0.5 text-sm font-bold text-[#111111] md:px-5 md:text-[15px]">{relatedTitle}</h2>
-              <ProductGrid products={related} listKey={`related|${view}`} className="mt-2.5 md:mt-3 md:p-5 md:pt-0" />
-            </div>
-          )}
+          {/* Recently viewed, then related products: rows that scroll sideways, running to
+              the screen edge on phones. */}
+          {[
+            { title: 'Recently viewed', items: recent },
+            { title: relatedTitle, items: related },
+          ].map(({ title: railTitle, items }) => (
+            <ProductRail
+              key={railTitle}
+              title={railTitle}
+              products={items}
+              className="mt-3 md:mt-0 md:border-t md:border-neutral-100 md:pb-5 md:pt-4"
+              titleClassName="px-0.5 md:px-5"
+              listClassName="-mx-3 scroll-px-3 px-3 md:mx-0 md:scroll-px-5 md:px-5"
+            />
+          ))}
         </>
       )}
 
