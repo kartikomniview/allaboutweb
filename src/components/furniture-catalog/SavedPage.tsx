@@ -148,7 +148,7 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
                     onClick={onWhatsAppLinkClick}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-8 items-center gap-1.5 border border-[#25D366] px-2.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#128C4A] transition-colors hover:bg-[#25D366]/10"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap border border-[#25D366] px-2 text-[10px] font-semibold uppercase tracking-[0.02em] text-[#128C4A] transition-colors hover:bg-[#25D366]/10 sm:px-2.5 sm:tracking-[0.04em]"
                   >
                     <WhatsAppIcon className="h-3.5 w-3.5" />
                     Get best price
@@ -157,10 +157,11 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
                     type="button"
                     onClick={() => remove([product.id])}
                     aria-label={`Remove ${product.productName} from saved`}
-                    className="inline-flex h-8 items-center gap-1 px-2 text-[10px] font-medium uppercase tracking-[0.04em] text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                    className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap px-2 text-[10px] font-medium uppercase tracking-[0.04em] text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                    Remove
+                    {/* Narrow phones: just the bin, so the row never wraps. */}
+                    <span className="hidden min-[380px]:inline">Remove</span>
                   </button>
                 </div>
               </div>
@@ -175,10 +176,11 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
           <button
             type="button"
             onClick={() => remove(selected.map((p) => p.id))}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 px-3 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-red-50 hover:text-red-600"
+            aria-label={`Remove ${itemsLabel(selected.length)} from saved`}
+            className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-red-50 hover:text-red-600"
           >
             <Trash2 className="h-4 w-4" aria-hidden />
-            Remove
+            <span className="hidden min-[380px]:inline">Remove</span>
           </button>
           <a
             href={whatsAppUrl(
@@ -187,10 +189,10 @@ export default function SavedPage({ onBrowse }: { onBrowse: () => void }) {
             onClick={onWhatsAppLinkClick}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-11 flex-1 items-center justify-center gap-2 bg-[#25D366] px-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#1fb855]"
+            className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap bg-[#25D366] px-3 text-[11px] font-semibold uppercase tracking-[0.03em] text-white transition-colors hover:bg-[#1fb855] sm:px-4 sm:tracking-[0.06em]"
           >
-            <WhatsAppIcon className="h-4 w-4" />
-            Get best price · {itemsLabel(selected.length)}
+            <WhatsAppIcon className="h-4 w-4 shrink-0" />
+            <span className="truncate">Get best price · {itemsLabel(selected.length)}</span>
           </a>
         </div>
       )}

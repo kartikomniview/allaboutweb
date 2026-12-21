@@ -121,7 +121,44 @@
 .furniture-catalog .fc-heart-float {
   animation: fc-heart-float 0.9s ease-out 0.1s both;
 }
+/* Tap feedback on cards (tapRipple.ts): a soft wave from the touch point, in the text
+   colour (dark on light cards, white on the selected dark one). */
+.furniture-catalog .fc-ripple {
+  position: absolute;
+  z-index: 1;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.14;
+  transform: scale(0);
+  pointer-events: none;
+  animation: fc-ripple 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes fc-ripple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* The search box's changing word (SearchHint.tsx): slides up into place. */
+.furniture-catalog .fc-hint-word {
+  display: inline-block;
+  animation: fc-hint-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes fc-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .furniture-catalog .fc-hint-word {
+    animation: none;
+  }
+  .furniture-catalog .fc-ripple {
+    display: none;
+  }
   .furniture-catalog .fc-heart-pop,
   .furniture-catalog .fc-heart-squeeze {
     animation: none;

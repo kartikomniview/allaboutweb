@@ -13,6 +13,7 @@ import type { CatalogStore } from "@/lib/catalogStore";
 import CategoryIcon from "@/components/CategoryIcon";
 import { categoryLabel, findCategory, isFurnitureCategory } from "@/lib/taxonomy";
 import { formatINR, hasPrice } from "./data";
+import { tapRipple } from "./tapRipple";
 
 /** A wa.me link to the store's WhatsApp with the message filled in. */
 export const whatsAppLink = (number: string, text: string) =>
@@ -764,10 +765,15 @@ export const ProductCard: React.FC<{ product: CatalogProduct; sizes?: string }> 
         scroll={false}
         replace={embedded}
         onClick={markInAppNavigation}
-        className="flex flex-col active:scale-[0.99] transition-transform duration-300"
+        onPointerDown={tapRipple}
+        className="flex flex-col active:scale-[0.97] transition-transform duration-150"
       >
-        {/* Square corners. Phones: no shadow either, so the photos meet edge to edge. */}
-        <div className="relative aspect-square overflow-hidden bg-neutral-100 md:shadow-[0_2px_12px_rgba(0,0,0,0.05)] md:group-hover:shadow-[0_10px_24px_rgba(0,0,0,0.10)] transition-shadow duration-300">
+        {/* Square corners. Phones: no shadow either, so the photos meet edge to edge.
+            The tap ripple is drawn on the photo, so the card's shadow isn't clipped. */}
+        <div
+          data-ripple-host
+          className="relative aspect-square overflow-hidden bg-neutral-100 md:shadow-[0_2px_12px_rgba(0,0,0,0.05)] md:group-hover:shadow-[0_10px_24px_rgba(0,0,0,0.10)] transition-shadow duration-300"
+        >
           {photos.length > 1 ? (
             <CardPhotos product={product} images={photos} sizes={sizes} />
           ) : (
@@ -822,7 +828,8 @@ export const ProductRail: React.FC<{
                 scroll={false}
                 replace={embedded}
                 onClick={markInAppNavigation}
-                className="group block"
+                onPointerDown={tapRipple}
+                className="group relative block overflow-hidden transition-transform duration-150 active:scale-[0.97]"
               >
                 <span className="relative block aspect-square overflow-hidden bg-neutral-100">
                   {photo ? (
@@ -864,7 +871,8 @@ export const CategoryBox: React.FC<{ category: string; photo?: string; active?: 
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`group flex h-12 w-full items-center gap-2 border pl-1.5 pr-3 text-left transition-colors md:h-14 ${
+      onPointerDown={tapRipple}
+      className={`group relative flex h-12 w-full items-center gap-2 overflow-hidden border pl-1.5 pr-3 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] md:h-14 ${
         active
           ? 'border-neutral-900 bg-neutral-900 text-white'
           : 'border-neutral-200 bg-white text-neutral-800 hover:border-neutral-400'

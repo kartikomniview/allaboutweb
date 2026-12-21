@@ -25,7 +25,7 @@ import { savedListKey, useStoredList, writeList } from './storedList';
 import type { CatalogProduct } from '@/lib/adminProducts';
 import type { CatalogStore } from '@/lib/catalogStore';
 import { matchesWords, queryWords, textWords } from '@/lib/search';
-import { categoryLabel, searchTerms, sortCategoryNames } from '@/lib/taxonomy';
+import { categoryLabel, searchTerms, sortCategoryNames, subcategoryLabel } from '@/lib/taxonomy';
 import CatalogPage, { type CatalogFilters } from './CatalogPage';
 import CollectionsPage from './CollectionsPage';
 import { categorySubPath, findBySlug, parseCategoryPath, type CategoryRoute } from './categoryPath';
@@ -36,6 +36,7 @@ import ProductGrid from './ProductGrid';
 import SearchSuggestions, { SearchGroupChips, useSearchGroups, type SearchGroup } from './SearchSuggestions';
 import SavedPage from './SavedPage';
 import { parsePicksPath } from './shareLinks';
+import SearchHint from './SearchHint';
 import StoreInfoPage from './StoreInfoPage';
 import { useVisitTracker } from './useVisitTracker';
 import {
@@ -81,6 +82,8 @@ type Toast = { message: string; action?: { label: string; onClick: () => void } 
 // How long a toast stays: a plain message, and one with an action button.
 const TOAST_MS = 3000;
 const TOAST_WITH_ACTION_MS = 6000;
+// The most words the search box's hint cycles through.
+const MAX_SEARCH_WORDS = 8;
 
 // `products` are the published products from the admin panel (loaded by the layout).
 // `children` is the current product page, if any; it renders on top of the catalog.
@@ -214,7 +217,8 @@ export default function FurnitureCatalogApp({
 
   // Unified Search
   const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  // The search box has focus (its moving hint hides then).
+  const [searchFocused, setSearchFocused] = useState(false);
   // The dropdown under the search box (suggestions while typing). Closed by Enter, a tap
   // outside or a pick; the full results grid stays underneath.
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -337,7 +341,6 @@ export default function FurnitureCatalogApp({
   const pickSearchGroup = (g: SearchGroup) => {
     closeSuggestions();
     setSearchQuery('');
-    setIsSearchOpen(false);
     const path = categorySubPath(g.category, g.subCategory);
     setBrowse(parseCategoryPath(path) ?? NO_CATEGORY);
     navigate(href(path), { scroll: false });
@@ -354,13 +357,17 @@ export default function FurnitureCatalogApp({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [suggestOpen]);
 
-  // "Search sofas, beds, chairs…": the store's first three categories.
-  const searchPlaceholder = useMemo(() => {
-    const labels = sortCategoryNames(products.map(p => p.categoryName).filter(Boolean))
-      .slice(0, 3)
-      .map(name => categoryLabel(name).toLowerCase());
-    return labels.length ? `Search ${labels.join(', ')}…` : 'Search products…';
-  }, [products]);
+  // The words the search box's hint cycles through ("Search for Sofa", "… Beds"): the
+  // store's categories, then product types, at most 8.
+  const searchWords = useMemo(() => {
+    const words = categoryNames.map(name => categoryLabel(name));
+    for (const p of products) {
+      if (words.length >= MAX_SEARCH_WORDS) break;
+      const label = p.subcategoryName ? subcategoryLabel(p.subcategoryName) : '';
+      if (label && !words.includes(label)) words.push(label);
+    }
+    return words.slice(0, MAX_SEARCH_WORDS);
+  }, [categoryNames, products]);
 
   const catalogContext: CatalogContextValue = {
     store,
@@ -410,12 +417,14 @@ export default function FurnitureCatalogApp({
     { tab: 'contact', label: 'Contact', icon: MessageCircle },
   ];
 
-  const searchField = (autoFocus: boolean, size: 'sm' | 'md') => (
+  const searchField = (size: 'sm' | 'md') => (
     <div className="relative" data-search-area>
-      <Search className="text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" />
+      <Search className="pointer-events-none text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" />
+      {!searchQuery && !searchFocused && (
+        <SearchHint words={searchWords} className={size === 'md' ? 'left-9 right-8 text-xs' : 'left-9 right-8 text-[13px]'} />
+      )}
       <input
         type="search"
-        autoFocus={autoFocus}
         value={searchQuery}
         onChange={(e) => {
           setSearchQuery(e.target.value);
@@ -423,15 +432,20 @@ export default function FurnitureCatalogApp({
           // Searching from a product page goes back to the catalog, where the results show.
           if (productOpen && e.target.value) navigate(href(TAB_PATHS[activeTab]), { scroll: false });
         }}
-        onFocus={() => setSuggestOpen(true)}
+        onFocus={() => {
+          setSuggestOpen(true);
+          setSearchFocused(true);
+        }}
+        onBlur={() => setSearchFocused(false)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === 'Escape') closeSuggestions();
         }}
-        placeholder={searchPlaceholder}
+        placeholder={searchFocused ? 'What are you looking for?' : ''}
         aria-label="Search products"
         enterKeyHint="search"
-        className={`w-full bg-neutral-100 focus:bg-white pr-8 text-[#111111] focus:outline-none focus:ring-2 focus:ring-neutral-900/10 transition-all [&::-webkit-search-cancel-button]:hidden ${
-          size === 'md' ? 'h-9 pl-9 text-xs' : 'pl-9 py-2 text-[11px] shadow-inner'
+        // Phones: 16px text, so iOS doesn't zoom in on focus.
+        className={`w-full border border-neutral-200 bg-neutral-100 pr-8 text-[#111111] placeholder:text-neutral-400 transition-all hover:border-neutral-300 focus:border-neutral-900 focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:hidden ${
+          size === 'md' ? 'h-9 pl-9 text-xs' : 'h-10 pl-9 text-base'
         }`}
       />
       {searchQuery && (
@@ -537,7 +551,7 @@ export default function FurnitureCatalogApp({
             </button>
 
             {/* Desktop: search always visible */}
-            <div className="hidden md:block flex-1 max-w-xl">{searchField(false, 'md')}</div>
+            <div className="hidden md:block flex-1 max-w-xl">{searchField('md')}</div>
 
             {/* Desktop: navigation and WhatsApp */}
             <nav aria-label="Main" className="hidden md:flex shrink-0 items-center gap-1">
@@ -573,25 +587,19 @@ export default function FurnitureCatalogApp({
               </button>
             </nav>
 
-            {/* Phones: Quick Actions */}
-            <div className="flex shrink-0 items-center gap-2 md:hidden">
-              <button
-                onClick={() => setIsSearchOpen(!isSearchOpen)}
-                className={`p-2 transition-colors ${isSearchOpen ? 'bg-neutral-100 text-neutral-900' : 'bg-neutral-100 text-neutral-700'}`}
-                aria-label="Toggle Search"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-
-            </div>
+            {/* Phones: WhatsApp beside the logo. */}
+            <button
+              type="button"
+              onClick={() => openWhatsApp(whatsAppUrl())}
+              className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap bg-[#25D366] px-3 text-xs font-semibold text-white transition-[background-color,transform] hover:bg-[#1fb855] active:scale-95 md:hidden"
+            >
+              <WhatsAppIcon className="h-4 w-4" />
+              Chat with us
+            </button>
           </div>
 
-          {/* Collapsible Mobile Search Bar */}
-          {(isSearchOpen || searchQuery) && (
-            <div className="px-4 pb-2.5 animate-in slide-in-from-top-2 duration-150 md:hidden">
-              {searchField(isSearchOpen, 'sm')}
-            </div>
-          )}
+          {/* Phones: the search bar, always there under the logo. */}
+          <div className="px-4 pb-2.5 md:hidden">{searchField('sm')}</div>
         </header>
         </div>
 

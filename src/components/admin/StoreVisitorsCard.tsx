@@ -74,8 +74,8 @@ export default function StoreVisitorsCard() {
                   </>
                 ) : (
                   <>
-                    <span className="block font-semibold">No customers on your store right now</span>
-                    <span className="text-[12px] text-slate">Share your link to bring customers in.</span>
+                    <span className="block font-semibold">Your store is open and ready for customers</span>
+                    <span className="text-[12px] text-slate">Share your link today to bring more people in.</span>
                   </>
                 )}
               </p>

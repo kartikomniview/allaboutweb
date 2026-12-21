@@ -6,15 +6,13 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { categoryLabel, sortCategoryNames } from '@/lib/taxonomy';
 import { categorySubPath } from './categoryPath';
-import { formatINR } from './data';
 import { ProductPlaceholder, useCatalog } from './shared';
+import { tapRipple } from './tapRipple';
 
 type CategoryCard = {
   category: string;
   subCategory: string;
   photo: string;
-  /** The lowest price, or 0 when none is priced. */
-  fromPrice: number;
   /** The biggest discount on any of its products, in percent. */
   maxOff: number;
 };
@@ -22,11 +20,16 @@ type CategoryCard = {
 // A discount smaller than this isn't worth a badge.
 const MIN_BADGE_OFF = 5;
 
-// One category: a square photo, then its name.
+// One category, as a framed tile (product cards have no frame, so it reads as a
+// collection): a light grey card with the photo inset, then the name and its best offer.
 function CategoryTile({ href, replace, card }: { href: string; replace: boolean; card: CategoryCard }) {
   return (
-    <Link href={href} replace={replace} className="group flex min-w-0 flex-col transition-transform active:scale-[0.98]">
-      <span className="relative block aspect-square overflow-hidden bg-neutral-100">
+    <Link
+      href={href}
+      replace={replace}
+      onPointerDown={tapRipple}
+      className="group relative flex min-w-0 flex-col overflow-hidden bg-neutral-100 p-1.5 transition-[background-color,transform] duration-150 hover:bg-neutral-200/70 active:scale-[0.97] md:p-2">
+      <span className="relative block aspect-square overflow-hidden bg-white">
         {card.photo ? (
           <Image
             src={card.photo}
@@ -39,21 +42,22 @@ function CategoryTile({ href, replace, card }: { href: string; replace: boolean;
           <ProductPlaceholder category={card.category} subCategory={card.subCategory} className="h-full w-full" />
         )}
       </span>
-      <span className="mt-2 flex items-center gap-1">
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight text-neutral-800 md:text-[15px]">
-          {categoryLabel(card.category)}
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5" aria-hidden />
-      </span>
-      {/* "From ₹8,999" and, in green, "Up to 25% off" (wraps under it on a narrow card). */}
-      {card.fromPrice > 0 && (
-        <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[11px] md:text-xs">
-          <span className="text-neutral-500">From {formatINR(card.fromPrice)}</span>
+      <span className="flex items-center gap-1 px-1 pb-1 pt-2 md:px-1.5 md:pt-2.5">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-semibold leading-tight text-neutral-900 md:text-[15px]">
+            {categoryLabel(card.category)}
+          </span>
           {card.maxOff >= MIN_BADGE_OFF && (
-            <span className="font-semibold text-emerald-700">Up to {card.maxOff}% off</span>
+            <span className="mt-0.5 block truncate text-[11px] font-medium text-emerald-700 md:text-xs">
+              Up to {card.maxOff}% off
+            </span>
           )}
         </span>
-      )}
+        <ChevronRight
+          className="h-4 w-4 shrink-0 text-neutral-500 transition-transform group-hover:translate-x-0.5 group-hover:text-neutral-900"
+          aria-hidden
+        />
+      </span>
     </Link>
   );
 }
@@ -71,12 +75,11 @@ export default function CollectionsPage() {
       const photo = p.mainImageUrl || p.images[0] || '';
       let card = byCategory.get(p.categoryName);
       if (!card) {
-        card = { category: p.categoryName, subCategory: p.subcategoryName, photo, fromPrice: 0, maxOff: 0 };
+        card = { category: p.categoryName, subCategory: p.subcategoryName, photo, maxOff: 0 };
         byCategory.set(p.categoryName, card);
       } else if (!card.photo) card.photo = photo;
-      if (p.price > 0) {
-        card.fromPrice = card.fromPrice ? Math.min(card.fromPrice, p.price) : p.price;
-        if (p.originalPrice > p.price) card.maxOff = Math.max(card.maxOff, Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100));
+      if (p.price > 0 && p.originalPrice > p.price) {
+        card.maxOff = Math.max(card.maxOff, Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100));
       }
     }
     return sortCategoryNames(byCategory.keys()).map((name) => byCategory.get(name)!);
@@ -95,8 +98,8 @@ export default function CollectionsPage() {
     // A tap on any category is remembered, so the Products tab's back button returns here.
     <div
       onClickCapture={(e) => (e.target as HTMLElement).closest('a') && markFromCatalog()}
-      className="grid grid-cols-2 gap-x-3 gap-y-6 pt-2 md:grid-cols-4 md:gap-x-5 md:gap-y-8 md:pt-0">
-      <h2 className="col-span-2 -mb-2 pt-1 text-base font-bold leading-tight text-neutral-900 md:col-span-4 md:-mb-3 md:text-lg">
+      className="grid grid-cols-2 gap-2.5 pt-2 md:grid-cols-4 md:gap-4 md:pt-0">
+      <h2 className="col-span-2 pt-1 text-base font-bold leading-tight text-neutral-900 md:col-span-4 md:-mb-1 md:text-lg">
         Browse our collections
       </h2>
       {cards.map((card) => (

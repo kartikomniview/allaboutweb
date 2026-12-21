@@ -2700,6 +2700,26 @@ export default function ProductFormDrawer({
                   enterKeyHint="next"
                 />
               </Field>
+              {/* The price, right under the name. */}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Offer price">
+                  <MoneyInput value={form.price} onChange={setOfferPrice} placeholder="On request" />
+                </Field>
+                <Field
+                  label="MRP"
+                  aside={
+                    <span aria-live="polite">
+                      {off > 0 && (
+                        <span className="admin-fade-in inline-flex h-5 items-center rounded-full bg-emerald-50 px-2 font-semibold tabular-nums text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
+                          {off}% off
+                        </span>
+                      )}
+                    </span>
+                  }
+                >
+                  <MoneyInput value={form.originalPrice} onChange={setMrp} placeholder="Optional" />
+                </Field>
+              </div>
               {categoryPickers}
               <Field label="Description" aside={<span className="tabular-nums">{form.description.length}/2000</span>}>
                 <textarea
@@ -2711,6 +2731,14 @@ export default function ProductFormDrawer({
                   className={textareaClass}
                 />
               </Field>
+              <Field label="Stock status">
+                <input
+                  value={form.stockStatus}
+                  onChange={(e) => set("stockStatus", e.target.value)}
+                  className={inputClass}
+                  placeholder="In Stock · Free Delivery"
+                />
+              </Field>
             </Section>
   );
 
@@ -2718,38 +2746,6 @@ export default function ProductFormDrawer({
             <Section title="Tags & search">
               {tagsBlock}
               {keywordsBlock}
-            </Section>
-  );
-
-  const pricingSection = (
-            <Section
-              title="Price & stock"
-              action={
-                <span aria-live="polite" className="text-[11px]">
-                  {off > 0 && (
-                    <span className="admin-fade-in inline-flex h-6 items-center rounded-full bg-emerald-50 px-2.5 font-semibold tabular-nums text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
-                      {off}% off
-                    </span>
-                  )}
-                </span>
-              }
-            >
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Field label="Offer price">
-                  <MoneyInput value={form.price} onChange={setOfferPrice} placeholder="On request" />
-                </Field>
-                <Field label="MRP">
-                  <MoneyInput value={form.originalPrice} onChange={setMrp} placeholder="Optional" />
-                </Field>
-                <Field label="Stock status" className="col-span-2 sm:col-span-1">
-                  <input
-                    value={form.stockStatus}
-                    onChange={(e) => set("stockStatus", e.target.value)}
-                    className={inputClass}
-                    placeholder="In Stock · Free Delivery"
-                  />
-                </Field>
-              </div>
             </Section>
   );
 
@@ -3157,9 +3153,9 @@ export default function ProductFormDrawer({
     </p>
   ) : null;
 
-  // Name, category and subcategory: step 2, or part of the one-screen review.
-  const detailsFields = (
-    <>
+  // Name, category and subcategory: step 2, or part of the one-screen review (where the
+  // price sits right under the name).
+  const nameField = (
           <label className="block">
             <span className={`${bigLabel} flex items-center`}>
               Product name<span className="text-primary">*</span>
@@ -3175,6 +3171,9 @@ export default function ProductFormDrawer({
               enterKeyHint="next"
             />
           </label>
+  );
+  const identityFields = (
+    <>
           {categoryPickers}
           <div className="min-w-0">
             <span className={`${bigLabel} flex items-center`}>
@@ -3308,13 +3307,15 @@ export default function ProductFormDrawer({
         {quick && (
           <div className="admin-step-in-right mt-1 flex flex-col gap-4 border-t border-line pt-4 sm:gap-5 sm:pt-5">
             {redetectCard("ok", "Filled in from your photo", REDETECT_PROMPT)}
-            {detailsFields}
+            {nameField}
+            {/* The price, right under the name. */}
             <div className="flex flex-col gap-3 sm:gap-4">
               <p className="flex items-baseline gap-2 text-[13px] font-semibold text-ink sm:text-sm">
                 Price <span className="text-[11px] font-normal text-slate">Optional</span>
               </p>
               {priceFields}
             </div>
+            {identityFields}
           </div>
         )}
       </div>
@@ -3327,7 +3328,8 @@ export default function ProductFormDrawer({
           {detectNote?.kind === "error" &&
             form.images.length > 0 &&
             redetectCard("error", "Couldn't read this photo", "Re-detect reads it again. Choosing the category helps.")}
-          {detailsFields}
+          {nameField}
+          {identityFields}
         </div>
       )}
 
@@ -3538,7 +3540,6 @@ export default function ProductFormDrawer({
               {mediaSection}
               {basicSection}
               {orgSection}
-              {pricingSection}
               {specsSection}
               {coloursSection}
               {highlightsSection}
