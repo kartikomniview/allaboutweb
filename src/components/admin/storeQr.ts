@@ -29,9 +29,9 @@ export type PosterInput = {
 };
 
 const W = 1200;
-const H = 1600;
+const H = 1440;
 
-/** The poster, 1200×1600 (3:4, prints well as A6/A5). */
+/** The poster, 1200×1440 (5:6, prints well as A6/A5 with a margin). */
 export async function drawPoster({ storeName, url, what }: PosterInput): Promise<HTMLCanvasElement> {
   // The page's own font, once it has loaded (the canvas can't wait for it by itself).
   await document.fonts?.ready;
@@ -62,29 +62,29 @@ export async function drawPoster({ storeName, url, what }: PosterInput): Promise
 
   // Top band: the store's name.
   ctx.fillStyle = PRIMARY;
-  ctx.fillRect(0, 0, W, 250);
+  ctx.fillRect(0, 0, W, 180);
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(fitText(storeName, 800, 84, W - 160), W / 2, 125);
+  ctx.fillText(fitText(storeName, 800, 58, W - 200), W / 2, 90);
 
   // What scanning opens.
   ctx.fillStyle = INK;
-  ctx.fillText(fitText(`Scan to see our ${what}`, 800, 60, W - 160), W / 2, 360);
+  ctx.fillText(fitText(`Scan to see our ${what}`, 800, 54, W - 160), W / 2, 315);
 
   // The code, in a framed white box with corner marks.
-  const box = 780;
+  const box = 620;
   const bx = (W - box) / 2;
-  const by = 440;
-  roundRect(ctx, bx, by, box, box, 36);
+  const by = 405;
+  roundRect(ctx, bx, by, box, box, 30);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = LINE;
   ctx.stroke();
-  cornerMarks(ctx, bx - 22, by - 22, box + 44, 70, PRIMARY);
+  cornerMarks(ctx, bx - 20, by - 20, box + 40, 60, PRIMARY);
 
   const qr = QRCode.create(url, { errorCorrectionLevel: "M" });
   const count = qr.modules.size;
-  const inner = box - 100;
+  const inner = box - 80;
   const cell = Math.floor(inner / count);
   const drawn = cell * count;
   const ox = bx + (box - drawn) / 2;
@@ -99,10 +99,10 @@ export async function drawPoster({ storeName, url, what }: PosterInput): Promise
   // The link, for anyone who'd rather type it.
   const link = url.replace(/^https?:\/\//, "").replace(/\/$/, "");
   ctx.fillStyle = INK;
-  ctx.fillText(fitText(link, 700, 40, W - 200), W / 2, 1320);
+  ctx.fillText(fitText(link, 700, 38, W - 200), W / 2, 1125);
 
   ctx.fillStyle = SLATE;
-  ctx.fillText(fitText("See all products · Ask for the best price on WhatsApp", 500, 32, W - 160), W / 2, 1400);
+  ctx.fillText(fitText("See all products · Ask for the best price on WhatsApp", 500, 30, W - 160), W / 2, 1205);
 
   // Footer.
   ctx.fillStyle = "#f6f7fb";

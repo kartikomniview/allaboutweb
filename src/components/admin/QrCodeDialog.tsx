@@ -177,7 +177,7 @@ export default function QrCodeDialog({
 
           {/* The poster */}
           <div className="px-4 pt-2 sm:px-6">
-            <div className="mx-auto aspect-[3/4] w-full max-w-[min(100%,46dvh)] overflow-hidden rounded-md bg-paper shadow-[0_6px_24px_-10px_rgba(1,18,60,0.35)] ring-1 ring-ink/[0.06]">
+            <div className="mx-auto aspect-[5/6] w-full max-w-[min(100%,50dvh)] overflow-hidden rounded-md bg-paper shadow-[0_6px_24px_-10px_rgba(1,18,60,0.35)] ring-1 ring-ink/[0.06]">
               {poster ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

@@ -450,7 +450,7 @@ export default function AdminDashboardPage() {
               New
             </span>
           </span>
-          <span className="mt-0.5 block text-[12px] leading-snug text-slate">
+          <span className="mt-0.5 hidden text-[12px] leading-snug text-slate sm:block">
             Print it for your counter. Customers scan and see your products.
           </span>
           <span className="mt-1.5 inline-flex items-center gap-0.5 text-[12px] font-semibold text-primary">
