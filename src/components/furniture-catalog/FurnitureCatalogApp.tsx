@@ -549,15 +549,18 @@ export default function FurnitureCatalogApp({
         <header className="bg-white/95 backdrop-blur-md shadow-xs md:border-b md:border-neutral-200 md:shadow-[0_4px_16px_-10px_rgba(0,0,0,0.12)]">
 
           {/* Brand & Action Row */}
-          <div className="relative mx-auto w-full max-w-7xl px-4 py-2.5 md:px-6 md:py-2 flex items-center justify-between gap-3 md:gap-6">
+          {/* Phones: the right padding keeps the search box's room (its 54% width plus
+              the 1rem edge and a 0.75rem gap), so the logo or store name can never run
+              under it: both sides are measured against the same row width. */}
+          <div className="relative mx-auto w-full max-w-7xl px-4 py-2.5 max-md:pr-[calc(54%+1.75rem)] md:px-6 md:py-2 flex items-center justify-between gap-3 md:gap-6">
             <button
               type="button"
               onClick={() => goToTab('catalog')}
-              // Phones: the room the search box leaves (a wide logo shrinks to fit, instead
-              // of pushing the page wider), hidden while the search box is open. Desktop:
-              // its own width.
+              // Phones: the room the search box leaves (a wide logo shrinks to fit and a
+              // long name is cut with "…", instead of pushing the page wider), hidden
+              // while the search box is open. Desktop: its own width.
               tabIndex={searchWide ? -1 : undefined}
-              className={`flex min-w-0 flex-1 items-center gap-1.5 text-left transition-opacity duration-200 max-md:max-w-[42%] md:flex-none md:shrink-0 md:gap-2.5 ${
+              className={`flex min-w-0 flex-1 items-center gap-1.5 text-left transition-opacity duration-200 md:flex-none md:shrink-0 md:gap-2.5 ${
                 searchWide ? 'max-md:pointer-events-none max-md:opacity-0' : ''
               }`}
             >

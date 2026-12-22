@@ -270,3 +270,16 @@
     transform: translateY(-16px) scale(0.9);
   }
 }
+/* Dashboard QR promo: a scanner line sweeping over the code. */
+.c24-qr-scan {
+  top: 10%;
+  animation: c24-qr-scan 2.4s ease-in-out infinite alternate;
+}
+@keyframes c24-qr-scan {
+  from {
+    top: 10%;
+  }
+  to {
+    top: 86%;
+  }
+}

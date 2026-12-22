@@ -69,7 +69,7 @@ export default function StoreVisitorsCard({ stats, failed, loading, refresh }: S
   const live = stats?.live ?? 0;
 
   return (
-    <Card className="admin-pop-in p-3.5 sm:p-4">
+    <Card className="admin-pop-in p-3 sm:p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-ink">Customers</h2>
         <button
@@ -91,19 +91,19 @@ export default function StoreVisitorsCard({ stats, failed, loading, refresh }: S
         <>
           {/* Right now. No one on the store: an upbeat little scene instead of a zero. */}
           {stats && live === 0 ? (
-            <div className="admin-fade-in mt-3 flex items-center gap-3 rounded-md bg-emerald-50/70 py-2 pl-1.5 pr-3.5 ring-1 ring-inset ring-emerald-600/10">
-              <StoreReachArt className="h-20 w-[128px] shrink-0" />
+            <div className="admin-fade-in mt-2 flex items-center gap-2.5 rounded-md bg-emerald-50/70 py-1 pl-1 pr-3 sm:mt-3 sm:gap-3 sm:py-2 sm:pl-1.5 sm:pr-3.5 ring-1 ring-inset ring-emerald-600/10">
+              <StoreReachArt className="h-16 w-[104px] shrink-0 sm:h-20 sm:w-[128px]" />
               <div className="min-w-0" aria-live="polite">
                 <p className="text-[13px] font-semibold leading-snug text-ink">Your store is open and reaching people</p>
               </div>
             </div>
           ) : (
           <div
-            className={`mt-3 flex items-center gap-3 rounded-md px-3.5 py-3 ${live > 0 ? "bg-emerald-50" : "bg-paper"}`}
+            className={`mt-2 flex items-center gap-2.5 rounded-md px-3 py-2 sm:mt-3 sm:gap-3 sm:px-3.5 sm:py-3 ${live > 0 ? "bg-emerald-50" : "bg-paper"}`}
             aria-live="polite"
           >
             <span
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${
+              className={`grid h-9 w-9 shrink-0 place-items-center rounded-full sm:h-10 sm:w-10 ${
                 live > 0 ? "bg-emerald-500 text-white" : "bg-white text-slate ring-1 ring-line"
               }`}
               aria-hidden
@@ -125,14 +125,14 @@ export default function StoreVisitorsCard({ stats, failed, loading, refresh }: S
           )}
 
           {/* Today and in total */}
-          <dl className="mt-2.5 grid grid-cols-2 gap-2.5">
+          <dl className="mt-2 grid grid-cols-2 gap-2 sm:mt-2.5 sm:gap-2.5">
             {[
               { label: "Customers today", value: stats?.today },
               { label: "Customers so far", value: stats?.total },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded-md border border-line px-3 py-2.5">
+              <div key={label} className="rounded-md border border-line px-2.5 py-1.5 sm:px-3 sm:py-2.5">
                 <dt className="text-[11px] font-medium text-slate">{label}</dt>
-                <dd className="mt-0.5 text-[20px] font-bold leading-tight tabular-nums tracking-[-0.02em] text-ink">
+                <dd className="text-[18px] font-bold leading-tight sm:mt-0.5 sm:text-[20px] tabular-nums tracking-[-0.02em] text-ink">
                   {value === undefined ? <Skeleton className="mt-1 h-6 w-12" /> : num(value)}
                 </dd>
               </div>
@@ -140,7 +140,7 @@ export default function StoreVisitorsCard({ stats, failed, loading, refresh }: S
           </dl>
 
           {stats && failed && (
-            <p className="mt-3 text-[10px] text-slate/80">Couldn&apos;t update just now. Showing the last numbers.</p>
+            <p className="mt-2 text-[10px] text-slate/80 sm:mt-3">Couldn&apos;t update just now. Showing the last numbers.</p>
           )}
         </>
       )}

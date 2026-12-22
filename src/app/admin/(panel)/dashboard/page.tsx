@@ -11,6 +11,7 @@ import {
   ListChecks,
   MessageCircle,
   Plus,
+  QrCode,
   Share2,
   Store,
   type LucideIcon,
@@ -21,6 +22,8 @@ import { ProductThumb } from "@/components/admin/ecatalog/ProductTable";
 import ShareCatalogDialog from "@/components/admin/ecatalog/ShareCatalogDialog";
 import StoreLogoPicker from "@/components/admin/StoreLogoPicker";
 import PullToRefresh from "@/components/admin/PullToRefresh";
+import QrCodeDialog from "@/components/admin/QrCodeDialog";
+import { qrImage } from "@/components/admin/storeQr";
 import StoreVisitorsCard, { useStoreStats } from "@/components/admin/StoreVisitorsCard";
 import { ripple } from "@/components/admin/ripple";
 import { ProductLimitNotice, limitState } from "@/components/admin/ProductLimit";
@@ -97,6 +100,19 @@ export default function AdminDashboardPage() {
   const nativeShare = useSyncExternalStore(subscribeToNothing, canShareNatively, () => false);
   // The Customers card's numbers (also refreshed by pulling the page down).
   const customers = useStoreStats();
+  // The QR code: a small live preview on the dashboard, and the poster dialog.
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrThumb, setQrThumb] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    qrImage(liveUrl, 192)
+      .then((src) => !cancelled && setQrThumb(src))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [liveUrl]);
 
   useEffect(() => {
     if (products === null) loadProducts().catch(() => setProductsError(true));
@@ -408,6 +424,42 @@ export default function AdminDashboardPage() {
         </Card>
       )}
 
+      {/* QR code: promoted with a live preview of their own code and a scanner sweep. */}
+      <button
+        type="button"
+        onClick={() => setQrOpen(true)}
+        onPointerDown={ripple}
+        className="admin-pop-in relative flex w-full items-center gap-3.5 overflow-hidden rounded-md border border-primary/25 bg-[linear-gradient(115deg,#fff0e8_0%,#fff7f2_45%,#ffffff_100%)] p-3 text-left shadow-[0_1px_2px_rgba(1,18,60,0.04)] transition-[box-shadow,transform] duration-150 hover:shadow-[0_6px_18px_-10px_rgba(252,108,38,0.55)] active:scale-[0.99] sm:p-4"
+      >
+        <span className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-md bg-white p-1.5 shadow-[0_4px_12px_-6px_rgba(1,18,60,0.3)] ring-1 ring-primary/20">
+          {qrThumb ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={qrThumb} alt="" className="h-full w-full" />
+          ) : (
+            <QrCode className="h-full w-full text-button/70" strokeWidth={1.5} aria-hidden />
+          )}
+          <span
+            className="c24-qr-scan absolute inset-x-1 h-[3px] rounded-full bg-primary shadow-[0_0_10px_2px_rgba(252,108,38,0.6)]"
+            aria-hidden
+          />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <span className="text-sm font-semibold text-ink">Your store QR code</span>
+            <span className="rounded-full bg-primary px-1.5 py-px text-[9px] font-bold uppercase tracking-[0.06em] text-white">
+              New
+            </span>
+          </span>
+          <span className="mt-0.5 block text-[12px] leading-snug text-slate">
+            Print it for your counter. Customers scan and see your products.
+          </span>
+          <span className="mt-1.5 inline-flex items-center gap-0.5 text-[12px] font-semibold text-primary">
+            Get QR code
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </span>
+        </span>
+      </button>
+
       <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-2 lg:items-start">
         {/* 2. Customers: on the store now, today and in total. */}
         <StoreVisitorsCard {...customers} />
@@ -523,6 +575,17 @@ export default function AdminDashboardPage() {
           liveUrl={liveUrl}
           onShared={markShared}
           onClose={() => setSharing(false)}
+        />
+      )}
+
+      {qrOpen && (
+        <QrCodeDialog
+          storeName={storeName}
+          slug={slug}
+          liveUrl={liveUrl}
+          categories={categories ?? []}
+          onDone={markShared}
+          onClose={() => setQrOpen(false)}
         />
       )}
     </div>
