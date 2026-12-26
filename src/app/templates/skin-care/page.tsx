@@ -1,0 +1,51 @@
+import type { Metadata, Viewport } from "next";
+import { BookingProvider } from "@/components/templates/skin-care/BookingContext";
+import Booking from "@/components/templates/skin-care/Booking";
+import FirstVisit from "@/components/templates/skin-care/FirstVisit";
+import Hero from "@/components/templates/skin-care/Hero";
+import Prices from "@/components/templates/skin-care/Prices";
+import Questions from "@/components/templates/skin-care/Questions";
+import SiteFooter from "@/components/templates/skin-care/SiteFooter";
+import SiteHeader from "@/components/templates/skin-care/SiteHeader";
+import TemplateBar from "@/components/templates/skin-care/TemplateBar";
+import Treatments from "@/components/templates/skin-care/Treatments";
+import { HERO_IMAGE, TEMPLATE_PATH } from "@/components/templates/skin-care/content";
+import "@/components/templates/skin-care/skin-care.css";
+import { plusJakarta } from "@/fonts/store";
+import { MAIN_SITE_URL } from "@/lib/catalogDomain";
+
+const TITLE = "Skin Care Website Template — AllAboutWeb";
+const DESCRIPTION =
+  "A ready-made website template for skin care studios and clinics, with treatments, a price list and appointment booking on WhatsApp.";
+const URL = `${MAIN_SITE_URL}${TEMPLATE_PATH}`;
+const IMAGES = [{ url: `${MAIN_SITE_URL}${HERO_IMAGE}`, width: 1600, height: 1067, type: "image/webp" }];
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: URL },
+  openGraph: { type: "website", siteName: "AllAboutWeb", url: URL, title: TITLE, description: DESCRIPTION, images: IMAGES },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: IMAGES },
+};
+
+export const viewport: Viewport = { themeColor: "#2a0d22" };
+
+export default function SkinCareTemplatePage() {
+  return (
+    <div className={`${plusJakarta.variable} skin-care`}>
+      <BookingProvider>
+        <TemplateBar />
+        <SiteHeader />
+        <main>
+          <Hero />
+          <Treatments />
+          <Prices />
+          <FirstVisit />
+          <Questions />
+          <Booking />
+        </main>
+        <SiteFooter />
+      </BookingProvider>
+    </div>
+  );
+}

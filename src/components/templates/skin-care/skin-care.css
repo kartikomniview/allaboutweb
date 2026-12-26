@@ -1,0 +1,36 @@
+/* Palette and type for the skin care template. Scoped, so the rest of the site is untouched. */
+.skin-care {
+  --sc-plum: #3b1530;
+  --sc-plum-deep: #2a0d22;
+  --sc-rose: #a83a5b;
+  --sc-petal: #f3c6cf;
+  --sc-blush: #faeef1;
+  --sc-text: #6a4d61;
+  --sc-line: #ead6dd;
+
+  background: #fff;
+  color: var(--sc-plum);
+  font-family: var(--font-plus-jakarta), sans-serif;
+}
+
+.skin-care :is(h1, h2, h3) {
+  font-family: inherit;
+}
+
+.skin-care :focus-visible {
+  outline-color: var(--sc-rose);
+}
+
+.skin-care .sc-on-dark :focus-visible {
+  outline-color: var(--sc-petal);
+}
+
+/* The white booking card sits inside a dark section */
+.skin-care .sc-on-dark .skin-care :focus-visible {
+  outline-color: var(--sc-rose);
+}
+
+/* Headings only take focus from script, to move screen readers along; no ring needed */
+.skin-care .sc-on-dark .skin-care h3:focus-visible {
+  outline: none;
+}
