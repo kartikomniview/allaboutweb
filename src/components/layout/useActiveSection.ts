@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 
 /**
- * Returns the id of the section crossing the viewport's upper-middle line,
+ * Returns the id of the section crossing a line `lineRatio` of the way down the viewport,
  * or null when none is (e.g. at the very top of the page).
  * `ids` must be a stable (module-level) array.
  */
-export function useActiveSection(ids: readonly string[]) {
+export function useActiveSection(ids: readonly string[], lineRatio = 0.4) {
   const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
@@ -15,7 +15,7 @@ export function useActiveSection(ids: readonly string[]) {
 
     const update = () => {
       frame = 0;
-      const line = window.innerHeight * 0.4;
+      const line = window.innerHeight * lineRatio;
       let current: string | null = null;
       for (const id of ids) {
         const rect = document.getElementById(id)?.getBoundingClientRect();
@@ -39,7 +39,7 @@ export function useActiveSection(ids: readonly string[]) {
       window.removeEventListener("resize", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [ids]);
+  }, [ids, lineRatio]);
 
   return active;
 }

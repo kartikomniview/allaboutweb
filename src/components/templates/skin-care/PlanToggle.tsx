@@ -20,7 +20,7 @@ export default function PlanToggle() {
           type="button"
           aria-pressed={plan === option.id}
           onClick={() => setPlan(option.id)}
-          className="min-h-11 flex-1 whitespace-nowrap rounded-full px-2 sm:px-5 font-semibold transition-colors aria-pressed:bg-(--sc-plum) aria-pressed:text-white"
+          className="min-h-9 flex-1 whitespace-nowrap rounded-full px-2 text-[0.8125rem] sm:min-h-11 sm:px-5 sm:text-base font-semibold transition-colors aria-pressed:bg-(--sc-plum) aria-pressed:text-white"
         >
           {option.label}
         </button>

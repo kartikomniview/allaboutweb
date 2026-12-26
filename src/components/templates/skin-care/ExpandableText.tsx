@@ -24,13 +24,13 @@ export default function ExpandableText({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={id}
-        className="flex min-h-11 items-center gap-1 self-start font-medium text-(--sc-rose) sm:hidden"
+        className="flex min-h-10 items-center gap-1 self-start text-[0.8125rem] font-medium text-(--sc-rose) sm:hidden"
       >
         {open ? "Hide details" : "Details"}
         <span className="sr-only"> about {about}</span>
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
-      <p id={id} className={`text-(--sc-text) sm:block ${open ? "" : "hidden"} ${className}`}>
+      <p id={id} className={`text-[0.8125rem] text-(--sc-text) sm:block sm:text-base ${open ? "" : "hidden"} ${className}`}>
         {text}
       </p>
     </>

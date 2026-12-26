@@ -3,6 +3,7 @@ import Footer from "@/components/layout/Footer";
 import DemoBanner from "@/components/landing/DemoBanner";
 import Hero from "@/components/landing/Hero";
 import Services from "@/components/landing/Services";
+import Templates from "@/components/landing/Templates";
 import Work from "@/components/landing/Work";
 import Process from "@/components/landing/Process";
 import Pricing from "@/components/landing/Pricing";
@@ -49,7 +50,8 @@ export default function Home() {
         <Services />
         <DemoBanner variant="ecatalog" />
         <Work />
-        <DemoBanner variant="website" className="pb-12 sm:pb-20 lg:pb-24" />
+        <DemoBanner variant="website" />
+        <Templates />
         <Process />
         <Pricing />
         <Faq />

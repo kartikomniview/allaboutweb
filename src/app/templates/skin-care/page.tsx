@@ -7,9 +7,10 @@ import Prices from "@/components/templates/skin-care/Prices";
 import Questions from "@/components/templates/skin-care/Questions";
 import SiteFooter from "@/components/templates/skin-care/SiteFooter";
 import SiteHeader from "@/components/templates/skin-care/SiteHeader";
+import TabBar from "@/components/templates/skin-care/TabBar";
 import TemplateBar from "@/components/templates/skin-care/TemplateBar";
 import Treatments from "@/components/templates/skin-care/Treatments";
-import { HERO_IMAGE, TEMPLATE_PATH } from "@/components/templates/skin-care/content";
+import { SHARE_IMAGE, TEMPLATE_PATH } from "@/components/templates/skin-care/content";
 import "@/components/templates/skin-care/skin-care.css";
 import { plusJakarta } from "@/fonts/store";
 import { MAIN_SITE_URL } from "@/lib/catalogDomain";
@@ -18,7 +19,16 @@ const TITLE = "Skin Care Website Template — AllAboutWeb";
 const DESCRIPTION =
   "A ready-made website template for skin care studios and clinics, with treatments, a price list and appointment booking on WhatsApp.";
 const URL = `${MAIN_SITE_URL}${TEMPLATE_PATH}`;
-const IMAGES = [{ url: `${MAIN_SITE_URL}${HERO_IMAGE}`, width: 1600, height: 1067, type: "image/webp" }];
+// The card shown when the link is shared (WhatsApp, Facebook, LinkedIn, X)
+const IMAGES = [
+  {
+    url: `${MAIN_SITE_URL}${SHARE_IMAGE}`,
+    width: 1200,
+    height: 630,
+    type: "image/jpeg",
+    alt: "Skin care website template by AllAboutWeb",
+  },
+];
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -45,6 +55,7 @@ export default function SkinCareTemplatePage() {
           <Booking />
         </main>
         <SiteFooter />
+        <TabBar />
       </BookingProvider>
     </div>
   );

@@ -8,6 +8,7 @@ import { PRICING_PATH, WHATSAPP_NUMBER, whatsappUrl } from "@/lib/contact";
 const COMPANY_LINKS = [
   { href: "/#services", label: "Services" },
   { href: "/#work", label: "Our Work" },
+  { href: "/#templates", label: "Templates" },
   { href: "/#how-it-works", label: "How It Works" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQ" },

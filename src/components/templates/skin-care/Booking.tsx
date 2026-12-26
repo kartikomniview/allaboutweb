@@ -51,9 +51,9 @@ type Field = "date" | "time" | "name" | "phone";
 type Request = { date: string; time: string; name: string; phone: string };
 
 const FIELD =
-  "mt-2 h-12 w-full rounded-xl border border-[#a88a9c] bg-white px-4 text-base text-(--sc-plum) aria-invalid:border-[#b3261e]";
+  "mt-1.5 h-11 w-full sm:h-12 rounded-xl border border-[#a88a9c] bg-white px-4 text-base text-(--sc-plum) aria-invalid:border-[#b3261e]";
 const CHOICE =
-  "flex min-h-12 cursor-pointer flex-col items-center justify-center whitespace-nowrap rounded-xl border border-(--sc-line) px-1 py-2 text-center text-[0.9375rem] font-medium transition-colors hover:border-(--sc-plum) has-checked:border-(--sc-plum) has-checked:bg-(--sc-plum) has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--sc-rose)";
+  "relative flex min-h-10 cursor-pointer flex-col items-center justify-center whitespace-nowrap rounded-xl border border-(--sc-line) px-1 py-1.5 text-center text-[0.8125rem] sm:min-h-12 sm:text-[0.9375rem] font-medium transition-colors hover:border-(--sc-plum) has-checked:border-(--sc-plum) has-checked:bg-(--sc-plum) has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--sc-rose)";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
@@ -110,29 +110,29 @@ export default function Booking() {
 
   return (
     <section id="book" className="sc-on-dark bg-(--sc-plum) text-white">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-7 sm:px-8 sm:gap-10 sm:py-24 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
         <div>
-          <h2 className="text-3xl font-medium sm:text-5xl">Book a visit</h2>
-          <p className="mt-4 max-w-sm leading-relaxed text-white/80">
+          <h2 className="text-xl font-semibold sm:text-5xl sm:font-medium">Book a visit</h2>
+          <p className="mt-1 max-w-sm text-[0.8125rem] leading-snug text-white/80 sm:mt-4 sm:text-base sm:leading-relaxed">
             Choose a time that suits you. We confirm on WhatsApp, and you pay at the studio.
           </p>
-          <address className="mt-8 not-italic leading-relaxed text-white/80">
+          <address className="mt-3 text-[0.8125rem] not-italic leading-snug sm:mt-8 sm:text-base sm:leading-relaxed text-white/80">
             {BUSINESS.address.map((line) => (
               <span key={line} className="block">
                 {line}
               </span>
             ))}
-            <span className="mt-3 block">{BUSINESS.hours}</span>
+            <span className="mt-1 block sm:mt-3">{BUSINESS.hours}</span>
           </address>
         </div>
 
-        <div className="skin-care rounded-3xl p-5 sm:p-9">
+        <div className="skin-care rounded-2xl p-4 sm:rounded-3xl sm:p-9">
           {message && (
             <div>
-              <h3 tabIndex={-1} ref={focusOnMount} className="text-2xl font-semibold">
+              <h3 tabIndex={-1} ref={focusOnMount} className="text-lg font-semibold sm:text-2xl">
                 Check your booking request
               </h3>
-              <p className="mt-5 whitespace-pre-line rounded-2xl bg-(--sc-blush) p-5 leading-relaxed">{message}</p>
+              <p className="mt-3 whitespace-pre-line rounded-xl bg-(--sc-blush) p-4 text-sm leading-relaxed sm:mt-5 sm:p-5 sm:text-base">{message}</p>
               {BUSINESS.whatsapp ? (
                 <a
                   href={`https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(message)}`}
@@ -144,7 +144,7 @@ export default function Booking() {
                   Send on WhatsApp
                 </a>
               ) : (
-                <p className="mt-5 text-(--sc-text)">
+                <p className="mt-4 text-[0.8125rem] text-(--sc-text) sm:mt-5 sm:text-base">
                   This is a template, so nothing has been sent. On a live site, this message goes to the business on
                   WhatsApp.
                 </p>
@@ -152,7 +152,7 @@ export default function Booking() {
               <button
                 type="button"
                 onClick={() => setRequest(null)}
-                className="mt-4 py-2 font-semibold text-(--sc-rose) underline underline-offset-4"
+                className="mt-2 min-h-11 text-sm font-semibold sm:text-base text-(--sc-rose) underline underline-offset-4"
               >
                 Change details
               </button>
@@ -160,7 +160,7 @@ export default function Booking() {
           )}
 
           {/* Kept mounted, so "Change details" returns to what was entered. */}
-          <form ref={formRef} onSubmit={handleSubmit} noValidate hidden={!!request} className="space-y-7">
+          <form ref={formRef} onSubmit={handleSubmit} noValidate hidden={!!request} className="space-y-4 text-sm sm:space-y-7 sm:text-base">
             <div>
               <label htmlFor="sc-treatment" className="font-semibold">
                 Treatment
@@ -177,21 +177,21 @@ export default function Booking() {
                   </option>
                 ))}
               </select>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="mt-3 flex items-center justify-between gap-3">
                 <PlanToggle />
-                <p className="text-xl font-semibold" aria-live="polite">
+                <p className="text-lg font-semibold sm:text-xl" aria-live="polite">
                   {total}
                 </p>
               </div>
             </div>
 
-            <fieldset aria-describedby={errors.date && "sc-date-error"} onChange={() => clearError("date")}>
+            <fieldset className="min-w-0" aria-describedby={errors.date && "sc-date-error"} onChange={() => clearError("date")}>
               <legend className="font-semibold">{plan === "course" ? "Day of your first session" : "Day"}</legend>
-              <div className="mt-2 grid min-h-32 grid-cols-3 gap-2 sm:grid-cols-6">
+              <div className="no-scrollbar -mx-4 mt-1.5 flex min-h-14 gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:mt-2 sm:grid sm:min-h-32 sm:grid-cols-6 sm:p-0">
                 {days.map((d) => (
-                  <label key={d.value} className={CHOICE}>
+                  <label key={d.value} className={`${CHOICE} min-w-16 shrink-0`}>
                     <input type="radio" name="date" value={d.value} className="sr-only" />
-                    <span className="text-sm opacity-80">{d.weekday}</span>
+                    <span className="text-xs opacity-80 sm:text-sm">{d.weekday}</span>
                     {d.day}
                   </label>
                 ))}
@@ -199,9 +199,9 @@ export default function Booking() {
               <FieldError id="sc-date-error" message={errors.date} />
             </fieldset>
 
-            <fieldset aria-describedby={errors.time && "sc-time-error"} onChange={() => clearError("time")}>
+            <fieldset className="min-w-0" aria-describedby={errors.time && "sc-time-error"} onChange={() => clearError("time")}>
               <legend className="font-semibold">Time</legend>
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="mt-1.5 grid grid-cols-3 gap-2">
                 {TIME_SLOTS.map((slot) => (
                   <label key={slot} className={CHOICE}>
                     <input type="radio" name="time" value={slot} className="sr-only" />
@@ -212,7 +212,7 @@ export default function Booking() {
               <FieldError id="sc-time-error" message={errors.time} />
             </fieldset>
 
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
               <div>
                 <label htmlFor="sc-name" className="font-semibold">
                   Your name
@@ -248,7 +248,7 @@ export default function Booking() {
 
             <button
               type="submit"
-              className="h-13 w-full rounded-full bg-(--sc-plum) font-semibold text-white transition-colors hover:bg-(--sc-rose)"
+              className="h-12 w-full rounded-full bg-(--sc-plum) font-semibold text-white transition-colors hover:bg-(--sc-rose)"
             >
               Review booking
             </button>

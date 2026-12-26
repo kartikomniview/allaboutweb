@@ -239,6 +239,27 @@ export const WORK: WorkItem[] = [
   },
 ];
 
+/** Website templates that can be opened and tried, newest first. */
+export const TEMPLATES: WorkItem[] = [
+  {
+    id: "template-skin-care",
+    category: "Skin care",
+    title: "Skin Care Studio",
+    description: "Treatments, price list and appointment booking.",
+    image: "/templates/skin-care/preview.webp",
+    link: { href: "/templates/skin-care", label: "View template" },
+  },
+  {
+    id: "template-furniture",
+    category: "Furniture",
+    title: "Furniture Store",
+    description: "Collections and product pages for a furniture showroom.",
+    image: `${S3}/services/websites/2.webp`,
+    // The template's own URL stays private, so it opens on our page
+    link: { href: `${SERVICE_PAGES.website}#template`, label: "View template" },
+  },
+];
+
 export type Testimonial = {
   quote: string;
   name: string;

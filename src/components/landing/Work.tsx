@@ -7,7 +7,8 @@ import Section from "./ui/Section";
 import SectionHeading from "./ui/SectionHeading";
 import SmartLink from "./ui/SmartLink";
 
-function WorkCard({ item }: { item: WorkItem }) {
+/** Image card linking to a project or template. Also used by Templates. */
+export function WorkCard({ item, showCategory = true }: { item: WorkItem; showCategory?: boolean }) {
   const { id, category, title, image, link, badge } = item;
 
   const body = (
@@ -20,9 +21,11 @@ function WorkCard({ item }: { item: WorkItem }) {
           sizes="(min-width: 768px) 33vw, 82vw"
           className="object-cover transition duration-500 group-hover:scale-105"
         />
-        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-ink shadow-sm">
-          {category}
-        </span>
+        {showCategory && (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-ink shadow-sm">
+            {category}
+          </span>
+        )}
         {badge && (
           <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-white shadow-sm">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" aria-hidden="true" />

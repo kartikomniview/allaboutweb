@@ -16,6 +16,8 @@ export const BUSINESS = {
   hours: "Tuesday to Sunday, 10 am to 7 pm",
 };
 
+/** Link preview picture, 1200 x 630 */
+export const SHARE_IMAGE = `${IMAGES}/share.jpg`;
 export const HERO_IMAGE = `${IMAGES}/hero.webp`;
 export const STUDIO_IMAGE = `${IMAGES}/studio.webp`;
 
@@ -120,6 +122,49 @@ export function planPrice(price: number, plan: Plan) {
   if (plan === "single") return price;
   return Math.round((price * COURSE.sessions * (100 - COURSE.discountPercent)) / 1000) * 10;
 }
+
+export type HeroSlide = {
+  id: string;
+  title: string;
+  /** Hidden on phones, where the slide is a small banner */
+  text: string;
+  image: string;
+  alt: string;
+  /** CSS object-position: the part of the photo to keep in view */
+  focus: string;
+  /** The button can also filter the treatments or switch the price list */
+  cta: { label: string; href: string; concern?: ConcernId; plan?: Plan };
+};
+
+export const HERO_SLIDES: HeroSlide[] = [
+  {
+    id: "closer-look",
+    title: "Good skin starts with a closer look.",
+    text: "Facials and body treatments, chosen after we have seen your skin and heard what it has been through.",
+    image: HERO_IMAGE,
+    alt: "A therapist brushing a clay mask onto a smiling client",
+    focus: "45% 60%",
+    cta: { label: "Book a visit", href: "#book" },
+  },
+  {
+    id: "tension",
+    title: "Tired face? Lie back.",
+    text: "Slow, firm massage for the jaw, brow and temples. No machines, only trained hands.",
+    image: `${IMAGES}/hero-massage.webp`,
+    alt: "A client lying back during a forehead massage",
+    focus: "45% 50%",
+    cta: { label: "See what helps", href: "#treatments", concern: "tension" },
+  },
+  {
+    id: "course",
+    title: `${COURSE.sessions} sessions, ${COURSE.discountPercent}% less.`,
+    text: "Skin changes slowly, so regular visits help. Book a course of any treatment and pay less for each session.",
+    image: `${IMAGES}/hero-course.webp`,
+    alt: "A client in a face mask holding half an avocado",
+    focus: "50% 40%",
+    cta: { label: "See course prices", href: "#prices", plan: "course" },
+  },
+];
 
 export const formatPrice = (rupees: number) => `₹${rupees.toLocaleString("en-IN")}`;
 
