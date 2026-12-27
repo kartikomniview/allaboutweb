@@ -1,30 +1,24 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { TREATMENTS, type ConcernId, type Plan } from "./content";
+import type { Plan } from "./content";
 
 type BookingState = {
-  /** Skin concern the treatments are filtered by; null shows all */
-  concern: ConcernId | null;
-  setConcern: (concern: ConcernId | null) => void;
-  treatmentId: string;
-  setTreatmentId: (id: string) => void;
+  /** null until a treatment has been chosen */
+  treatmentId: string | null;
+  setTreatmentId: (id: string | null) => void;
   plan: Plan;
   setPlan: (plan: Plan) => void;
 };
 
 const BookingContext = createContext<BookingState | null>(null);
 
-/** Shares the visitor's choices between the hero, treatments, prices and booking form. */
+/** Carries the chosen treatment and plan from page to page. */
 export function BookingProvider({ children }: { children: ReactNode }) {
-  const [concern, setConcern] = useState<ConcernId | null>(null);
-  const [treatmentId, setTreatmentId] = useState(TREATMENTS[0].id);
+  const [treatmentId, setTreatmentId] = useState<string | null>(null);
   const [plan, setPlan] = useState<Plan>("single");
 
-  const value = useMemo(
-    () => ({ concern, setConcern, treatmentId, setTreatmentId, plan, setPlan }),
-    [concern, treatmentId, plan]
-  );
+  const value = useMemo(() => ({ treatmentId, setTreatmentId, plan, setPlan }), [treatmentId, plan]);
   return <BookingContext value={value}>{children}</BookingContext>;
 }
 

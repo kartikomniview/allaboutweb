@@ -1,52 +1,65 @@
 "use client";
 
-import { CalendarCheck, CircleQuestionMark, House, IndianRupee, Sparkles } from "lucide-react";
-import { useActiveSection } from "@/components/layout/useActiveSection";
+import Link from "next/link";
+import { useSelectedLayoutSegment } from "next/navigation";
+import { CalendarCheck, CalendarDays, CircleQuestionMark, House, Sparkles } from "lucide-react";
+import { ROUTES } from "./content";
+import { useVisits } from "./visits";
 
 const TABS = [
-  { id: "top", label: "Home", icon: House },
-  { id: "treatments", label: "Treatments", icon: Sparkles },
-  { id: "book", label: "Book", icon: CalendarCheck },
-  { id: "prices", label: "Prices", icon: IndianRupee },
-  { id: "questions", label: "Help", icon: CircleQuestionMark },
+  { segment: null, href: ROUTES.home, label: "Home", icon: House },
+  { segment: "treatments", href: ROUTES.treatments, label: "Treatments", icon: Sparkles },
+  { segment: "book", href: ROUTES.book, label: "Book", icon: CalendarCheck },
+  { segment: "visits", href: ROUTES.visits, label: "My visits", icon: CalendarDays },
+  { segment: "help", href: ROUTES.help, label: "Help", icon: CircleQuestionMark },
 ];
-
-const SECTION_IDS = TABS.map((tab) => tab.id);
 
 /** App-style bottom navigation. Phones only; larger screens use the header links. */
 export default function TabBar() {
-  // Measured high on the screen, because the phone banner is short
-  const active = useActiveSection(SECTION_IDS, 0.25);
+  const segment = useSelectedLayoutSegment();
+  const upcoming = useVisits()?.upcoming.length ?? 0;
+  // Prices has no tab of its own
+  const active = TABS.findIndex((tab) => tab.segment === (segment === "prices" ? "treatments" : segment));
 
   return (
     <nav
       aria-label="Sections"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-(--sc-line) bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      style={{ viewTransitionName: "sc-tabbar" }}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-(--sc-line) bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="mx-auto flex max-w-md px-1">
-        {TABS.map(({ id, label, icon: Icon }) => {
-          const current = active === id;
-          return (
-            <li key={id} className="flex-1">
-              <a
-                href={`#${id}`}
-                aria-current={current ? "location" : undefined}
-                className={`flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[0.6875rem] font-semibold transition-transform active:scale-95 ${
-                  current ? "text-(--sc-plum)" : "text-(--sc-text)"
-                }`}
-              >
-                <span
-                  className={`grid h-7 w-13 place-items-center rounded-full transition-colors ${
-                    id === "book" ? "bg-(--sc-plum) text-white" : current ? "bg-(--sc-petal)" : ""
-                  }`}
-                >
-                  <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
-                </span>
-                {label}
-              </a>
-            </li>
-          );
-        })}
+      <ul className="relative mx-auto grid h-[calc(var(--sc-tabbar)_-_1px)] max-w-md grid-cols-5">
+        {active >= 0 && (
+          <li
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-1.5 grid w-1/5 place-items-center transition-transform duration-300 ease-out"
+            style={{ transform: `translateX(${active * 100}%)` }}
+          >
+            <span className="h-7 w-13 rounded-full bg-(--sc-petal)" />
+          </li>
+        )}
+        {TABS.map(({ segment: id, href, label, icon: Icon }, i) => (
+          <li key={label} className="relative">
+            <Link
+              href={href}
+              transitionTypes={["sc-tab"]}
+              aria-current={id === segment ? "page" : undefined}
+              className={`flex h-full flex-col items-center pt-1.5 text-[0.6875rem] transition-transform active:scale-90 ${
+                i === active ? "font-bold" : "font-medium text-(--sc-text)"
+              }`}
+            >
+              <span className="relative grid h-7 w-13 place-items-center">
+                <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
+                {id === "visits" && upcoming > 0 && (
+                  <span className="sc-pop absolute right-2 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-(--sc-rose) px-1 text-[0.625rem] font-bold leading-none text-white">
+                    {upcoming}
+                    <span className="sr-only"> upcoming</span>
+                  </span>
+                )}
+              </span>
+              {label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

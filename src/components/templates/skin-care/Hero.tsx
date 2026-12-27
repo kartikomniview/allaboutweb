@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useBooking } from "./BookingContext";
@@ -11,7 +12,7 @@ const INTERVAL = 6000;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Slide({ slide, first }: { slide: HeroSlide; first: boolean }) {
-  const { setConcern, setPlan } = useBooking();
+  const { setPlan } = useBooking();
   const Title = first ? "h1" : "h2";
 
   return (
@@ -39,20 +40,18 @@ function Slide({ slide, first }: { slide: HeroSlide; first: boolean }) {
       </div>
 
       <div className="relative col-start-1 row-start-1 flex flex-col justify-center p-4 sm:row-start-2 sm:justify-start sm:px-8 sm:pb-28 sm:pt-10 lg:row-start-1 lg:justify-center lg:py-28 xl:pl-[max(2rem,calc(110%_-_38rem))] xl:pr-14">
-        <Title className="max-w-40 text-[1.375rem] font-semibold leading-[1.15] sm:max-w-none sm:text-6xl sm:font-medium sm:leading-[1.05]">
+        <Title className="max-w-40 text-xl font-bold leading-[1.15] max-sm:tracking-tight sm:max-w-none sm:text-6xl sm:font-medium sm:leading-[1.05]">
           {slide.title}
         </Title>
         <p className="mt-5 hidden max-w-md text-lg leading-relaxed text-white/80 sm:block">{slide.text}</p>
-        <a
+        <Link
           href={slide.cta.href}
-          onClick={() => {
-            if (slide.cta.concern) setConcern(slide.cta.concern);
-            if (slide.cta.plan) setPlan(slide.cta.plan);
-          }}
-          className="mt-3 self-start rounded-full bg-white px-4 py-2 text-[0.8125rem] font-semibold text-(--sc-plum) transition-colors hover:bg-(--sc-petal) sm:mt-8 sm:px-7 sm:py-3.5 sm:text-base"
+          transitionTypes={["sc-forward"]}
+          onClick={() => slide.cta.plan && setPlan(slide.cta.plan)}
+          className="sc-tap mt-2.5 self-start rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-(--sc-plum) transition-colors hover:bg-(--sc-petal) sm:mt-8 sm:px-7 sm:py-3.5 sm:text-base"
         >
           {slide.cta.label}
-        </a>
+        </Link>
       </div>
     </div>
   );
@@ -111,10 +110,9 @@ export default function Hero() {
 
   return (
     <section
-      id="top"
       aria-roledescription="carousel"
       aria-label="Highlights"
-      className="sc-on-dark px-4 pt-3 text-white sm:p-0"
+      className="sc-on-dark px-4 pt-2 text-white sm:p-0"
       onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >
@@ -137,7 +135,7 @@ export default function Hero() {
               aria-label={`${i + 1} of ${count}`}
               // Keeps keyboard focus on the slide that is showing
               inert={i !== index}
-              className="min-h-44 w-full shrink-0 snap-center snap-always overflow-hidden lg:min-h-[38rem]"
+              className="min-h-40 w-full shrink-0 snap-center snap-always overflow-hidden lg:min-h-[38rem]"
             >
               <Slide slide={slide} first={i === 0} />
             </div>

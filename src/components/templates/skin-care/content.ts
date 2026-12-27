@@ -1,18 +1,31 @@
 // Everything a client would change lives here: business details, treatments, prices,
 // opening hours and FAQs. The components only lay it out.
 
-export const TEMPLATE_PATH = "/templates/skin-care";
+/** Public address of the site. The files live in app/templates/skin-care (see next.config.ts). */
+export const PAGE_PATH = "/skin-care";
 
-const IMAGES = "/templates/skin-care";
+export const ROUTES = {
+  home: PAGE_PATH,
+  treatments: `${PAGE_PATH}/treatments`,
+  treatment: (id: string) => `${PAGE_PATH}/treatments/${id}`,
+  concern: (id: string) => `${PAGE_PATH}/treatments?concern=${id}`,
+  prices: `${PAGE_PATH}/prices`,
+  book: `${PAGE_PATH}/book`,
+  visits: `${PAGE_PATH}/visits`,
+  help: `${PAGE_PATH}/help`,
+};
+
+const IMAGES = "/skin-care";
 
 export const BUSINESS = {
   name: "Mirra Skin Studio",
   /**
    * WhatsApp number bookings are sent to, with country code and no "+" (e.g. "919876543210").
-   * Left empty in the template: the form then shows a preview instead of sending anything.
+   * While empty, the form shows the request but says that nothing has been sent.
    */
   whatsapp: "",
-  address: ["Your shop number and street", "Your area, City 000000"],
+  /** Address lines, e.g. ["12 Main Road", "City 000000"]. While empty, only the hours show. */
+  address: [] as string[],
   hours: "Tuesday to Sunday, 10 am to 7 pm",
 };
 
@@ -22,10 +35,10 @@ export const HERO_IMAGE = `${IMAGES}/hero.webp`;
 export const STUDIO_IMAGE = `${IMAGES}/studio.webp`;
 
 export const NAV = [
-  { href: "#treatments", label: "Treatments" },
-  { href: "#prices", label: "Prices" },
-  { href: "#first-visit", label: "First visit" },
-  { href: "#questions", label: "Questions" },
+  { segment: "treatments", href: ROUTES.treatments, label: "Treatments" },
+  { segment: "prices", href: ROUTES.prices, label: "Prices" },
+  { segment: "visits", href: ROUTES.visits, label: "My visits" },
+  { segment: "help", href: ROUTES.help, label: "Help" },
 ];
 
 export const CONCERNS = [
@@ -48,6 +61,10 @@ export type Treatment = {
   /** Price of one session, in rupees */
   price: number;
   concerns: ConcernId[];
+  /** What happens during the session, in order */
+  steps: string[];
+  /** What to do in the first day or two afterwards */
+  aftercare: string;
 };
 
 export const TREATMENTS: Treatment[] = [
@@ -60,6 +77,13 @@ export const TREATMENTS: Treatment[] = [
     minutes: 60,
     price: 1800,
     concerns: ["dryness", "dullness"],
+    steps: [
+      "Cleanse and a warm towel",
+      "Thick cooling mask, left on for 20 minutes",
+      "Light face and neck massage",
+      "Moisturiser and sunscreen",
+    ],
+    aftercare: "Skip scrubs and strong actives for a day, and keep your moisturiser on hand.",
   },
   {
     id: "clarifying-facial",
@@ -70,6 +94,13 @@ export const TREATMENTS: Treatment[] = [
     minutes: 75,
     price: 2200,
     concerns: ["breakouts"],
+    steps: [
+      "Cleanse and steam",
+      "Extraction by hand, only where it is needed",
+      "Calming mask",
+      "Light moisturiser and sunscreen",
+    ],
+    aftercare: "Some redness is normal for a day. Avoid touching the area and wait until the next morning to wear makeup.",
   },
   {
     id: "brightening-serum",
@@ -80,6 +111,13 @@ export const TREATMENTS: Treatment[] = [
     minutes: 45,
     price: 2400,
     concerns: ["dark-spots", "dullness"],
+    steps: [
+      "Cleanse and skin check",
+      "Light exfoliation",
+      "Vitamin C serum, massaged in",
+      "Sunscreen",
+    ],
+    aftercare: "Wear sunscreen every day this week. Skin is more sensitive to sun after exfoliation.",
   },
   {
     id: "sculpting-massage",
@@ -90,6 +128,13 @@ export const TREATMENTS: Treatment[] = [
     minutes: 45,
     price: 1500,
     concerns: ["tension", "dullness"],
+    steps: [
+      "Cleanse and facial oil",
+      "Firm massage along the jaw and cheeks",
+      "Brow, temples and scalp",
+      "A few quiet minutes to finish",
+    ],
+    aftercare: "Drink some water and take the evening slowly. Your jaw may feel tender for a few hours.",
   },
   {
     id: "back-treatment",
@@ -100,6 +145,13 @@ export const TREATMENTS: Treatment[] = [
     minutes: 60,
     price: 2000,
     concerns: ["breakouts", "dryness"],
+    steps: [
+      "Cleanse and steam towels",
+      "Exfoliation",
+      "Clearing by hand, then a clay mask",
+      "Moisturiser",
+    ],
+    aftercare: "Wear a loose cotton top home, and avoid heavy sweating until the next day.",
   },
   {
     id: "body-polish",
@@ -110,8 +162,20 @@ export const TREATMENTS: Treatment[] = [
     minutes: 50,
     price: 2600,
     concerns: ["dryness"],
+    steps: [
+      "Warm shower",
+      "Sea salt and soft brush, head to toe",
+      "Rinse",
+      "Light body lotion",
+    ],
+    aftercare: "Don't shave or wax for a day before or after. Moisturise daily to keep skin soft.",
   },
 ];
+
+export const findTreatment = (id: string | null) => TREATMENTS.find((t) => t.id === id);
+
+/** Shown on the home page */
+export const POPULAR = ["hydrating-facial", "sculpting-massage", "brightening-serum", "clarifying-facial"];
 
 export type Plan = "single" | "course";
 
@@ -132,8 +196,8 @@ export type HeroSlide = {
   alt: string;
   /** CSS object-position: the part of the photo to keep in view */
   focus: string;
-  /** The button can also filter the treatments or switch the price list */
-  cta: { label: string; href: string; concern?: ConcernId; plan?: Plan };
+  /** The button can also switch the price list to a course */
+  cta: { label: string; href: string; plan?: Plan };
 };
 
 export const HERO_SLIDES: HeroSlide[] = [
@@ -144,7 +208,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     image: HERO_IMAGE,
     alt: "A therapist brushing a clay mask onto a smiling client",
     focus: "45% 60%",
-    cta: { label: "Book a visit", href: "#book" },
+    cta: { label: "Book a visit", href: ROUTES.book },
   },
   {
     id: "tension",
@@ -153,7 +217,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     image: `${IMAGES}/hero-massage.webp`,
     alt: "A client lying back during a forehead massage",
     focus: "45% 50%",
-    cta: { label: "See what helps", href: "#treatments", concern: "tension" },
+    cta: { label: "See what helps", href: ROUTES.concern("tension") },
   },
   {
     id: "course",
@@ -162,9 +226,11 @@ export const HERO_SLIDES: HeroSlide[] = [
     image: `${IMAGES}/hero-course.webp`,
     alt: "A client in a face mask holding half an avocado",
     focus: "50% 40%",
-    cta: { label: "See course prices", href: "#prices", plan: "course" },
+    cta: { label: "See course prices", href: ROUTES.prices, plan: "course" },
   },
 ];
+
+export const planLabel = (plan: Plan) => (plan === "course" ? `Course of ${COURSE.sessions}` : "One session");
 
 export const formatPrice = (rupees: number) => `₹${rupees.toLocaleString("en-IN")}`;
 

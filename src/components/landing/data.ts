@@ -246,8 +246,8 @@ export const TEMPLATES: WorkItem[] = [
     category: "Skin care",
     title: "Skin Care Studio",
     description: "Treatments, price list and appointment booking.",
-    image: "/templates/skin-care/preview.webp",
-    link: { href: "/templates/skin-care", label: "View template" },
+    image: "/skin-care/preview.webp",
+    link: { href: "/skin-care", label: "View template" },
   },
   {
     id: "template-furniture",

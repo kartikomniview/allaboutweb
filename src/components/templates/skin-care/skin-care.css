@@ -1,4 +1,4 @@
-/* Palette and type for the skin care template. Scoped, so the rest of the site is untouched. */
+/* Palette and type for the skin care site. Scoped, so the rest of the site is untouched. */
 .skin-care {
   --sc-plum: #3b1530;
   --sc-plum-deep: #2a0d22;
@@ -17,6 +17,18 @@
   font-family: inherit;
 }
 
+/* Phones: small buttons and chips keep a 44px tap area around the 32px shape */
+@media (width < 40rem) {
+  .skin-care .sc-tap {
+    position: relative;
+  }
+  .skin-care .sc-tap::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+}
+
 .skin-care :focus-visible {
   outline-color: var(--sc-rose);
 }
@@ -33,4 +45,231 @@
 /* Headings only take focus from script, to move screen readers along; no ring needed */
 .skin-care .sc-on-dark .skin-care h3:focus-visible {
   outline: none;
+}
+
+.skin-care {
+  /* Height of the phone tab bar, without the iPhone home indicator */
+  --sc-tabbar: 3.375rem;
+}
+
+/* ---------- Pop-ups ---------- */
+
+html:has(.sc-sheet[open]) {
+  overflow: hidden;
+}
+
+.sc-sheet {
+  width: 100%;
+  max-width: none;
+  max-height: 88dvh;
+  margin: auto 0 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: #fff;
+  color: var(--sc-plum);
+  overflow: hidden;
+  translate: 0 100%;
+  transition:
+    translate 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease-out,
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+.sc-sheet[open] {
+  translate: 0 0;
+}
+
+.sc-sheet::backdrop {
+  background: rgb(42 13 34 / 0.55);
+  opacity: 0;
+  transition:
+    opacity 0.3s ease-out,
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+
+.sc-sheet[open]::backdrop {
+  opacity: 1;
+}
+
+@media (width >= 40rem) {
+  .sc-sheet {
+    max-width: 30rem;
+    margin: auto;
+    border-radius: 1.25rem;
+    translate: 0 1.5rem;
+    opacity: 0;
+  }
+
+  .sc-sheet[open] {
+    opacity: 1;
+  }
+}
+
+@starting-style {
+  .sc-sheet[open] {
+    translate: 0 100%;
+  }
+
+  .sc-sheet[open]::backdrop {
+    opacity: 0;
+  }
+
+  @media (width >= 40rem) {
+    .sc-sheet[open] {
+      translate: 0 1.5rem;
+      opacity: 0;
+    }
+  }
+}
+
+/* ---------- Motion inside a page ---------- */
+
+@keyframes sc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes sc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes sc-draw {
+  from {
+    stroke-dashoffset: 30;
+  }
+}
+
+/* List items arrive one after another; set --i to the item's position */
+.sc-rise {
+  animation: sc-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.sc-pop {
+  animation: sc-pop 0.4s ease-out backwards;
+}
+
+.sc-draw {
+  stroke-dasharray: 30;
+  animation: sc-draw 0.4s 0.25s ease-out backwards;
+}
+
+/* Questions open smoothly where the browser can animate to an automatic height */
+.sc-faq {
+  interpolate-size: allow-keywords;
+}
+
+.sc-faq::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.3s ease-out,
+    content-visibility 0.3s allow-discrete;
+}
+
+.sc-faq[open]::details-content {
+  height: auto;
+}
+
+/* ---------- Motion between pages (see Page.tsx) ---------- */
+
+::view-transition {
+  pointer-events: none;
+}
+
+@keyframes sc-vt-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sc-vt-slide {
+  from {
+    translate: var(--sc-from);
+  }
+}
+
+::view-transition-old(.sc-forward),
+::view-transition-old(.sc-back) {
+  animation:
+    120ms ease-in both sc-vt-fade reverse,
+    280ms ease-in-out both sc-vt-slide reverse;
+}
+
+::view-transition-new(.sc-forward),
+::view-transition-new(.sc-back) {
+  animation:
+    180ms ease-out 100ms both sc-vt-fade,
+    280ms ease-in-out both sc-vt-slide;
+}
+
+::view-transition-new(.sc-forward),
+::view-transition-old(.sc-back) {
+  --sc-from: 48px;
+}
+
+::view-transition-old(.sc-forward),
+::view-transition-new(.sc-back) {
+  --sc-from: -48px;
+}
+
+::view-transition-old(.sc-tab) {
+  animation: 90ms ease-in both sc-vt-fade reverse;
+}
+
+::view-transition-new(.sc-tab) {
+  animation: 180ms ease-out 70ms both sc-vt-fade;
+}
+
+::view-transition-group(.sc-morph) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The two photos have different shapes: fill the moving frame instead of stretching */
+::view-transition-old(.sc-morph),
+::view-transition-new(.sc-morph) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The app bar and tab bar stay put while pages move behind them */
+::view-transition-group(sc-header),
+::view-transition-group(sc-tabbar) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(sc-header),
+::view-transition-old(sc-tabbar) {
+  display: none;
+}
+
+::view-transition-new(sc-header),
+::view-transition-new(sc-tabbar) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+
+  .sc-rise,
+  .sc-pop,
+  .sc-draw {
+    animation: none;
+  }
 }

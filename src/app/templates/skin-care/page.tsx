@@ -1,62 +1,52 @@
-import type { Metadata, Viewport } from "next";
-import { BookingProvider } from "@/components/templates/skin-care/BookingContext";
-import Booking from "@/components/templates/skin-care/Booking";
+import Link from "next/link";
+import Concerns from "@/components/templates/skin-care/Concerns";
+import CourseBanner from "@/components/templates/skin-care/CourseBanner";
 import FirstVisit from "@/components/templates/skin-care/FirstVisit";
 import Hero from "@/components/templates/skin-care/Hero";
-import Prices from "@/components/templates/skin-care/Prices";
-import Questions from "@/components/templates/skin-care/Questions";
-import SiteFooter from "@/components/templates/skin-care/SiteFooter";
-import SiteHeader from "@/components/templates/skin-care/SiteHeader";
-import TabBar from "@/components/templates/skin-care/TabBar";
-import TemplateBar from "@/components/templates/skin-care/TemplateBar";
-import Treatments from "@/components/templates/skin-care/Treatments";
-import { SHARE_IMAGE, TEMPLATE_PATH } from "@/components/templates/skin-care/content";
-import "@/components/templates/skin-care/skin-care.css";
-import { plusJakarta } from "@/fonts/store";
-import { MAIN_SITE_URL } from "@/lib/catalogDomain";
+import NextVisit from "@/components/templates/skin-care/NextVisit";
+import Page from "@/components/templates/skin-care/Page";
+import TreatmentCard from "@/components/templates/skin-care/TreatmentCard";
+import { POPULAR, ROUTES, TREATMENTS } from "@/components/templates/skin-care/content";
+import { pageMeta } from "@/components/templates/skin-care/meta";
+import { H2, WRAP } from "@/components/templates/skin-care/ui";
 
-const TITLE = "Skin Care Website Template — AllAboutWeb";
-const DESCRIPTION =
-  "A ready-made website template for skin care studios and clinics, with treatments, a price list and appointment booking on WhatsApp.";
-const URL = `${MAIN_SITE_URL}${TEMPLATE_PATH}`;
-// The card shown when the link is shared (WhatsApp, Facebook, LinkedIn, X)
-const IMAGES = [
-  {
-    url: `${MAIN_SITE_URL}${SHARE_IMAGE}`,
-    width: 1200,
-    height: 630,
-    type: "image/jpeg",
-    alt: "Skin care website template by AllAboutWeb",
-  },
-];
+export const metadata = pageMeta(
+  "Facials and Body Treatments",
+  "Facials, face massage and body treatments chosen for your skin. See treatments and prices, and pick a time for your visit.",
+  ROUTES.home
+);
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: URL },
-  openGraph: { type: "website", siteName: "AllAboutWeb", url: URL, title: TITLE, description: DESCRIPTION, images: IMAGES },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: IMAGES },
-};
+export default function HomePage() {
+  const popular = TREATMENTS.filter((t) => POPULAR.includes(t.id));
 
-export const viewport: Viewport = { themeColor: "#2a0d22" };
-
-export default function SkinCareTemplatePage() {
   return (
-    <div className={`${plusJakarta.variable} skin-care`}>
-      <BookingProvider>
-        <TemplateBar />
-        <SiteHeader />
-        <main>
-          <Hero />
-          <Treatments />
-          <Prices />
-          <FirstVisit />
-          <Questions />
-          <Booking />
-        </main>
-        <SiteFooter />
-        <TabBar />
-      </BookingProvider>
-    </div>
+    <Page>
+      <Hero />
+      <NextVisit />
+      <Concerns />
+      <section className={`${WRAP} pt-5 sm:pt-20`}>
+        <div className="flex items-center justify-between gap-4">
+          <h2 className={H2}>Popular treatments</h2>
+          <Link
+            href={ROUTES.treatments}
+            transitionTypes={["sc-tab"]}
+            className="sc-tap text-xs font-semibold text-(--sc-rose) sm:text-base"
+          >
+            See all
+          </Link>
+        </div>
+        <ul className="mt-2 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-6 lg:grid-cols-4">
+          {popular.map((treatment) => (
+            <li key={treatment.id}>
+              <TreatmentCard treatment={treatment} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      <CourseBanner />
+      <div className={`${WRAP} pb-6 sm:pb-24`}>
+        <FirstVisit />
+      </div>
+    </Page>
   );
 }

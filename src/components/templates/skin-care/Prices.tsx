@@ -1,54 +1,85 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useBooking } from "./BookingContext";
+import BookLink from "./BookLink";
 import PlanToggle from "./PlanToggle";
-import { COURSE, TREATMENTS, formatPrice, planPrice } from "./content";
+import Sheet from "./Sheet";
+import { COURSE, ROUTES, TREATMENTS, formatPrice, planLabel, planPrice } from "./content";
+import { H1, LEAD, PRIMARY, SECONDARY } from "./ui";
 
+/** Price list. A row opens a quick look, without leaving the list. */
 export default function Prices() {
-  const { plan, setTreatmentId } = useBooking();
+  const { plan } = useBooking();
+  // Kept after closing, so the pop-up isn't emptied while it slides away
+  const [shown, setShown] = useState(TREATMENTS[0]);
+  const [open, setOpen] = useState(false);
 
   return (
-    <section id="prices" className="bg-(--sc-blush)">
-      <div className="mx-auto grid max-w-7xl gap-4 px-4 py-7 sm:px-8 sm:gap-10 sm:py-24 lg:grid-cols-[1fr_2fr] lg:gap-16">
-        <div>
-          <h2 className="text-xl font-semibold sm:text-5xl sm:font-medium">Prices</h2>
-          <p className="mb-3 mt-1 max-w-sm text-[0.8125rem] leading-snug text-(--sc-text) sm:mb-7 sm:mt-3 sm:text-base sm:leading-relaxed">
-            Taxes are included. Book a course of {COURSE.sessions} sessions and pay {COURSE.discountPercent}% less than
-            booking them one at a time.
-          </p>
-          <div className="sm:w-fit">
-            <PlanToggle />
-          </div>
-        </div>
+    <div className="grid gap-3 sm:gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
+      <div>
+        <h1 className={`${H1} max-md:sr-only`}>Prices</h1>
+        <p className={`${LEAD} mb-2.5 max-w-sm sm:mb-7 sm:mt-3`}>
+          Taxes are included. Book a course of {COURSE.sessions} sessions and pay {COURSE.discountPercent}% less than
+          booking them one at a time.
+        </p>
+        <PlanToggle />
+      </div>
 
-        <ul className="rounded-2xl bg-white px-3 sm:rounded-none sm:border-t sm:border-(--sc-plum) sm:bg-transparent sm:px-0">
-          {TREATMENTS.map((treatment) => (
-            <li
-              key={treatment.id}
-              className="flex items-center justify-between gap-3 border-b border-(--sc-petal) py-2 max-sm:last:border-b-0 sm:py-4 sm:gap-8"
+      <ul className="rounded-xl border border-(--sc-line) bg-white px-3 sm:rounded-2xl sm:px-6">
+        {TREATMENTS.map((treatment, i) => (
+          <li
+            key={treatment.id}
+            className="sc-rise border-b border-(--sc-line) last:border-b-0"
+            style={{ "--i": i } as React.CSSProperties}
+          >
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setShown(treatment);
+                setOpen(true);
+              }}
+              className="flex w-full items-center gap-2 py-2.5 text-left transition active:opacity-60 sm:gap-4 sm:py-5"
             >
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold leading-snug sm:text-lg">{treatment.name}</h3>
-                <p className="text-xs text-(--sc-text) sm:mt-0.5 sm:text-base">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.8125rem] font-semibold leading-snug sm:text-lg">{treatment.name}</span>
+                <span className="block text-[0.6875rem] text-(--sc-text) sm:text-base">
                   {plan === "course" && `${COURSE.sessions} sessions of `}
                   {treatment.minutes} min
-                </p>
-              </div>
-              <p className="text-sm font-semibold tabular-nums sm:text-xl">
+                </span>
+              </span>
+              {/* The key replays the entrance when the plan changes */}
+              <span key={plan} className="sc-rise text-sm font-bold tabular-nums sm:text-xl sm:font-semibold">
                 {formatPrice(planPrice(treatment.price, plan))}
-              </p>
-              <a
-                href="#book"
-                onClick={() => setTreatmentId(treatment.id)}
-                aria-label={`Book ${treatment.name}`}
-                className="flex min-h-10 items-center rounded-full bg-(--sc-plum) px-4 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-(--sc-rose) sm:min-h-11 sm:px-5 sm:text-base"
-              >
-                Book
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+              </span>
+              <ChevronRight className="h-4 w-4 text-(--sc-text) sm:h-5 sm:w-5" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <Sheet open={open} onClose={() => setOpen(false)} title={shown.name}>
+        <div className="relative aspect-[2/1] overflow-hidden rounded-xl bg-(--sc-blush)">
+          <Image src={shown.image} alt={shown.alt} fill sizes="(min-width: 640px) 30rem, 100vw" className="object-cover" />
+        </div>
+        <p className="mt-3 text-[0.8125rem] leading-normal text-(--sc-text) sm:text-base">{shown.description}</p>
+        <p className="mt-2 flex items-baseline justify-between gap-3">
+          <span className="text-xs text-(--sc-text) sm:text-sm">
+            {planLabel(plan)}, {shown.minutes} min{plan === "course" && " each"}
+          </span>
+          <span className="text-lg font-bold tabular-nums">{formatPrice(planPrice(shown.price, plan))}</span>
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <Link href={ROUTES.treatment(shown.id)} transitionTypes={["sc-forward"]} className={`${SECONDARY} px-3!`}>
+            Full details
+          </Link>
+          <BookLink treatmentId={shown.id} className={`${PRIMARY} px-3!`} />
+        </div>
+      </Sheet>
+    </div>
   );
 }
