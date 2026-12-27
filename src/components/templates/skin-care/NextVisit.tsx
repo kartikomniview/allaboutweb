@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CalendarDays, ChevronRight } from "lucide-react";
-import { ROUTES, findTreatment } from "./content";
+import { ROUTES, findService } from "./content";
 import { WRAP } from "./ui";
 import { formatDay, useVisits } from "./visits";
 
@@ -21,7 +21,7 @@ export default function NextVisit() {
         <CalendarDays className="h-5 w-5 shrink-0 text-(--sc-rose)" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.8125rem] font-semibold sm:text-lg">
-            {findTreatment(next.treatmentId)?.name}
+            {findService(next.treatmentId)?.name}
           </span>
           <span className="block text-[0.6875rem] text-(--sc-text) sm:text-base">
             {formatDay(next.date)}, {next.time}

@@ -6,9 +6,11 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useBooking } from "./BookingContext";
 import BookLink from "./BookLink";
+import OfferBanner from "./OfferBanner";
 import PlanToggle from "./PlanToggle";
+import Price, { OfferBadge } from "./Price";
 import Sheet from "./Sheet";
-import { COURSE, ROUTES, TREATMENTS, formatPrice, planLabel, planPrice } from "./content";
+import { COURSE, ROUTES, TREATMENTS, findService, getPrice, planLabel } from "./content";
 import { H1, LEAD, PRIMARY, SECONDARY } from "./ui";
 
 /** Price list. A row opens a quick look, without leaving the list. */
@@ -17,6 +19,8 @@ export default function Prices() {
   // Kept after closing, so the pop-up isn't emptied while it slides away
   const [shown, setShown] = useState(TREATMENTS[0]);
   const [open, setOpen] = useState(false);
+
+  const shownPrice = getPrice(findService(shown.id)!, plan);
 
   return (
     <div className="grid gap-3 sm:gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
@@ -27,10 +31,15 @@ export default function Prices() {
           booking them one at a time.
         </p>
         <PlanToggle />
+        <div className="mt-3 sm:mt-7">
+          <OfferBanner />
+        </div>
       </div>
 
       <ul className="rounded-xl border border-(--sc-line) bg-white px-3 sm:rounded-2xl sm:px-6">
-        {TREATMENTS.map((treatment, i) => (
+        {TREATMENTS.map((treatment, i) => {
+          const { price, regular } = getPrice(findService(treatment.id)!, plan);
+          return (
           <li
             key={treatment.id}
             className="sc-rise border-b border-(--sc-line) last:border-b-0"
@@ -46,20 +55,26 @@ export default function Prices() {
               className="flex w-full items-center gap-2 py-2.5 text-left transition active:opacity-60 sm:gap-4 sm:py-5"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-[0.8125rem] font-semibold leading-snug sm:text-lg">{treatment.name}</span>
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem] font-semibold leading-snug sm:gap-x-3 sm:text-lg">
+                  {treatment.name}
+                  {treatment.offerPercent && (
+                    <OfferBadge percent={treatment.offerPercent} />
+                  )}
+                </span>
                 <span className="block text-[0.6875rem] text-(--sc-text) sm:text-base">
                   {plan === "course" && `${COURSE.sessions} sessions of `}
                   {treatment.minutes} min
                 </span>
               </span>
               {/* The key replays the entrance when the plan changes */}
-              <span key={plan} className="sc-rise text-sm font-bold tabular-nums sm:text-xl sm:font-semibold">
-                {formatPrice(planPrice(treatment.price, plan))}
+              <span key={plan} className="sc-rise shrink-0 text-sm sm:text-xl">
+                <Price price={price} regular={regular} className="flex-col items-end leading-tight" />
               </span>
               <ChevronRight className="h-4 w-4 text-(--sc-text) sm:h-5 sm:w-5" aria-hidden="true" />
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={shown.name}>
@@ -71,7 +86,7 @@ export default function Prices() {
           <span className="text-xs text-(--sc-text) sm:text-sm">
             {planLabel(plan)}, {shown.minutes} min{plan === "course" && " each"}
           </span>
-          <span className="text-lg font-bold tabular-nums">{formatPrice(planPrice(shown.price, plan))}</span>
+          <Price price={shownPrice.price} regular={shownPrice.regular} className="text-lg" />
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <Link href={ROUTES.treatment(shown.id)} transitionTypes={["sc-forward"]} className={`${SECONDARY} px-3!`}>

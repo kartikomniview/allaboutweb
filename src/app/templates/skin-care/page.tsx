@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Combos from "@/components/templates/skin-care/Combos";
 import Concerns from "@/components/templates/skin-care/Concerns";
 import CourseBanner from "@/components/templates/skin-care/CourseBanner";
 import FirstVisit from "@/components/templates/skin-care/FirstVisit";
@@ -44,8 +45,11 @@ export default function HomePage() {
         </ul>
       </section>
       <CourseBanner />
-      <div className={`${WRAP} pb-6 sm:pb-24`}>
+      <div className={WRAP}>
         <FirstVisit />
+      </div>
+      <div className={`${WRAP} pb-6 pt-6 sm:pb-24 sm:pt-20`}>
+        <Combos title="Combo offers" seeAll />
       </div>
     </Page>
   );

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import BookLink from "./BookLink";
 import Sheet from "./Sheet";
-import { BUSINESS, ROUTES, findTreatment, formatPrice, planLabel, planPrice } from "./content";
+import { BUSINESS, ROUTES, findService, formatPrice, planLabel } from "./content";
 import { H2, PRIMARY, SECONDARY, SMALL } from "./ui";
 import { formatDay, removeVisit, useVisits, type Visit } from "./visits";
 
@@ -39,7 +39,7 @@ export default function VisitList() {
 
   const cancelMessage =
     selected &&
-    `Hi ${BUSINESS.name}, please cancel my visit for ${findTreatment(selected.treatmentId)?.name} on ${formatDay(selected.date)} at ${selected.time}. Name: ${selected.name}`;
+    `Hi ${BUSINESS.name}, please cancel my visit for ${findService(selected.treatmentId)?.name} on ${formatDay(selected.date)} at ${selected.time}. Name: ${selected.name}`;
 
   function confirmRemoval() {
     if (selected) removeVisit(selected.id);
@@ -49,7 +49,7 @@ export default function VisitList() {
   const list = (items: Visit[], past: boolean) => (
     <ul className="mt-2 grid gap-2.5 sm:mt-5 sm:grid-cols-2 sm:gap-5">
       {items.map((visit, i) => {
-        const treatment = findTreatment(visit.treatmentId);
+        const treatment = findService(visit.treatmentId);
         if (!treatment) return null;
         return (
           <li
@@ -59,7 +59,7 @@ export default function VisitList() {
           >
             <div className="flex gap-3">
               <span className="relative h-16 w-18 shrink-0 overflow-hidden rounded-lg sm:h-20 sm:w-24">
-                <Image src={treatment.image} alt="" fill sizes="6rem" className="object-cover" />
+                <Image src={treatment.images[0]} alt="" fill sizes="6rem" className="object-cover" />
               </span>
               <div className="min-w-0 flex-1">
                 <h3 className="text-[0.8125rem] font-semibold leading-tight sm:text-lg">{treatment.name}</h3>
@@ -67,7 +67,7 @@ export default function VisitList() {
                   {formatDay(visit.date)}, {visit.time}
                 </p>
                 <p className="mt-0.5 text-[0.6875rem] text-(--sc-text) sm:text-sm">
-                  {planLabel(visit.plan)}, {formatPrice(planPrice(treatment.price, visit.plan))}
+                  {treatment.includes?.join(" + ") ?? planLabel(visit.plan)}, {formatPrice(visit.price)}
                 </p>
               </div>
             </div>
@@ -120,7 +120,7 @@ export default function VisitList() {
         {selected && (
           <>
             <p className="text-[0.8125rem] leading-normal text-(--sc-text) sm:text-base">
-              {findTreatment(selected.treatmentId)?.name}, {formatDay(selected.date)} at {selected.time}, will be removed
+              {findService(selected.treatmentId)?.name}, {formatDay(selected.date)} at {selected.time}, will be removed
               from this device.
               {selected.sent && " This doesn't cancel it with the studio, so please message them too."}
             </p>

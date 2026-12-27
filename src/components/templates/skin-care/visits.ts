@@ -1,13 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Plan } from "./content";
+import { findService, getPrice, type Plan } from "./content";
 
 // Booking requests are kept on the visitor's own device; there is no server behind this site.
 
 export type Visit = {
   id: string;
+  /** A treatment or a combo, see findService() */
   treatmentId: string;
+  /** What it cost when booked, so later offers don't change it */
+  price: number;
   plan: Plan;
   /** Local calendar day, YYYY-MM-DD */
   date: string;
@@ -22,11 +25,18 @@ const KEY = "skin-care-visits";
 const listeners = new Set<() => void>();
 let cache: Visit[] | null = null;
 
+function currentPrice(visit: Visit) {
+  const service = findService(visit.treatmentId);
+  return service ? getPrice(service, visit.plan).price : 0;
+}
+
 function read(): Visit[] {
   if (cache) return cache;
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    cache = Array.isArray(stored) ? (stored as Visit[]) : [];
+    const visits = Array.isArray(stored) ? (stored as Visit[]) : [];
+    // Visits saved before prices were stored with them get today's price
+    cache = visits.map((visit) => ({ ...visit, price: visit.price ?? currentPrice(visit) }));
   } catch {
     cache = [];
   }

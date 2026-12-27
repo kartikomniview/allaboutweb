@@ -1,3 +1,4 @@
+import Combos from "@/components/templates/skin-care/Combos";
 import Page from "@/components/templates/skin-care/Page";
 import Prices from "@/components/templates/skin-care/Prices";
 import { COURSE, ROUTES } from "@/components/templates/skin-care/content";
@@ -15,6 +16,9 @@ export default function PricesPage() {
     <Page>
       <div className={`${WRAP} pb-6 pt-2.5 sm:pb-24 sm:pt-14`}>
         <Prices />
+        <div className="pt-6 sm:pt-20">
+          <Combos title="Combos" />
+        </div>
       </div>
     </Page>
   );

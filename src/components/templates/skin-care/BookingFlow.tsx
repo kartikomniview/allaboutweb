@@ -2,23 +2,26 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { Fragment, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft } from "lucide-react";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import { useBooking } from "./BookingContext";
 import PlanToggle from "./PlanToggle";
+import Price from "./Price";
 import Sheet from "./Sheet";
 import {
   BOOKABLE_DAYS,
   BUSINESS,
   CLOSED_WEEKDAY,
+  COMBO_SERVICES,
   ROUTES,
   TIME_SLOTS,
-  TREATMENTS,
-  findTreatment,
+  TREATMENT_SERVICES,
+  findService,
   formatPrice,
+  getPrice,
+  planFor,
   planLabel,
-  planPrice,
 } from "./content";
 import { ACTION_BAR, H1, H2, PRIMARY, SECONDARY, WRAP } from "./ui";
 import { addVisit, formatDay, toDateValue, useToday, type Visit } from "./visits";
@@ -63,7 +66,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 export default function BookingFlow() {
-  const { treatmentId, setTreatmentId, plan } = useBooking();
+  const { treatmentId, setTreatmentId, plan: chosenPlan } = useBooking();
   const today = useToday();
   const days = useMemo(() => (today ? openDays(today) : []), [today]);
   // Coming from a treatment's Book button, the first step is already answered
@@ -76,7 +79,9 @@ export default function BookingFlow() {
   const [done, setDone] = useState<Visit | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const treatment = findTreatment(treatmentId);
+  const treatment = findService(treatmentId);
+  const plan = treatment ? planFor(treatment, chosenPlan) : chosenPlan;
+  const cost = treatment && getPrice(treatment, plan);
   const phone = parseMobile(draft.phone);
 
   function update(field: keyof typeof draft, value: string) {
@@ -108,9 +113,10 @@ export default function BookingFlow() {
   }
 
   function save(sent: boolean) {
-    if (!treatment || !phone) return;
+    if (!treatment || !cost || !phone) return;
     const visit = addVisit({
       treatmentId: treatment.id,
+      price: cost.price,
       plan,
       date: draft.date,
       time: draft.time,
@@ -126,13 +132,14 @@ export default function BookingFlow() {
 
   if (done) return <Done visit={done} />;
 
-  const total = treatment && formatPrice(planPrice(treatment.price, plan));
+  const total = cost && formatPrice(cost.price);
   const summary = treatment && [
     ["Treatment", treatment.name],
-    ["Sessions", planLabel(plan)],
+    treatment.includes ? ["Includes", treatment.includes.join(" + ")] : ["Sessions", planLabel(plan)],
     [plan === "course" ? "First session" : "When", draft.date && `${formatDay(draft.date)} at ${draft.time}`],
     ["Name", draft.name.trim()],
     ["Mobile", phone ?? ""],
+    ...(cost?.saving ? [["You save", formatPrice(cost.saving)]] : []),
     ["Pay at the studio", total ?? ""],
   ];
   const message =
@@ -169,32 +176,46 @@ export default function BookingFlow() {
               <legend className="sr-only">Treatment</legend>
               <FieldError id="sc-treatment-error" message={errors.treatment} />
               <div className="mt-2.5 grid gap-2 sm:mt-6 sm:grid-cols-2 sm:gap-3">
-                {TREATMENTS.map((t) => (
-                  <label
-                    key={t.id}
-                    className={`${CHOICE} flex items-center gap-3 p-2 has-checked:bg-(--sc-blush) has-checked:ring-1 has-checked:ring-(--sc-plum)`}
-                  >
-                    <input
-                      type="radio"
-                      name="treatment"
-                      value={t.id}
-                      checked={treatmentId === t.id}
-                      onChange={() => {
-                        setTreatmentId(t.id);
-                        setErrors({});
-                      }}
-                      className="sr-only"
-                    />
-                    <span className="relative h-12 w-14 shrink-0 overflow-hidden rounded-md sm:h-16 sm:w-20 sm:rounded-lg">
-                      <Image src={t.image} alt="" fill sizes="5rem" className="object-cover" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[0.8125rem] font-semibold leading-tight sm:text-base">{t.name}</span>
-                      <span className="text-[0.6875rem] text-(--sc-text) sm:text-sm">{t.minutes} min</span>
-                    </span>
-                    <span className="pr-1 text-[0.8125rem] font-bold tabular-nums sm:text-base">{formatPrice(t.price)}</span>
-                  </label>
-                ))}
+                {[...TREATMENT_SERVICES, ...COMBO_SERVICES].map((s) => {
+                  const { price, regular } = getPrice(s, "single");
+                  return (
+                    <Fragment key={s.id}>
+                      {s === COMBO_SERVICES[0] && (
+                        <p className="mt-2 text-sm font-bold sm:col-span-2 sm:mt-6 sm:text-xl sm:font-semibold">Combos</p>
+                      )}
+                      <label
+                        className={`${CHOICE} flex items-center gap-3 p-2 has-checked:bg-(--sc-blush) has-checked:ring-1 has-checked:ring-(--sc-plum)`}
+                      >
+                        <input
+                          type="radio"
+                          name="treatment"
+                          value={s.id}
+                          checked={treatmentId === s.id}
+                          onChange={() => {
+                            setTreatmentId(s.id);
+                            setErrors({});
+                          }}
+                          className="sr-only"
+                        />
+                        <span className="relative h-12 w-14 shrink-0 overflow-hidden rounded-md sm:h-16 sm:w-20 sm:rounded-lg">
+                          <Image src={s.images[0]} alt="" fill sizes="5rem" className="object-cover" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[0.8125rem] font-semibold leading-tight sm:text-base">{s.name}</span>
+                          <span className="block text-[0.6875rem] leading-snug text-(--sc-text) sm:text-sm">
+                            {s.includes && `${s.includes.join(" + ")}, `}
+                            {s.minutes} min
+                          </span>
+                        </span>
+                        <Price
+                          price={price}
+                          regular={regular}
+                          className="shrink-0 flex-col items-end pr-1 text-[0.8125rem] leading-tight sm:text-base"
+                        />
+                      </label>
+                    </Fragment>
+                  );
+                })}
               </div>
             </fieldset>
           )}
@@ -213,7 +234,11 @@ export default function BookingFlow() {
                       Change
                     </button>
                   </p>
-                  <PlanToggle />
+                  {treatment.includes ? (
+                    <p className="text-(--sc-text) sm:text-right">{treatment.includes.join(" + ")}</p>
+                  ) : (
+                    <PlanToggle />
+                  )}
                 </div>
               )}
               <fieldset className="min-w-0" aria-describedby={errors.date && "sc-date-error"}>
@@ -364,7 +389,7 @@ function Done({ visit }: { visit: Visit }) {
         {visit.sent ? "One last step on WhatsApp" : "Saved to My visits"}
       </h1>
       <p className="mt-1.5 text-[0.8125rem] leading-normal text-(--sc-text) sm:text-base">
-        {findTreatment(visit.treatmentId)?.name}, {formatDay(visit.date)} at {visit.time}.{" "}
+        {findService(visit.treatmentId)?.name}, {formatDay(visit.date)} at {visit.time}.{" "}
         {visit.sent
           ? "Press send in WhatsApp, and we will confirm your time there."
           : "The studio hasn't received this request, because online booking isn't open yet."}

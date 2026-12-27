@@ -10,6 +10,7 @@ export const ROUTES = {
   treatment: (id: string) => `${PAGE_PATH}/treatments/${id}`,
   concern: (id: string) => `${PAGE_PATH}/treatments?concern=${id}`,
   prices: `${PAGE_PATH}/prices`,
+  offers: `${PAGE_PATH}/offers`,
   book: `${PAGE_PATH}/book`,
   visits: `${PAGE_PATH}/visits`,
   help: `${PAGE_PATH}/help`,
@@ -36,6 +37,7 @@ export const STUDIO_IMAGE = `${IMAGES}/studio.webp`;
 
 export const NAV = [
   { segment: "treatments", href: ROUTES.treatments, label: "Treatments" },
+  { segment: "offers", href: ROUTES.offers, label: "Offers" },
   { segment: "prices", href: ROUTES.prices, label: "Prices" },
   { segment: "visits", href: ROUTES.visits, label: "My visits" },
   { segment: "help", href: ROUTES.help, label: "Help" },
@@ -58,8 +60,10 @@ export type Treatment = {
   image: string;
   alt: string;
   minutes: number;
-  /** Price of one session, in rupees */
+  /** Regular price of one session, in rupees */
   price: number;
+  /** Discount on this treatment, e.g. 20 for 20% off. Leave out when there is no offer. */
+  offerPercent?: number;
   concerns: ConcernId[];
   /** What happens during the session, in order */
   steps: string[];
@@ -76,6 +80,7 @@ export const TREATMENTS: Treatment[] = [
     alt: "A white mask being brushed onto a client's face",
     minutes: 60,
     price: 1800,
+    offerPercent: 20,
     concerns: ["dryness", "dullness"],
     steps: [
       "Cleanse and a warm towel",
@@ -161,6 +166,7 @@ export const TREATMENTS: Treatment[] = [
     alt: "Sea salt, a wooden brush, soap and a rolled towel",
     minutes: 50,
     price: 2600,
+    offerPercent: 15,
     concerns: ["dryness"],
     steps: [
       "Warm shower",
@@ -181,10 +187,98 @@ export type Plan = "single" | "course";
 
 export const COURSE = { sessions: 4, discountPercent: 15 };
 
-/** Total for the chosen plan; a course is rounded to the nearest ₹10. */
-export function planPrice(price: number, plan: Plan) {
-  if (plan === "single") return price;
-  return Math.round((price * COURSE.sessions * (100 - COURSE.discountPercent)) / 1000) * 10;
+/**
+ * Treatments done in one visit for less than their regular prices added up.
+ * Add, change or remove combos here; the pages, prices and booking follow.
+ */
+const COMBOS = [
+  {
+    id: "combo-glow",
+    name: "Glow combo",
+    description: "Hydrate first, then brighten. A good pair before a big occasion.",
+    treatmentIds: ["hydrating-facial", "brightening-serum"],
+    discountPercent: 25,
+  },
+  {
+    id: "combo-unwind",
+    name: "Unwind combo",
+    description: "Face and back in one slow visit, for weeks that sit in your shoulders.",
+    treatmentIds: ["sculpting-massage", "back-treatment"],
+    discountPercent: 20,
+  },
+  {
+    id: "combo-head-to-toe",
+    name: "Head to toe combo",
+    description: "Clear the face, polish the body and finish with a massage.",
+    treatmentIds: ["clarifying-facial", "body-polish", "sculpting-massage"],
+    discountPercent: 25,
+  },
+];
+
+/** Prices after a discount are rounded to the nearest ₹10. */
+const lessPercent = (price: number, percent: number) => Math.round((price * (100 - percent)) / 1000) * 10;
+
+/** Anything that can be booked: a treatment or a combo. */
+export type Service = {
+  id: string;
+  name: string;
+  description: string;
+  /** One photo for a treatment; for a combo, one for each treatment in it */
+  images: string[];
+  minutes: number;
+  /** One visit, before and after any offer */
+  regularPrice: number;
+  price: number;
+  /** Names of the treatments in a combo */
+  includes?: string[];
+};
+
+export const TREATMENT_SERVICES: Service[] = TREATMENTS.map((t) => ({
+  id: t.id,
+  name: t.name,
+  description: t.description,
+  images: [t.image],
+  minutes: t.minutes,
+  regularPrice: t.price,
+  price: t.offerPercent ? lessPercent(t.price, t.offerPercent) : t.price,
+}));
+
+export const COMBO_SERVICES: Service[] = COMBOS.map((combo) => {
+  const parts = TREATMENTS.filter((t) => combo.treatmentIds.includes(t.id));
+  const regularPrice = parts.reduce((sum, t) => sum + t.price, 0);
+  return {
+    id: combo.id,
+    name: combo.name,
+    description: combo.description,
+    images: parts.map((t) => t.image),
+    minutes: parts.reduce((sum, t) => sum + t.minutes, 0),
+    regularPrice,
+    price: lessPercent(regularPrice, combo.discountPercent),
+    includes: parts.map((t) => t.name),
+  };
+});
+
+export const findService = (id: string | null) =>
+  [...TREATMENT_SERVICES, ...COMBO_SERVICES].find((service) => service.id === id);
+
+/** Combos containing this treatment */
+export const combosWith = (treatmentId: string) =>
+  COMBO_SERVICES.filter((_, i) => COMBOS[i].treatmentIds.includes(treatmentId));
+
+/** Treatments that have their own discount at the moment */
+export const TREATMENTS_ON_OFFER = TREATMENTS.filter((t) => t.offerPercent);
+
+export const MAX_COMBO_PERCENT = Math.max(0, ...COMBOS.map((combo) => combo.discountPercent));
+
+/** Combos are booked one visit at a time, so a course only applies to single treatments. */
+export const planFor = (service: Service, plan: Plan): Plan => (service.includes ? "single" : plan);
+
+/** What a plan costs, and what it would cost without the offer. A course discount comes on top of an offer. */
+export function getPrice(service: Service, plan: Plan) {
+  const course = planFor(service, plan) === "course";
+  const regular = course ? service.regularPrice * COURSE.sessions : service.regularPrice;
+  const price = course ? lessPercent(service.price * COURSE.sessions, COURSE.discountPercent) : service.price;
+  return { price, regular, saving: regular - price, percent: Math.round(100 - (price / regular) * 100) };
 }
 
 export type HeroSlide = {
@@ -209,6 +303,15 @@ export const HERO_SLIDES: HeroSlide[] = [
     alt: "A therapist brushing a clay mask onto a smiling client",
     focus: "45% 60%",
     cta: { label: "Book a visit", href: ROUTES.book },
+  },
+  {
+    id: "combos",
+    title: `Combos, up to ${MAX_COMBO_PERCENT}% less.`,
+    text: "Have two or three treatments in one visit and pay less than booking them separately.",
+    image: `${IMAGES}/hydrating-facial.webp`,
+    alt: "A white mask being brushed onto a client's face",
+    focus: "40% 50%",
+    cta: { label: "See offers", href: ROUTES.offers },
   },
   {
     id: "tension",

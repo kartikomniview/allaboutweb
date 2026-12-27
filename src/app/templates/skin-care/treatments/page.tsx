@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import OfferBanner from "@/components/templates/skin-care/OfferBanner";
 import Page from "@/components/templates/skin-care/Page";
 import TreatmentList, { Treatments } from "@/components/templates/skin-care/TreatmentList";
 import { ROUTES } from "@/components/templates/skin-care/content";
@@ -15,8 +16,9 @@ export default function TreatmentsPage() {
   return (
     <Page>
       <div className={`${WRAP} pb-6 pt-2.5 sm:pb-24 sm:pt-14`}>
-        <h1 className={`${H1} max-md:sr-only`}>Treatments</h1>
-        <p className={`${LEAD} sm:mt-3`}>Pick a concern to see what we would usually suggest for it.</p>
+        <h1 className={`${H1} max-md:sr-only sm:mb-3`}>Treatments</h1>
+        <OfferBanner />
+        <p className={`${LEAD} mt-2.5 sm:mt-7`}>Pick a concern to see what we would usually suggest for it.</p>
         <Suspense fallback={<Treatments concern={null} />}>
           <TreatmentList />
         </Suspense>

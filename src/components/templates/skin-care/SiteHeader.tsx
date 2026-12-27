@@ -7,6 +7,7 @@ import { BUSINESS, NAV, PAGE_PATH, ROUTES } from "./content";
 
 const TITLES: Record<string, string> = {
   treatments: "Treatments",
+  offers: "Offers",
   prices: "Prices",
   book: "Book a visit",
   visits: "My visits",
@@ -45,7 +46,7 @@ export default function SiteHeader() {
   const router = useRouter();
   const [section, id] = segments;
   const isTreatment = section === "treatments" && !!id && !id.startsWith("__");
-  const parent = isTreatment ? ROUTES.treatments : section === "prices" ? ROUTES.home : null;
+  const parent = isTreatment ? ROUTES.treatments : section === "prices" || section === "offers" ? ROUTES.home : null;
   const title = isTreatment ? "Treatment" : TITLES[section];
 
   function goBack() {

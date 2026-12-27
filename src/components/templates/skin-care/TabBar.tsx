@@ -18,8 +18,9 @@ const TABS = [
 export default function TabBar() {
   const segment = useSelectedLayoutSegment();
   const upcoming = useVisits()?.upcoming.length ?? 0;
-  // Prices has no tab of its own
-  const active = TABS.findIndex((tab) => tab.segment === (segment === "prices" ? "treatments" : segment));
+  // Prices and Offers have no tabs of their own
+  const section = segment === "prices" || segment === "offers" ? "treatments" : segment;
+  const active = TABS.findIndex((tab) => tab.segment === section);
 
   return (
     <nav

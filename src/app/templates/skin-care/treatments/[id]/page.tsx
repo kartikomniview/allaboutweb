@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Combos from "@/components/templates/skin-care/Combos";
 import BookBar from "@/components/templates/skin-care/BookBar";
 import Page from "@/components/templates/skin-care/Page";
 import PlanToggle from "@/components/templates/skin-care/PlanToggle";
+import { OfferBadge } from "@/components/templates/skin-care/Price";
 import TreatmentCard from "@/components/templates/skin-care/TreatmentCard";
 import TreatmentPhoto from "@/components/templates/skin-care/TreatmentPhoto";
 import {
@@ -12,6 +14,7 @@ import {
   COURSE,
   ROUTES,
   TREATMENTS,
+  combosWith,
   findTreatment,
   type Treatment,
 } from "@/components/templates/skin-care/content";
@@ -55,7 +58,10 @@ export default async function TreatmentPage({ params }: Props) {
 
           <div className="px-4 pt-3.5 sm:px-0 sm:pt-8 lg:pt-0">
             <h1 className={H1}>{treatment.name}</h1>
-            <p className="mt-0.5 text-xs text-(--sc-text) sm:mt-3 sm:text-base">{treatment.minutes} min</p>
+            <p className="mt-1 flex items-center gap-2 text-xs text-(--sc-text) sm:mt-3 sm:text-base">
+              {treatment.minutes} min
+              {treatment.offerPercent && <OfferBadge percent={treatment.offerPercent} />}
+            </p>
             <p className="mt-2 max-w-xl text-[0.8125rem] leading-normal text-(--sc-text) sm:mt-5 sm:text-lg sm:leading-relaxed">
               {treatment.description}
             </p>
@@ -100,6 +106,10 @@ export default async function TreatmentPage({ params }: Props) {
             <h2 className={`${h2} mt-5 sm:mt-10`}>Afterwards</h2>
             <p className={`${LEAD} mt-1 max-w-xl sm:mt-3`}>{treatment.aftercare}</p>
           </div>
+        </div>
+
+        <div className="px-4 pt-6 empty:hidden sm:px-0 sm:pt-20">
+          <Combos title="Save with a combo" combos={combosWith(treatment.id)} />
         </div>
 
         <section className="px-4 pt-6 sm:px-0 sm:pt-20">
